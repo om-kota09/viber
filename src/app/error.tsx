@@ -8,7 +8,7 @@ import styles from "./ui.module.css";
 export default function ErrorScreen({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     // Shows up in the browser console for whoever is debugging; visitors see the message below.
-    console.error("VooBer page error:", error);
+    console.error("Viber page error:", error);
   }, [error]);
 
   return (

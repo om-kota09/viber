@@ -1,6 +1,7 @@
 // The first-visit tutorial: an overlay that lights up one real button at a time and says what it
 // does. It starts on the home page, has the visitor make a playlist, then walks through it.
 
+// Kept from the app's earlier name, VooBer, so people who saw the tutorial don't see it again.
 const TUTORIAL_KEY = "voober.tutorial";
 
 export type TutorialStepInfo = {
@@ -19,14 +20,14 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "home",
     target: "surprise",
     title: "Make your first playlist",
-    text: "Tap 🎲 Surprise me and VooBer picks a mood and makes a playlist of real songs for it.",
+    text: "Tap 🎲 Surprise me and Viber picks a mood and makes a playlist of real songs for it.",
     waitForTap: true,
   },
   {
     page: "playlist",
     target: "fit",
     title: "The fit score",
-    text: "Each song says how sure VooBer is that it fits the vibe. More listeners filing it under this mood means a higher fit.",
+    text: "Each song says how sure Viber is that it fits the vibe. More listeners filing it under this mood means a higher fit.",
     waitForTap: false,
   },
   {

@@ -22,7 +22,7 @@ export function formatPlaylistLength(totalSeconds: number): string {
 /** A playlist as plain text, one numbered "Title – Artist" per line, to paste anywhere. */
 export function formatSongList(title: string, songs: { title: string; artist: string }[]): string {
   const lines = songs.map((song, index) => `${index + 1}. ${song.title} – ${song.artist}`);
-  return [`${title} (made with VooBer)`, ...lines].join("\n");
+  return [`${title} (made with Viber)`, ...lines].join("\n");
 }
 
 export const MAX_PLAYLIST_TITLE_LENGTH = 80;

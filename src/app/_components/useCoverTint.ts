@@ -5,7 +5,7 @@ import { coverTint } from "@/lib/coverTint";
 
 const SAMPLE_SIZE = 16;
 
-/** Loads a cover through VooBer's own image service, so the browser lets us read its pixels. */
+/** Loads a cover through Viber's own image service, so the browser lets us read its pixels. */
 function loadCover(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const image = new Image();

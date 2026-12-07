@@ -4,7 +4,7 @@
 // Deezer doesn't say how a song feels, so these come from ReccoBeats
 // (https://reccobeats.com), a free service with no key that looks songs up by
 // ISRC, the standard song code Deezer gives every track. It found about 9 in 10
-// of the songs in real VooBer playlists (checked 2026-11-16). Songs it doesn't
+// of the songs in real Viber playlists (checked 2026-11-16). Songs it doesn't
 // know stay in the playlist; if it can't be reached, the playlist is left as is
 // and says so.
 
@@ -206,11 +206,11 @@ export async function fillMissingIsrcs<T extends { track: DeezerTrack }>(
 }
 
 /**
- * A playlist page's title with its feeling note swapped ("… playlist (Calm) · VooBer"), for
- * when the feeling changes after the page loaded. Titles without " · VooBer" are left alone.
+ * A playlist page's title with its feeling note swapped ("… playlist (Calm) · Viber"), for
+ * when the feeling changes after the page loaded. Titles without " · Viber" are left alone.
  */
 export function titleWithFeeling(title: string, feeling: Feeling | null): string {
-  const suffix = " · VooBer";
+  const suffix = " · Viber";
   if (!title.endsWith(suffix)) return title;
   let name = title.slice(0, -suffix.length);
   const old = Object.values(FEELING_LABELS).find((label) => name.endsWith(` (${label})`));

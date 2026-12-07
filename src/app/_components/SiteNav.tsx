@@ -81,7 +81,7 @@ export default function SiteNav() {
     <nav className={styles.nav} aria-label="Main" data-tour="nav">
       <div className={styles.navRow}>
         <Link href="/" className={styles.brand}>
-          VooBer
+          Viber
         </Link>
         {renderGroup(YOUR_MUSIC)}
       </div>

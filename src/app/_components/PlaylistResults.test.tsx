@@ -134,7 +134,7 @@ describe("PlaylistResults when Add more uses up the last songs", () => {
     rerender(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />);
     expect(playlist.tracks).toHaveLength(3);
     expect(screen.queryByRole("button", { name: /Add .* more songs/ })).toBeNull();
-    expect(screen.getByText(/That's every song VooBer found for this one/)).toBeTruthy();
+    expect(screen.getByText(/That's every song Viber found for this one/)).toBeTruthy();
     expect(document.activeElement?.tagName).toBe("SECTION");
 
     // With one song left over, it's "1 more song", not "1 more songs".

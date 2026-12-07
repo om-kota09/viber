@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "./ui.module.css";
 
-export const metadata: Metadata = { title: "Page not found · VooBer" };
+export const metadata: Metadata = { title: "Page not found · Viber" };
 
-/** Shown for any address VooBer doesn't have, such as a mistyped link. */
+/** Shown for any address Viber doesn't have, such as a mistyped link. */
 export default function NotFound() {
   return (
     <main className={styles.page}>

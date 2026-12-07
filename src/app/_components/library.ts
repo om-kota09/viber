@@ -48,7 +48,7 @@ interface Store<T> {
 // messages can say a save only lasts for this visit instead of claiming it's kept.
 let browserRefusedStorage = false;
 
-/** False once this browser has refused to keep something VooBer saved; it then lasts this visit only. */
+/** False once this browser has refused to keep something Viber saved; it then lasts this visit only. */
 export function browserKeepsSaves(): boolean {
   return !browserRefusedStorage;
 }
@@ -111,6 +111,8 @@ function createStore<T>(key: string, empty: T): Store<T> {
   return { read, write, subscribe, empty };
 }
 
+// The keys keep the app's earlier name, VooBer, so likes, saves and votes
+// people already made in their browsers survive the rename back to Viber.
 const votesStore = createStore<Record<number, Vote>>("voober.votes", {});
 const likedStore = createStore<Record<number, LikedSong>>("voober.liked", {});
 // Disliked songs' details, so they can be listed and taken back (votes only keep ids).
@@ -167,7 +169,7 @@ export function useLikedSongs(): LikedSong[] {
 
 /**
  * Songs disliked or trashed in this browser, newest first, and how many older
- * dislikes there are (from before VooBer kept their details) that can't be listed.
+ * dislikes there are (from before Viber kept their details) that can't be listed.
  */
 export function useDislikedSongs(): { songs: DislikedSong[]; unlisted: number; forgetUnlisted: () => void } {
   const votes = useStore(votesStore);

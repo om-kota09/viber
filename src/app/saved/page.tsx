@@ -3,7 +3,7 @@ import PageHeader from "../_components/PageHeader";
 import SavedPlaylists from "../_components/SavedPlaylists";
 import styles from "../ui.module.css";
 
-export const metadata: Metadata = { title: "Saved · VooBer" };
+export const metadata: Metadata = { title: "Saved · Viber" };
 
 export default function SavedPage() {
   return (

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { fileVoteStore, redisVoteStore, type VoteStore } from "./feedbackStore";
 import { upstashPipeline } from "./upstash";
 
-/** A pretend Upstash that understands the two commands VooBer sends, through its /pipeline endpoint. */
+/** A pretend Upstash that understands the two commands Viber sends, through its /pipeline endpoint. */
 function fakeUpstash() {
   const hashes = new Map<string, Map<string, number>>();
   const requests: { url: string; auth: string | null }[] = [];
@@ -67,7 +67,7 @@ describe("fileVoteStore", () => {
   });
 
   it("counts, moves and takes back votes", async () => {
-    folder = await mkdtemp(path.join(tmpdir(), "voober-votes-"));
+    folder = await mkdtemp(path.join(tmpdir(), "viber-votes-"));
     await votesRoundTrip(fileVoteStore(path.join(folder, "feedback.json")));
   });
 });

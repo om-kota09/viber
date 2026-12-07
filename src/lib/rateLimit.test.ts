@@ -47,10 +47,10 @@ describe("visitors", () => {
   });
 
   it("are found from the address the host passes on", () => {
-    const request = new Request("https://voober.vercel.app", {
+    const request = new Request("https://viberapp.vercel.app", {
       headers: { "x-forwarded-for": "203.0.113.7, 10.0.0.1" },
     });
     expect(addressOf(request)).toBe("203.0.113.7");
-    expect(addressOf(new Request("https://voober.vercel.app"))).toBe("unknown");
+    expect(addressOf(new Request("https://viberapp.vercel.app"))).toBe("unknown");
   });
 });

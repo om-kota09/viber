@@ -235,7 +235,7 @@ export default function TunePanel({
           </form>
           {tuning.blockedArtists.length >= MAX_BLOCKED_ARTISTS && (
             <p className={styles.tuneNote}>
-              That&apos;s the most VooBer can block ({MAX_BLOCKED_ARTISTS}). Unblock one to add another.
+              That&apos;s the most Viber can block ({MAX_BLOCKED_ARTISTS}). Unblock one to add another.
             </p>
           )}
           {tuning.blockedArtists.length > 0 && (

@@ -17,11 +17,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://voober.vercel.app"),
-  title: "VooBer",
+  metadataBase: new URL("https://viberapp.vercel.app"),
+  title: "Viber",
   description: "Make playlists of real songs from a mood, songs, artists or a genre.",
-  // Opened from an iPhone's home screen, VooBer fills the screen like an app.
-  appleWebApp: { title: "VooBer", statusBarStyle: "default" },
+  // Opened from an iPhone's home screen, Viber fills the screen like an app.
+  appleWebApp: { title: "Viber", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

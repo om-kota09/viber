@@ -17,12 +17,12 @@ type GenreList =
 async function fetchGenres(): Promise<GenreList> {
   try {
     const response = await fetch("/api/genres");
-    // An answer that isn't VooBer's own (a hosting error page) gets the general message.
+    // An answer that isn't Viber's own (a hosting error page) gets the general message.
     const body = await response.json().catch(() => ({}));
     if (!response.ok) return { kind: "error", message: body.error ?? "Couldn't load the genres." };
     return { kind: "done", genres: body.genres as Genre[] };
   } catch {
-    return { kind: "error", message: "Couldn't reach VooBer. Check your connection and reload the page." };
+    return { kind: "error", message: "Couldn't reach Viber. Check your connection and reload the page." };
   }
 }
 

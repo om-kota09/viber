@@ -3,14 +3,14 @@
 import { useCallback, useState } from "react";
 import type { SongChoice } from "@/lib/deezer";
 import LeanVibeInput, { leanToward } from "./LeanVibeInput";
-import Picker, { searchVooBer, type PickerItem } from "./Picker";
+import Picker, { searchViber, type PickerItem } from "./Picker";
 import PlaylistResults from "./PlaylistResults";
 import TunePanel from "./TunePanel";
 import { useLinkedQuery } from "./useLinkedQuery";
 import { useLinkedPlaylist } from "./usePlaylist";
 
 async function searchSongs(query: string): Promise<PickerItem[]> {
-  const songs = await searchVooBer<SongChoice>("/api/songs", query, "songs");
+  const songs = await searchViber<SongChoice>("/api/songs", query, "songs");
   return songs.map((song) => ({ id: song.id, name: song.title, detail: song.artist, artworkUrl: song.artworkUrl }));
 }
 

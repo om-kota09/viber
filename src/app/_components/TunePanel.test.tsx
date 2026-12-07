@@ -77,7 +77,7 @@ describe("TunePanel's blocked artists", () => {
   it("says why Block is greyed out once the list is full", () => {
     const ten = Array.from({ length: 10 }, (_, index) => `Artist ${index}`);
     const { rerender } = render(<TunePanel tuning={{ ...NO_TUNING, blockedArtists: ten.slice(1) }} onChange={() => {}} />);
-    expect(screen.queryByText(/most VooBer can block/)).toBeNull();
+    expect(screen.queryByText(/most Viber can block/)).toBeNull();
     const onChange = vi.fn();
     rerender(<TunePanel tuning={{ ...NO_TUNING, blockedArtists: ten }} onChange={onChange} />);
     const block = screen.getByRole("button", { name: "Block" });
@@ -87,7 +87,7 @@ describe("TunePanel's blocked artists", () => {
     fireEvent.click(block);
     expect(onChange).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(block);
-    expect(screen.getByText("That's the most VooBer can block (10). Unblock one to add another.")).toBeTruthy();
+    expect(screen.getByText("That's the most Viber can block (10). Unblock one to add another.")).toBeTruthy();
   });
 });
 

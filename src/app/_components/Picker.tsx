@@ -191,15 +191,15 @@ export default function Picker({
   );
 }
 
-/** Calls one of VooBer's search routes and returns its list, or throws its error message. */
-export async function searchVooBer<T>(path: string, query: string, key: string): Promise<T[]> {
+/** Calls one of Viber's search routes and returns its list, or throws its error message. */
+export async function searchViber<T>(path: string, query: string, key: string): Promise<T[]> {
   let response: Response;
   try {
     response = await fetch(`${path}?q=${encodeURIComponent(query)}`);
   } catch {
-    throw new Error("Couldn't reach VooBer. Check your connection and try again.");
+    throw new Error("Couldn't reach Viber. Check your connection and try again.");
   }
-  // An answer that isn't VooBer's own (a hosting error page) gets the general message.
+  // An answer that isn't Viber's own (a hosting error page) gets the general message.
   const body = (await response.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
   if (!response.ok) throw new Error(body.error ?? "Something went wrong. Try again.");
   return body[key] as T[];

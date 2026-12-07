@@ -3,7 +3,7 @@ import Link from "next/link";
 import PageHeader from "../_components/PageHeader";
 import styles from "../ui.module.css";
 
-export const metadata: Metadata = { title: "How it works · VooBer" };
+export const metadata: Metadata = { title: "How it works · Viber" };
 
 /** What each fit label means, in the same steps as fitScoreFor and fitLabelFor in recommend.ts. */
 const FIT_SCALE = [
@@ -15,8 +15,8 @@ const FIT_SCALE = [
 export default function HowItWorksPage() {
   return (
     <main className={styles.page}>
-      <PageHeader title="How VooBer works">
-        VooBer doesn&apos;t guess. Every song comes from real listeners and what they actually play.
+      <PageHeader title="How Viber works">
+        Viber doesn&apos;t guess. Every song comes from real listeners and what they actually play.
       </PageHeader>
 
       <article className={styles.prose}>
@@ -27,19 +27,19 @@ export default function HowItWorksPage() {
         </p>
         <ul>
           <li>
-            <strong>Vibe:</strong> VooBer reads up to 15 playlists that listeners named after your words,
+            <strong>Vibe:</strong> Viber reads up to 15 playlists that listeners named after your words,
             like “late night drive”. A song that many different people put in such a playlist fits the
             vibe. Copies of one playlist count once, and playlists named for your whole vibe count more
             than ones that match a single word. If nobody has named a playlist after your exact words
-            (“songs for a late night drive in the rain”), VooBer tries shorter versions of them (“late
+            (“songs for a late night drive in the rain”), Viber tries shorter versions of them (“late
             night drive rain”) and says which one it used. Not sure what to type? Tap what you&apos;re doing and how
-            you feel, and VooBer writes the vibe in the short words people use in playlist names.
+            you feel, and Viber writes the vibe in the short words people use in playlist names.
           </li>
           <li>
             <strong>Songs and Artists:</strong> Deezer knows what listeners of an artist also play, and
             which artists are related. A song that several of your picks point to comes first; after
             that, your picks take turns so none of them takes over. Add a vibe under “…but make it”
-            and songs that fit both your picks and that vibe go first; if nothing fits, VooBer says
+            and songs that fit both your picks and that vibe go first; if nothing fits, Viber says
             so instead of pretending.
           </li>
           <li>
@@ -85,7 +85,7 @@ export default function HowItWorksPage() {
         <h2>Like, Dislike, Trash and Redo</h2>
         <ul>
           <li>
-            <strong>👍 Like / 👎 Dislike</strong> are shared by everyone using this VooBer. They move a song
+            <strong>👍 Like / 👎 Dislike</strong> are shared by everyone using this Viber. They move a song
             (and a little, its artist) up or down in future playlists, by at most about three
             playlists&apos; worth, so a few clicks can&apos;t bury or crown a song. They change the order,
             never the fit score.
@@ -118,9 +118,9 @@ export default function HowItWorksPage() {
           </li>
           <li>
             <strong>🎵 Export to a music app</strong> copies the whole playlist and links to TuneMyMusic,
-            a free site (not part of VooBer) that makes it a playlist on Spotify, Apple Music or
+            a free site (not part of Viber) that makes it a playlist on Spotify, Apple Music or
             YouTube Music. You paste the songs there and sign in to your music app on TuneMyMusic;
-            VooBer never sees that sign-in. It matches songs by name, so a few may not be found.
+            Viber never sees that sign-in. It matches songs by name, so a few may not be found.
           </li>
           <li>
             <strong>🔗 Copy link</strong> shares a playlist, with its Tune it settings. Whoever opens it
@@ -147,7 +147,7 @@ export default function HowItWorksPage() {
           old soul), so a few with strong language can slip through. It isn&apos;t a guarantee.
         </p>
         <p>
-          <strong>Popularity</strong> splits the songs VooBer found at the middle of how much
+          <strong>Popularity</strong> splits the songs Viber found at the middle of how much
           they&apos;re played on Deezer: Well-known hits keeps the more-played half, Deep cuts the
           less-played half. Both still go best fit first, though deep cuts often have lower fit scores,
           since fewer listeners have filed them anywhere.
@@ -157,7 +157,7 @@ export default function HowItWorksPage() {
           sound most that way, still best fit first. How energetic, happy and danceable each song sounds
           comes from <a href="https://reccobeats.com">ReccoBeats</a>, a free music analysis service. It
           knows about 9 in 10 songs; the ones it doesn&apos;t know stay in. On Songs, Artists and
-          Genres playlists, VooBer first asks Deezer for the codes of the best 30 songs, which adds a
+          Genres playlists, Viber first asks Deezer for the codes of the best 30 songs, which adds a
           second or two; songs added later with Add 10 more may not all lean that way.
         </p>
         <p>
@@ -170,7 +170,7 @@ export default function HowItWorksPage() {
         <h2>What stays private</h2>
         <p>
           Your <Link href="/liked">liked songs</Link> and <Link href="/saved">saved playlists</Link> stay
-          in this browser; VooBer&apos;s server never keeps a list of them. It only sees the songs a
+          in this browser; Viber&apos;s server never keeps a list of them. It only sees the songs a
           playlist is made from when you ask for one (like your 5 newest likes, for “Make a playlist
           from my likes”), and it counts votes by song and artist only, not by who voted. To stop vote spam it also counts how fast each visitor votes, using a scrambled
           (one-way) version of their network address that it deletes after two minutes. With a Feel
@@ -185,11 +185,11 @@ export default function HowItWorksPage() {
             each song sounds.
           </li>
           <li>
-            VooBer doesn&apos;t read lyrics. Apart from Feel, which uses ReccoBeats&apos; measurements
+            Viber doesn&apos;t read lyrics. Apart from Feel, which uses ReccoBeats&apos; measurements
             of each song, it only knows what listeners do.
           </li>
           <li>
-            VooBer can&apos;t add a playlist to your music app by itself; Export to a music app hands
+            Viber can&apos;t add a playlist to your music app by itself; Export to a music app hands
             the songs to TuneMyMusic, which does.
           </li>
         </ul>

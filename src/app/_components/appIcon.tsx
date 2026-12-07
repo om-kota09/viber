@@ -1,13 +1,13 @@
 import { ImageResponse } from "next/og";
 
-/** VooBer's brand color, from --accent in globals.css. */
+/** Viber's brand color, from --accent in globals.css. */
 export const BRAND_COLOR = "#4b3bd6";
 
 /** The brand's gradient, from the brand color to a lighter purple. */
 export const BRAND_GRADIENT = `linear-gradient(135deg, ${BRAND_COLOR}, #8a7cf4)`;
 
-/** VooBer's mark: a bold white "V", drawn as a shape so it stays thick at every size. */
-export function VooBerMark({ size }: { size: number }) {
+/** Viber's mark: a bold white "V", drawn as a shape so it stays thick at every size. */
+export function ViberMark({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100">
       <path
@@ -23,7 +23,7 @@ export function VooBerMark({ size }: { size: number }) {
 }
 
 /**
- * VooBer's app icon at any size: the mark on the brand color. `padded` shrinks the V into the
+ * Viber's app icon at any size: the mark on the brand color. `padded` shrinks the V into the
  * middle of the square, because phones crop install icons into circles.
  */
 export function appIcon(size: number, { padded = false }: { padded?: boolean } = {}) {
@@ -41,7 +41,7 @@ export function appIcon(size: number, { padded = false }: { padded?: boolean } =
           borderRadius: padded ? 0 : size * 0.22,
         }}
       >
-        <VooBerMark size={letter} />
+        <ViberMark size={letter} />
       </div>
     ),
     { width: size, height: size },

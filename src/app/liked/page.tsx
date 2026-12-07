@@ -4,7 +4,7 @@ import LikedSongs from "../_components/LikedSongs";
 import PageHeader from "../_components/PageHeader";
 import styles from "../ui.module.css";
 
-export const metadata: Metadata = { title: "Liked songs · VooBer" };
+export const metadata: Metadata = { title: "Liked songs · Viber" };
 
 export default function LikedPage() {
   return (

@@ -39,8 +39,8 @@ export default function HomePage() {
       <header className={styles.header}>
         <h1 className={styles.headline}>Find the vibe, not just the genre.</h1>
         <p className={styles.lede}>
-          VooBer makes playlists of real songs from how you want to feel or what you already love.
-          Pick a way to start, or let VooBer pick a mood for you.
+          Viber makes playlists of real songs from how you want to feel or what you already love.
+          Pick a way to start, or let Viber pick a mood for you.
         </p>
       </header>
       <div className={styles.surprise}>
@@ -59,7 +59,7 @@ export default function HomePage() {
         ))}
       </ul>
       <p className={styles.lede}>
-        New here? <Link href="/how-it-works">See how VooBer picks songs and what the fit score means.</Link>
+        New here? <Link href="/how-it-works">See how Viber picks songs and what the fit score means.</Link>
       </p>
     </main>
   );

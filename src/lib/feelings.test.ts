@@ -189,11 +189,11 @@ describe("filling in missing song codes", () => {
 
 describe("titleWithFeeling", () => {
   it("swaps, adds or removes the feeling note in a playlist page's title", () => {
-    expect(titleWithFeeling("“late night drive” playlist (Calm) · VooBer", "upbeat")).toBe(
-      "“late night drive” playlist (Upbeat) · VooBer",
+    expect(titleWithFeeling("“late night drive” playlist (Calm) · Viber", "upbeat")).toBe(
+      "“late night drive” playlist (Upbeat) · Viber",
     );
-    expect(titleWithFeeling("Songs like Nightcall · VooBer", "sad")).toBe("Songs like Nightcall (Sad) · VooBer");
-    expect(titleWithFeeling("Rap/Hip Hop playlist (Upbeat) · VooBer", null)).toBe("Rap/Hip Hop playlist · VooBer");
-    expect(titleWithFeeling("VooBer", "calm")).toBe("VooBer");
+    expect(titleWithFeeling("Songs like Nightcall · Viber", "sad")).toBe("Songs like Nightcall (Sad) · Viber");
+    expect(titleWithFeeling("Rap/Hip Hop playlist (Upbeat) · Viber", null)).toBe("Rap/Hip Hop playlist · Viber");
+    expect(titleWithFeeling("Viber", "calm")).toBe("Viber");
   });
 });

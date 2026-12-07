@@ -14,7 +14,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/songs">): P
   await connection();
   const { seeds, vibe, feel } = await searchParams;
   const name = await songsLinkName(seeds, vibe, fetchDeezer);
-  return { title: name ? `${name}${feelingNote(feel)} · VooBer` : "Songs · VooBer" };
+  return { title: name ? `${name}${feelingNote(feel)} · Viber` : "Songs · Viber" };
 }
 
 export default function SongsPage() {

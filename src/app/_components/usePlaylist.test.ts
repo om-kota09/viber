@@ -32,7 +32,7 @@ function fakeServer(delayFor: (query: URLSearchParams) => number = () => 0) {
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/vibe?v=late%20night%20drive");
-  document.title = "“late night drive” playlist · VooBer";
+  document.title = "“late night drive” playlist · Viber";
 });
 
 afterEach(() => {
@@ -50,7 +50,7 @@ describe("usePlaylist on a page whose link makes the playlist", () => {
     await waitFor(() => expect(result.current.status.kind).toBe("done"));
     expect(asked.at(-1)?.get("feel")).toBe("calm");
     expect(window.location.search).toBe("?v=late%20night%20drive&feel=calm");
-    expect(document.title).toBe("“late night drive” playlist (Calm) · VooBer");
+    expect(document.title).toBe("“late night drive” playlist (Calm) · Viber");
     expect(result.current.refineNote).toBe("Applied: calmer songs.");
   });
 
@@ -115,7 +115,7 @@ describe("usePlaylist on a page without a link (Liked songs)", () => {
   });
 });
 
-describe("usePlaylist when the answer isn't VooBer's own", () => {
+describe("usePlaylist when the answer isn't Viber's own", () => {
   it("says something went wrong, not to check the connection, for a hosting error page", async () => {
     vi.stubGlobal("fetch", async () => new Response("<html>504 Gateway Timeout</html>", { status: 504 }));
     const { result } = renderHook(() => usePlaylist());

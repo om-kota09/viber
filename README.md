@@ -1,19 +1,19 @@
-# VooBer
+# Viber
 
 Type how you want to feel ("late night drive", "rainy sunday, kind of sad") and get a playlist of
 real songs that fit it, each with a score for how well it fits and why it was picked.
 
-**Try it:** https://voober.vercel.app
+**Try it:** https://viberapp.vercel.app
 
 Streaming apps are good at "more of what you already play" and bad at "I know the mood, not the
-songs." VooBer starts from the mood. You can also start from songs or artists you like, or from a
+songs." Viber starts from the mood. You can also start from songs or artists you like, or from a
 genre, and then push the result around with plain filters ("no rap, deep cuts, calmer").
 
 ## How the recommendations work
 
 There's no machine-learning model behind this, on purpose. Deezer has no endpoint for "songs that
 feel like X", but thousands of people have already made playlists called things like "late night
-drive". VooBer leans on that:
+drive". Viber leans on that:
 
 1. Search Deezer for listener playlists whose names match the vibe, and pull up to 100 songs from
    each of the top 15.
@@ -112,5 +112,5 @@ it, everything works except saving votes.
 ## Credits
 
 Music data, artwork and previews come from [Deezer](https://developers.deezer.com). Audio features
-come from [ReccoBeats](https://reccobeats.com). VooBer isn't affiliated with either and is a
+come from [ReccoBeats](https://reccobeats.com). Viber isn't affiliated with either and is a
 non-commercial personal project.

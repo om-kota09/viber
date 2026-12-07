@@ -20,7 +20,7 @@ import { browserKeepsSaves, rememberRecent, useSavedPlaylists, useVotes } from "
 
 /** Said after a save or a like when this browser refused to store it. */
 const ONLY_THIS_VISIT =
-  "This browser isn't letting VooBer keep it (its storage may be full or blocked), so it'll be gone when you close this tab.";
+  "This browser isn't letting Viber keep it (its storage may be full or blocked), so it'll be gone when you close this tab.";
 import type { PlaylistStatus } from "./usePlaylist";
 import { useCoverTint } from "./useCoverTint";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
@@ -165,13 +165,13 @@ export default function PlaylistResults({
     if (!(await sendVote(track, to))) return;
     if (to === "like" && !browserKeepsSaves()) {
       say(
-        `Liked “${track.title}”, and VooBer will rank it higher for everyone. This browser isn't letting VooBer keep your likes (its storage may be full or blocked), so it'll leave Liked songs when you close this tab.`,
+        `Liked “${track.title}”, and Viber will rank it higher for everyone. This browser isn't letting Viber keep your likes (its storage may be full or blocked), so it'll leave Liked songs when you close this tab.`,
       );
     } else if (to === "like") {
-      say(`Liked “${track.title}”. It's in Liked songs, and VooBer will rank it higher for everyone.`);
+      say(`Liked “${track.title}”. It's in Liked songs, and Viber will rank it higher for everyone.`);
     } else if (to === "dislike" && !browserKeepsSaves()) {
       say(
-        `Disliked “${track.title}”, and it ranks lower for everyone. This browser isn't letting VooBer keep your dislikes (its storage may be full or blocked), so it can come back in new playlists after you close this tab.`,
+        `Disliked “${track.title}”, and it ranks lower for everyone. This browser isn't letting Viber keep your dislikes (its storage may be full or blocked), so it can come back in new playlists after you close this tab.`,
       );
     } else if (to === "dislike") {
       say(`Disliked “${track.title}”. It won't come back in your new playlists, and ranks lower for everyone.`);
@@ -235,7 +235,7 @@ export default function PlaylistResults({
     say(
       rest.length > 0
         ? `Added ${moreSongs(added.length)}. ${rest.length} more available.`
-        : `Added ${moreSongs(added.length)}. That's every song VooBer found for this one.`,
+        : `Added ${moreSongs(added.length)}. That's every song Viber found for this one.`,
     );
     // The button goes away with the last of them; keep keyboard users at the playlist.
     if (rest.length === 0) sectionRef.current?.focus({ preventScroll: true });

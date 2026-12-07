@@ -1,7 +1,7 @@
-// Checks a running VooBer end to end: every page loads and every API answers.
+// Checks a running Viber end to end: every page loads and every API answers.
 //
 //   npm run smoke                              (checks http://localhost:3000)
-//   npm run smoke -- https://voober.vercel.app (checks the live site)
+//   npm run smoke -- https://viberapp.vercel.app (checks the live site)
 //
 // It uses real Deezer data, so it needs the internet and takes about a minute.
 // Votes it casts are taken back before it finishes.
@@ -51,7 +51,7 @@ for (const path of ["/", "/explore", "/vibe", "/songs", "/artists", "/genres", "
   await check(path, async () => {
     const { status, body } = await get(path);
     expect(status === 200, `HTTP ${status}`);
-    expect(String(body).includes("VooBer"), "page doesn't mention VooBer");
+    expect(String(body).includes("Viber"), "page doesn't mention Viber");
   });
 }
 await check("unknown page is a 404", async () => {
@@ -59,7 +59,7 @@ await check("unknown page is a 404", async () => {
 });
 await check("installable (manifest and icon)", async () => {
   const { status, body } = await get("/manifest.webmanifest");
-  expect(status === 200 && body.name === "VooBer", "manifest missing or unnamed");
+  expect(status === 200 && body.name === "Viber", "manifest missing or unnamed");
   const icon = await fetch(base + body.icons[0].src, { signal: AbortSignal.timeout(60_000) });
   expect(icon.ok && icon.headers.get("content-type") === "image/png", `icon ${body.icons[0].src} isn't a PNG`);
 });
@@ -77,11 +77,11 @@ await check("share card", async () => {
 });
 await check("shared vibe link is titled after its vibe", async () => {
   const { body } = await get("/vibe?v=rainy%20day");
-  expect(String(body).includes("<title>“rainy day” playlist · VooBer</title>"), "title doesn't name the vibe");
+  expect(String(body).includes("<title>“rainy day” playlist · Viber</title>"), "title doesn't name the vibe");
 });
 await check("shared genre link is titled after its genre", async () => {
   const { body } = await get("/genres?genre=152");
-  expect(String(body).includes("<title>Rock playlist · VooBer</title>"), "title doesn't name the genre");
+  expect(String(body).includes("<title>Rock playlist · Viber</title>"), "title doesn't name the genre");
 });
 
 console.log("\nPlaylists");

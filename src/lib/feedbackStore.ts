@@ -14,7 +14,7 @@ export interface VoteStore {
   record(trackId: number, artist: string, from: Vote | null, to: Vote | null): Promise<void>;
 }
 
-/** Votes in a JSON file, for running VooBer on one machine. */
+/** Votes in a JSON file, for running Viber on one machine. */
 export function fileVoteStore(file: string): VoteStore {
   // Votes are written one at a time so two clicks at once can't overwrite each other.
   let pendingWrite: Promise<unknown> = Promise.resolve();
@@ -41,6 +41,8 @@ export function fileVoteStore(file: string): VoteStore {
   return { read, record };
 }
 
+// Kept from the app's earlier name, VooBer, so the shared votes already in the
+// database still count after the rename back to Viber.
 const SONG_VOTES = "voober:song-votes";
 const ARTIST_VOTES = "voober:artist-votes";
 const FIELD = { like: "likes", dislike: "dislikes" } as const;

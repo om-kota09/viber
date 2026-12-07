@@ -75,7 +75,7 @@ export default function DislikedSongs() {
         )}
         {unlisted > 0 && (
           <p className={styles.tuneNote}>
-            {unlisted === 1 ? "1 older dislike" : `${unlisted} older dislikes`} from before VooBer
+            {unlisted === 1 ? "1 older dislike" : `${unlisted} older dislikes`} from before Viber
             kept song names can&apos;t be listed.{" "}
             <button type="button" className={styles.linkButton} onClick={forget}>
               Forget {unlisted === 1 ? "it" : "them"}

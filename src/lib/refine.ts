@@ -138,7 +138,7 @@ function choose<K extends OneAtATime>(refinement: Refinement, key: K, value: Ref
 
 const STRIP_ENDINGS = /\s+(songs?|music|tracks?|stuff|please|pls)$/;
 
-/** "80s", "the 80's", "1980s", "2000s" → 1980 / 2000; null when it isn't a decade VooBer offers. */
+/** "80s", "the 80's", "1980s", "2000s" → 1980 / 2000; null when it isn't a decade Viber offers. */
 function decadeFrom(text: string): number | null {
   const match = text.match(/\b(?:the\s+)?((?:19|20)?\d0)'?s\b/);
   if (!match) return null;

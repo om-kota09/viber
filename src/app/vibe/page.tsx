@@ -11,10 +11,10 @@ import styles from "../ui.module.css";
 export async function generateMetadata({ searchParams }: PageProps<"/vibe">): Promise<Metadata> {
   const { v, feel } = await searchParams;
   const vibe = sharedVibe(v);
-  if (!vibe) return { title: "Vibe · VooBer" };
+  if (!vibe) return { title: "Vibe · Viber" };
   return {
-    title: `“${vibe}” playlist${feelingNote(feel)} · VooBer`,
-    description: `Real songs listeners file under “${vibe}”, each with a fit score. Made with VooBer.`,
+    title: `“${vibe}” playlist${feelingNote(feel)} · Viber`,
+    description: `Real songs listeners file under “${vibe}”, each with a fit score. Made with Viber.`,
   };
 }
 

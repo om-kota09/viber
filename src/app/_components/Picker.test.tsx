@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import Picker, { searchVooBer, type PickerItem } from "./Picker";
+import Picker, { searchViber, type PickerItem } from "./Picker";
 
 const item = (id: number, name: string): PickerItem => ({ id, name, detail: "Pixies", artworkUrl: null });
 
@@ -79,9 +79,9 @@ describe("Picker adding picks", () => {
   });
 });
 
-describe("searchVooBer", () => {
+describe("searchViber", () => {
   it("gives the general message, not a parsing error, when the answer is a hosting error page", async () => {
     vi.stubGlobal("fetch", async () => new Response("<html>504 Gateway Timeout</html>", { status: 504 }));
-    await expect(searchVooBer("/api/songs", "debaser", "songs")).rejects.toThrow("Something went wrong. Try again.");
+    await expect(searchViber("/api/songs", "debaser", "songs")).rejects.toThrow("Something went wrong. Try again.");
   });
 });

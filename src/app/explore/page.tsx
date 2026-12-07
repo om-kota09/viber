@@ -5,7 +5,7 @@ import PageHeader from "../_components/PageHeader";
 import SurpriseMe from "../_components/SurpriseMe";
 import styles from "../ui.module.css";
 
-export const metadata: Metadata = { title: "Explore · VooBer" };
+export const metadata: Metadata = { title: "Explore · Viber" };
 
 /** Deezer genre ids, which don't change; the Genres page has all of them. */
 const GENRES = [

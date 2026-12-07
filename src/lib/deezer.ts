@@ -17,7 +17,7 @@ const MAX_CACHED_ANSWERS = 500;
 /**
  * How long one of Deezer's answers can be reused. Single songs are never
  * reused: their preview links expire 15 minutes after they're handed out, and
- * /track/ is how VooBer gets a fresh one. Albums and the genre list don't change.
+ * /track/ is how Viber gets a fresh one. Albums and the genre list don't change.
  */
 export function cacheLifetime(path: string): number {
   if (path.startsWith("/track/")) return 0;

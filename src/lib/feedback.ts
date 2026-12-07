@@ -1,4 +1,4 @@
-// Likes and dislikes shared by everyone who uses VooBer.
+// Likes and dislikes shared by everyone who uses Viber.
 //
 // Each vote is counted against the song and, more weakly, against its artist,
 // so liking one song also nudges up that artist's other songs. The boost is

@@ -63,7 +63,7 @@ export function artistsLinkName(artists: LinkValue, vibe: LinkValue, deezer: Dee
   });
 }
 
-/** "Rock playlist", or null when the link has no genre VooBer knows. */
+/** "Rock playlist", or null when the link has no genre Viber knows. */
 export function genreLinkName(genre: LinkValue, deezer: DeezerFetch): Promise<string | null> {
   const id = Number(first(genre));
   if (!Number.isInteger(id) || id <= 0) return Promise.resolve(null);

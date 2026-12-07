@@ -40,7 +40,7 @@ describe("formatSongList", () => {
       { title: "Midnight City", artist: "M83" },
     ]);
     expect(text.split("\n")).toEqual([
-      "Late Night Drive (made with VooBer)",
+      "Late Night Drive (made with Viber)",
       "1. Nightcall – Kavinsky",
       "2. Midnight City – M83",
     ]);

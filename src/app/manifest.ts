@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 import { BRAND_COLOR } from "./_components/appIcon";
 
-/** Lets phones install VooBer ("Add to Home Screen") and open it full-screen like an app. */
+/** Lets phones install Viber ("Add to Home Screen") and open it full-screen like an app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "VooBer",
-    short_name: "VooBer",
+    name: "Viber",
+    short_name: "Viber",
     description: "Make playlists of real songs from a mood, songs, artists or a genre.",
     start_url: "/",
     display: "standalone",

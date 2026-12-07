@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import type { ArtistChoice } from "@/lib/deezer";
 import LeanVibeInput, { leanToward } from "./LeanVibeInput";
-import Picker, { searchVooBer, type PickerItem } from "./Picker";
+import Picker, { searchViber, type PickerItem } from "./Picker";
 import PlaylistResults from "./PlaylistResults";
 import TunePanel from "./TunePanel";
 import { useLinkedQuery } from "./useLinkedQuery";
@@ -12,7 +12,7 @@ import { useLinkedPlaylist } from "./usePlaylist";
 const fanCount = new Intl.NumberFormat("en", { notation: "compact" });
 
 async function searchArtists(query: string): Promise<PickerItem[]> {
-  const artists = await searchVooBer<ArtistChoice>("/api/artists", query, "artists");
+  const artists = await searchViber<ArtistChoice>("/api/artists", query, "artists");
   return artists.map((artist) => ({
     id: artist.id,
     name: artist.name,

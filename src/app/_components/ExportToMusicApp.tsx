@@ -8,7 +8,7 @@ import { copyText } from "./clipboard";
 
 /**
  * "Export to a music app": copies the songs in the form TuneMyMusic reads, then links to its free
- * page for each app, where people paste them and sign in to their own music app (not VooBer).
+ * page for each app, where people paste them and sign in to their own music app (not Viber).
  * The links open from a tap of their own, so browsers don't block the new tab.
  */
 export default function ExportToMusicApp({ songs }: { songs: { title: string; artist: string }[] }) {
@@ -36,8 +36,8 @@ export default function ExportToMusicApp({ songs }: { songs: { title: string; ar
         <div className={styles.exportHelp} aria-live="polite">
           <p className={styles.notice}>
             {exported.copied
-              ? `Copied ${songCount(exported.count)}. Paste them on TuneMyMusic, a free site that makes the playlist in your music app (you sign in to your app there, not on VooBer):`
-              : "Couldn't copy automatically. Copy these songs, then paste them on TuneMyMusic, a free site that makes the playlist in your music app (you sign in to your app there, not on VooBer):"}
+              ? `Copied ${songCount(exported.count)}. Paste them on TuneMyMusic, a free site that makes the playlist in your music app (you sign in to your app there, not on Viber):`
+              : "Couldn't copy automatically. Copy these songs, then paste them on TuneMyMusic, a free site that makes the playlist in your music app (you sign in to your app there, not on Viber):"}
           </p>
           {!exported.copied && (
             <textarea

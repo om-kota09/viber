@@ -47,7 +47,7 @@ export default function SavedPlaylists() {
     setRenameNotKept(
       kept
         ? ""
-        : `Renamed to “${title}” for this visit only. This browser isn't letting VooBer keep it (its storage may be full or blocked), so the old name comes back when you close this tab.`,
+        : `Renamed to “${title}” for this visit only. This browser isn't letting Viber keep it (its storage may be full or blocked), so the old name comes back when you close this tab.`,
     );
     stopRenaming(renaming.id);
   }

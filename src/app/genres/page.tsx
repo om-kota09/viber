@@ -14,7 +14,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/genres">): 
   await connection();
   const { genre, feel } = await searchParams;
   const name = await genreLinkName(genre, fetchDeezer);
-  return { title: name ? `${name}${feelingNote(feel)} · VooBer` : "Genres · VooBer" };
+  return { title: name ? `${name}${feelingNote(feel)} · Viber` : "Genres · Viber" };
 }
 
 export default function GenresPage() {

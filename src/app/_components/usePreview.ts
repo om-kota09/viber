@@ -31,7 +31,7 @@ function showOnDevice(song: PreviewSong, controls: { stop: () => void; next: (()
   navigator.mediaSession.metadata = new MediaMetadata({
     title: song.title ?? "Song preview",
     artist: song.artist ?? "",
-    album: "30-second preview · VooBer",
+    album: "30-second preview · Viber",
     artwork: song.artworkUrl ? [{ src: song.artworkUrl, sizes: "250x250", type: "image/jpeg" }] : [],
   });
   setDeviceControl("pause", controls.stop);

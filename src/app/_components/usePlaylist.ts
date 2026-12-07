@@ -70,7 +70,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
       try {
         const tuned = tuningParams(withTuning).toString();
         const response = await fetch(`/api/playlist?${query}${tuned ? `&${tuned}` : ""}`);
-        // An answer that isn't VooBer's own (a hosting error page) gets the general message below.
+        // An answer that isn't Viber's own (a hosting error page) gets the general message below.
         const body = await response.json().catch(() => ({}));
         if (mine !== latest.current) return;
         if (!response.ok) {
@@ -83,7 +83,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
         setStatus({ kind: "done", playlist: leaveOutDisliked(body as VibePlaylist, dislikedSongIds()), link });
       } catch {
         if (mine !== latest.current) return;
-        setStatus({ kind: "error", message: "Couldn't reach VooBer. Check your connection and try again." });
+        setStatus({ kind: "error", message: "Couldn't reach Viber. Check your connection and try again." });
       }
     },
     [keepsLink],
