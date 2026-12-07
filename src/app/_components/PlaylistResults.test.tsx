@@ -1,0 +1,289 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { VibePlaylist } from "@/lib/recommend";
+import { installMemoryStorage } from "@/test/memoryStorage";
+import PlaylistResults from "./PlaylistResults";
+
+const emptyTuned: VibePlaylist = {
+  vibe: "夜のドライブ",
+  sourcePlaylistCount: 4,
+  basedOn: "4 listener playlists",
+  tracks: [],
+  reserve: [],
+  tuned: true,
+};
+
+afterEach(cleanup);
+
+describe("PlaylistResults when Tune it settings leave no songs", () => {
+  it("offers one tap to clear them, and keeps focus at the playlist", () => {
+    const onRefine = vi.fn();
+    render(
+      <PlaylistResults
+        status={{ kind: "done", playlist: emptyTuned }}
+        onChange={() => {}}
+        emptyMessage={() => "No listener playlists matched."}
+        onRefine={onRefine}
+      />,
+    );
+    expect(screen.getAllByText("No songs fit your settings. Loosen them in Tune it, or clear them all.").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Clear all Tune it settings" }));
+    expect(onRefine).toHaveBeenCalledWith("start over");
+    expect(document.activeElement?.tagName).toBe("SECTION");
+  });
+
+  it("blames the vibe, not the settings, when nothing was found to filter", () => {
+    render(
+      <PlaylistResults
+        status={{ kind: "done", playlist: { ...emptyTuned, sourcePlaylistCount: 0 } }}
+        onChange={() => {}}
+        emptyMessage={() => "No listener playlists matched."}
+        onRefine={() => {}}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Clear all Tune it settings" })).toBeNull();
+    expect(screen.getAllByText("No listener playlists matched.").length).toBeGreaterThan(0);
+  });
+});
+
+describe("PlaylistResults with songs, while the address is still catching up", () => {
+  const song = {
+    id: 1,
+    title: "Where Is My Mind?",
+    artist: "Pixies",
+    album: "Surfer Rosa",
+    artworkUrl: null,
+    previewUrl: null,
+    deezerUrl: "https://www.deezer.com/track/1",
+    durationSeconds: 229,
+    explicit: false,
+    playlistHits: 3,
+    fitScore: 0.88,
+    fitLabel: "Strong fit" as const,
+    reason: "3 different listeners filed this under “gym hype”.",
+  };
+  const gymHype: VibePlaylist = {
+    vibe: "gym hype",
+    sourcePlaylistCount: 3,
+    basedOn: "3 listener playlists",
+    tracks: [song],
+    reserve: [],
+    tuned: true,
+    feeling: "sad",
+  };
+
+  it("remembers and copies the playlist's own link, not the old address", async () => {
+    const storage = installMemoryStorage();
+    // The router hasn't moved the address to the new search yet.
+    window.history.replaceState(null, "", "/vibe?v=late%20night%20drive&feel=sad");
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => void (copied = text) },
+      configurable: true,
+    });
+    render(
+      <PlaylistResults
+        status={{ kind: "done", playlist: gymHype, link: "/vibe?v=gym%20hype&feel=sad" }}
+        onChange={() => {}}
+        emptyMessage={() => ""}
+      />,
+    );
+    const recent = JSON.parse(storage.getItem("voober.recent") ?? "[]");
+    expect(recent[0]).toMatchObject({ href: "/vibe?v=gym%20hype&feel=sad", title: "gym hype · Sad" });
+    fireEvent.click(screen.getByRole("button", { name: /Copy link/ }));
+    await screen.findByText(/Link copied/);
+    expect(copied).toBe(`${window.location.origin}/vibe?v=gym%20hype&feel=sad`);
+    expect(screen.getByText("Feel: Sad")).toBeTruthy();
+  });
+});
+
+describe("PlaylistResults when Add more uses up the last songs", () => {
+  it("says so and keeps focus at the playlist as the button goes away", () => {
+    installMemoryStorage();
+    const track = (id: number) => ({
+      id,
+      title: `Song ${id}`,
+      artist: `Artist ${id}`,
+      album: "Album",
+      artworkUrl: null,
+      previewUrl: null,
+      deezerUrl: `https://www.deezer.com/track/${id}`,
+      durationSeconds: 200,
+      explicit: false,
+      playlistHits: 2,
+      fitScore: 0.75,
+      fitLabel: "Good fit" as const,
+      reason: "2 different listeners filed this under “road trip”.",
+    });
+    let playlist: VibePlaylist = {
+      vibe: "road trip",
+      sourcePlaylistCount: 3,
+      basedOn: "3 listener playlists",
+      tracks: [track(1)],
+      reserve: [track(2), track(3)],
+      tuned: false,
+    };
+    const { rerender } = render(
+      <PlaylistResults status={{ kind: "done", playlist }} onChange={(next) => (playlist = next)} emptyMessage={() => ""} />,
+    );
+    const button = screen.getByRole("button", { name: "＋ Add 2 more songs" });
+    button.focus();
+    fireEvent.click(button);
+    rerender(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />);
+    expect(playlist.tracks).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /Add .* more songs/ })).toBeNull();
+    expect(screen.getByText(/That's every song VooBer found for this one/)).toBeTruthy();
+    expect(document.activeElement?.tagName).toBe("SECTION");
+
+    // With one song left over, it's "1 more song", not "1 more songs".
+    playlist = { ...playlist, tracks: [track(1)], reserve: [track(2)] };
+    rerender(
+      <PlaylistResults status={{ kind: "done", playlist }} onChange={(next) => (playlist = next)} emptyMessage={() => ""} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "＋ Add 1 more song" }));
+    expect(screen.getByText(/Added 1 more song\. That's every song/)).toBeTruthy();
+  });
+});
+
+describe("PlaylistResults keyboard focus after Trash, Redo and Undo", () => {
+  const track = (id: number) => ({
+    id,
+    title: `Song ${id}`,
+    artist: `Artist ${id}`,
+    album: "Album",
+    artworkUrl: null,
+    previewUrl: null,
+    deezerUrl: `https://www.deezer.com/track/${id}`,
+    durationSeconds: 200,
+    explicit: false,
+    playlistHits: 2,
+    fitScore: 0.75,
+    fitLabel: "Good fit" as const,
+    reason: "2 different listeners filed this under “road trip”.",
+  });
+
+  /** The results, keeping the playlist changes Trash, Redo and Undo make, like a page does. */
+  function RoadTrip() {
+    const [playlist, setPlaylist] = useState<VibePlaylist>({
+      vibe: "road trip",
+      sourcePlaylistCount: 3,
+      basedOn: "3 listener playlists",
+      tracks: [track(1), track(2)],
+      reserve: [track(3)],
+      tuned: false,
+    });
+    return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} />;
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("moves to the same button on the song taking the old one's place, and back after Undo", async () => {
+    installMemoryStorage();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    render(<RoadTrip />);
+    const buttonOf = (song: string, action: string) =>
+      within(screen.getByText(song).closest("li")!).getByRole("button", { name: action });
+
+    await act(async () => fireEvent.click(buttonOf("Song 1", "🗑 Trash")));
+    expect(screen.queryByText("Song 1")).toBeNull();
+    expect(document.activeElement).toBe(buttonOf("Song 3", "🗑 Trash"));
+
+    // No songs left to swap in, so Song 3 just goes: focus moves on to the last song's Redo.
+    await act(async () => fireEvent.click(buttonOf("Song 3", "↻ Redo")));
+    expect(screen.queryByText("Song 3")).toBeNull();
+    expect(document.activeElement).toBe(buttonOf("Song 2", "↻ Redo"));
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
+    expect(document.activeElement).toBe(buttonOf("Song 3", "↻ Redo"));
+  });
+});
+
+describe("PlaylistResults after the last song is trashed", () => {
+  it("says the songs were removed, not that nothing matched, and keeps Undo", async () => {
+    installMemoryStorage();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    const only = {
+      id: 7,
+      title: "Song 7",
+      artist: "Artist 7",
+      album: "Album",
+      artworkUrl: null,
+      previewUrl: null,
+      deezerUrl: "https://www.deezer.com/track/7",
+      durationSeconds: 200,
+      explicit: false,
+      playlistHits: 2,
+      fitScore: 0.75,
+      fitLabel: "Good fit" as const,
+      reason: "2 different listeners filed this under “road trip”.",
+    };
+    function LastSong() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "road trip",
+        sourcePlaylistCount: 3,
+        basedOn: "3 listener playlists",
+        tracks: [only],
+        reserve: [],
+        tuned: true,
+      });
+      return (
+        <PlaylistResults
+          status={{ kind: "done", playlist }}
+          onChange={setPlaylist}
+          emptyMessage={() => "No listener playlists matched “road trip”."}
+          onRefine={() => {}}
+        />
+      );
+    }
+    render(<LastSong />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "🗑 Trash" })));
+    expect(screen.getAllByText(/You've removed every song in this playlist/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/No listener playlists matched/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear all Tune it settings" })).toBeNull();
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
+    expect(screen.getByText("Song 7")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "🗑 Trash" }));
+  });
+});
+
+describe("PlaylistResults Save", () => {
+  it("keeps focus on Save as it turns into Saved, and saves once", () => {
+    const storage = installMemoryStorage();
+    const playlist: VibePlaylist = {
+      vibe: "road trip",
+      sourcePlaylistCount: 3,
+      basedOn: "3 listener playlists",
+      tracks: [
+        {
+          id: 1,
+          title: "Song 1",
+          artist: "Artist 1",
+          album: "Album",
+          artworkUrl: null,
+          previewUrl: null,
+          deezerUrl: "https://www.deezer.com/track/1",
+          durationSeconds: 200,
+          explicit: false,
+          playlistHits: 2,
+          fitScore: 0.75,
+          fitLabel: "Good fit",
+          reason: "2 different listeners filed this under “road trip”.",
+        },
+      ],
+      reserve: [],
+      tuned: false,
+    };
+    render(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />);
+    const save = screen.getByRole("button", { name: "💾 Save playlist" });
+    save.focus();
+    fireEvent.click(save);
+    const saved = screen.getByRole("button", { name: "✓ Saved" });
+    expect(document.activeElement).toBe(saved);
+    expect(saved.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(saved);
+    expect(Object.keys(JSON.parse(storage.getItem("voober.saved") ?? "{}"))).toHaveLength(1);
+  });
+});

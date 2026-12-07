@@ -1,0 +1,116 @@
+# VooBer
+
+Type how you want to feel ("late night drive", "rainy sunday, kind of sad") and get a playlist of
+real songs that fit it, each with a score for how well it fits and why it was picked.
+
+**Try it:** https://voober.vercel.app
+
+Streaming apps are good at "more of what you already play" and bad at "I know the mood, not the
+songs." VooBer starts from the mood. You can also start from songs or artists you like, or from a
+genre, and then push the result around with plain filters ("no rap, deep cuts, calmer").
+
+## How the recommendations work
+
+There's no machine-learning model behind this, on purpose. Deezer has no endpoint for "songs that
+feel like X", but thousands of people have already made playlists called things like "late night
+drive". VooBer leans on that:
+
+1. Search Deezer for listener playlists whose names match the vibe, and pull up to 100 songs from
+   each of the top 15.
+2. Weight each playlist by how much of the vibe its name covers. A playlist named after the whole
+   phrase counts fully; one that matches a single word counts half.
+3. Drop near-duplicates. If two playlists share more than 80% of their songs, they're treated as
+   one, so a single person reposting the same list can't stack the votes.
+4. Score each song by how many playlists independently include it:
+   `fit = 1 - 0.5^evidence`. One playlist gives 50%, two give 75%, three give about 88%. Each new
+   playlist removes half of the remaining doubt, so the score climbs fast and never quite hits
+   100%.
+5. Cap it at two songs per artist and merge versions like "Song (Remastered)" with the original.
+6. Nudge the ranking with everyone's likes and dislikes. A vote counts fully for the song and a
+   quarter for the artist. Votes change the order but never the fit score, so the score always
+   means the same thing.
+
+If a long, chatty vibe matches nothing, it retries with shorter phrases pulled from it before
+giving up.
+
+Starting from songs or artists works the same way, except the evidence comes from each artist's
+Deezer radio (what their listeners also play) and related artists instead of playlist names.
+
+## Filters
+
+**Tune it** narrows a playlist by decade, hits vs. deep cuts, genre (keep one or skip some),
+blocked artists, clean lyrics, and originals only (no remixes, live, sped-up, slowed or nightcore
+versions). **Feel** (upbeat, calm, happy, sad, danceable) re-ranks songs using audio measurements
+from [ReccoBeats](https://reccobeats.com), looked up by each song's ISRC code.
+
+**Refine it** takes the same filters in plain words. It's a rule-based parser, not an LLM: it only
+applies what it's sure about and tells you which words it didn't understand, so it never quietly
+guesses.
+
+All the settings live in the URL, so a copied link opens the exact same tuned playlist.
+
+## Other things it does
+
+- 30-second previews with Play all and Shuffle, a now-playing bar, and lock-screen controls on
+  phones
+- Like, dislike, trash or swap any song, with Undo. Disliked songs stay out of future playlists.
+- Save and rename playlists and keep a searchable list of liked songs (stored in the browser, no
+  account)
+- Open any song in Spotify, Apple Music or YouTube Music, or send a whole playlist to another app
+  through TuneMyMusic
+- Installable to a phone's home screen, and shared links get a preview card titled after the
+  playlist
+
+## Stack
+
+- **Next.js 16, React 19, TypeScript.** Pages and API routes live in one app.
+- **Deezer public API** for songs, playlists, charts and previews. No key needed.
+- **ReccoBeats API** for how songs sound (energy, mood, danceability).
+- **Upstash Redis** for shared votes when deployed, or a local JSON file in development.
+- **Vercel** for hosting.
+
+A few details that took some work:
+
+- Deezer rate-limits pretty aggressively, so the server caches its responses (10 minutes, or a day
+  for album data). Repeat searches come back almost instantly.
+- Voting is limited to 30 votes a minute per visitor, keyed by a hash of the IP address. The
+  address itself is never stored.
+- Everything personal (likes, saves, history) stays in `localStorage`. If the browser blocks
+  storage, the app says changes will only last for this visit instead of crashing.
+
+## Running it locally
+
+Needs Node.js 22+.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000. No API keys are needed. Votes are saved to `data/feedback.json`.
+
+## Tests
+
+```bash
+npm test          # unit and component tests (Vitest + React Testing Library)
+npm run lint
+npm run build
+npm run smoke     # end-to-end check against a running server and real Deezer data
+```
+
+`npm run smoke -- https://your-deployment.vercel.app` runs the same checks against a deployed copy.
+
+## Deploying
+
+```bash
+npx vercel deploy --prod
+```
+
+For shared votes, add Upstash Redis from the project's Storage tab in Vercel and redeploy. Without
+it, everything works except saving votes.
+
+## Credits
+
+Music data, artwork and previews come from [Deezer](https://developers.deezer.com). Audio features
+come from [ReccoBeats](https://reccobeats.com). VooBer isn't affiliated with either and is a
+non-commercial personal project.

@@ -1,0 +1,55 @@
+:root {
+  --paper: #faf8f4;
+  --paper-raised: #ffffff;
+  --ink: #17150f;
+  --ink-soft: #55514a;
+  --ink-faint: #736d61;
+  --line: #e7e2d8;
+  --accent: #4b3bd6;
+  --accent-ink: #ffffff;
+  --accent-soft: #eceafb;
+  --positive: #1f7a4d;
+  --negative: #b4341f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121110;
+    --paper-raised: #1b1a18;
+    --ink: #f3f0e9;
+    --ink-soft: #b8b2a6;
+    --ink-faint: #8a8477;
+    --line: #2e2c28;
+    --accent: #9d92f5;
+    --accent-ink: #14130f;
+    --accent-soft: #221f3a;
+    --positive: #57c98b;
+    --negative: #e8836f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* A typed vibe or name with no spaces ("#latenightdrive…") breaks rather than pushing the page sideways. */
+  overflow-wrap: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

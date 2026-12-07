@@ -1,0 +1,545 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Vote } from "@/lib/feedback";
+import { FEELING_LABELS } from "@/lib/feelings";
+import { formatDuration, formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
+import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
+import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
+import styles from "../ui.module.css";
+import { copyText } from "./clipboard";
+import ExportToMusicApp from "./ExportToMusicApp";
+import MoreLikeThis from "./MoreLikeThis";
+import NowPlayingBar from "./NowPlayingBar";
+import OpenIn from "./OpenIn";
+import PlaylistCover, { coverUrls } from "./PlaylistCover";
+import RefineBox from "./RefineBox";
+import SourcePlaylists from "./SourcePlaylists";
+import { browserKeepsSaves, rememberRecent, useSavedPlaylists, useVotes } from "./library";
+
+/** Said after a save or a like when this browser refused to store it. */
+const ONLY_THIS_VISIT =
+  "This browser isn't letting VooBer keep it (its storage may be full or blocked), so it'll be gone when you close this tab.";
+import type { PlaylistStatus } from "./usePlaylist";
+import { useCoverTint } from "./useCoverTint";
+import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
+import { usePreview } from "./usePreview";
+
+/** How many songs "Add more songs" adds per tap. */
+const MORE_SONGS_AT_ONCE = 10;
+
+/** "10 more songs", or "1 more song" for the last one. */
+function moreSongs(count: number): string {
+  return count === 1 ? "1 more song" : `${count} more songs`;
+}
+
+/**
+ * Shows a playlist's loading, error, empty and finished states, with previews
+ * and Like / Dislike / Trash / Redo on every song.
+ */
+export default function PlaylistResults({
+  status,
+  onChange,
+  emptyMessage,
+  shareable = true,
+  onRefine,
+  refineNote = "",
+}: {
+  status: PlaylistStatus;
+  onChange: (playlist: VibePlaylist) => void;
+  emptyMessage: (playlist: VibePlaylist) => string;
+  /** Whether the page's address makes this playlist, so "Copy link" can share it. */
+  shareable?: boolean;
+  /** "Refine it" under the playlist; left out where refining isn't offered. */
+  onRefine?: (text: string) => void;
+  refineNote?: string;
+}) {
+  const preview = usePreview();
+  // The header takes a soft tint of the playlist's album covers.
+  const tint = useCoverTint(status.kind === "done" ? coverUrls(status.playlist.tracks) : []);
+  const { votes, setVote } = useVotes();
+  const { save } = useSavedPlaylists();
+  // The playlist as last saved, and the id it was saved under, so saving again updates it.
+  const [savedCopy, setSavedCopy] = useState<{ id: string; playlist: VibePlaylist } | null>(null);
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  // Only the latest Trash or Redo can be undone; any newer action replaces it.
+  const [undo, setUndo] = useState<(() => void) | null>(null);
+  // The playlist left empty by trashing or redoing its last song, so its empty state says so.
+  const [emptiedHere, setEmptiedHere] = useState<VibePlaylist | null>(null);
+
+  /** Shows a message about the last action, with an Undo button when `undoAction` is given. */
+  function say(message: string, undoAction: (() => void) | null = null) {
+    setFeedbackMessage(message);
+    setUndo(() => undoAction);
+  }
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const focusAfterRender = useFocusAfterRender();
+  // "Play all" reads the songs through this, so it follows songs added, trashed or swapped while playing.
+  const tracksRef = useRef<RecommendedTrack[]>([]);
+  useEffect(() => {
+    tracksRef.current = status.kind === "done" ? status.playlist.tracks : [];
+  }, [status]);
+
+  // A new playlist with songs goes into "Pick up where you left off" on the home page,
+  // if this page's address can make it again.
+  // Refining changes the link but not the playlist's name: the refined link takes the place of
+  // the one it was refined from, so the list doesn't fill with versions of one playlist.
+  const madePlaylist = status.kind === "done" && status.playlist.tracks.length > 0 ? status.playlist : null;
+  // The playlist's own link: the address bar can still be catching up with a new search.
+  const madeLink = status.kind === "done" ? status.link : undefined;
+  const remembered = useRef<Remembered | null>(null);
+  useEffect(() => {
+    if (!madePlaylist || !shareable) return;
+    const next = {
+      href: madeLink ?? window.location.pathname + window.location.search,
+      title: recentTitle(madePlaylist),
+      vibe: madePlaylist.vibe,
+    };
+    const change = recentChange(remembered.current, next);
+    if (!change.add) return;
+    rememberRecent(next.href, next.title, change.replaces);
+    remembered.current = next;
+  }, [madePlaylist, madeLink, shareable]);
+
+  // A new search clears the last message.
+  const [seenStatus, setSeenStatus] = useState(status);
+  if (status !== seenStatus) {
+    setSeenStatus(status);
+    if (status.kind === "loading") {
+      setFeedbackMessage("");
+      setUndo(null);
+      setSavedCopy(null);
+    }
+  }
+  // ...and stops the preview, which lives outside React.
+  const { stop } = preview;
+  useEffect(() => {
+    if (status.kind !== "loading") return;
+    stop();
+    // On long pages (like the genre grid) the results start below the fold; bring them into view.
+    const section = sectionRef.current;
+    if (section && section.getBoundingClientRect().top > window.innerHeight * 0.6) {
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [status.kind, stop]);
+
+  function savePlaylist(playlist: VibePlaylist) {
+    if (savedCopy?.playlist === playlist) return; // Already saved as it is ("✓ Saved").
+    // Named like "Pick up where you left off" does, so a calm and a plain version can be told apart.
+    const name = recentTitle(playlist);
+    const id = save(savedCopy?.id ?? null, name, playlist.basedOn, playlist.tracks);
+    setSavedCopy({ id, playlist });
+    if (!browserKeepsSaves()) say(`Saved “${name}” for this visit only. ${ONLY_THIS_VISIT}`);
+    else say(savedCopy ? `Updated “${name}” in Saved.` : `Saved “${name}”. Find it under Saved.`);
+  }
+
+  /** Copies this page's address, which makes the same playlist for whoever opens it. */
+  async function copyLink() {
+    const link = madeLink ? window.location.origin + madeLink : window.location.href;
+    say(
+      (await copyText(link))
+        ? "Link copied. Whoever opens it gets this playlist, made fresh, so a few songs may differ."
+        : `Couldn't copy automatically. Copy this link instead: ${link}`,
+    );
+  }
+
+  /** Copies the songs as numbered "Title – Artist" lines, to paste into a message or a music app. */
+  async function copySongList(playlist: VibePlaylist) {
+    const copied = await copyText(formatSongList(recentTitle(playlist), playlist.tracks));
+    say(
+      copied
+        ? `Copied ${songCount(playlist.tracks.length)} as text. Paste them into a message, notes or a music app.`
+        : "Couldn't copy here (your browser blocked it). Try another browser or a normal window.",
+    );
+  }
+
+  async function sendVote(track: RecommendedTrack, to: Vote | null): Promise<boolean> {
+    const problem = await setVote(track, to);
+    if (problem) say(problem);
+    return problem === null;
+  }
+
+  async function toggleVote(track: RecommendedTrack, kind: Vote) {
+    const to = votes[track.id] === kind ? null : kind;
+    if (!(await sendVote(track, to))) return;
+    if (to === "like" && !browserKeepsSaves()) {
+      say(
+        `Liked “${track.title}”, and VooBer will rank it higher for everyone. This browser isn't letting VooBer keep your likes (its storage may be full or blocked), so it'll leave Liked songs when you close this tab.`,
+      );
+    } else if (to === "like") {
+      say(`Liked “${track.title}”. It's in Liked songs, and VooBer will rank it higher for everyone.`);
+    } else if (to === "dislike" && !browserKeepsSaves()) {
+      say(
+        `Disliked “${track.title}”, and it ranks lower for everyone. This browser isn't letting VooBer keep your dislikes (its storage may be full or blocked), so it can come back in new playlists after you close this tab.`,
+      );
+    } else if (to === "dislike") {
+      say(`Disliked “${track.title}”. It won't come back in your new playlists, and ranks lower for everyone.`);
+    } else {
+      say(`Took back your vote on “${track.title}”.`);
+    }
+  }
+
+  /**
+   * Swaps a song for the next-best one from this playlist, or drops it if none are left. The
+   * song's row goes with the `action` button just pressed (Trash or Redo), so keyboard focus moves
+   * to that button on the song taking its place (or the next one, or the playlist).
+   */
+  function replaceTrack(track: RecommendedTrack, action: "trash" | "redo"): RecommendedTrack | null {
+    if (status.kind !== "done") return null;
+    const { tracks, reserve } = status.playlist;
+    const [replacement, ...rest] = reserve;
+    const index = tracks.findIndex((current) => current.id === track.id);
+    const nextTracks = replacement
+      ? tracks.map((current) => (current.id === track.id ? replacement : current))
+      : tracks.filter((current) => current.id !== track.id);
+    preview.skip(track.id);
+    const next = { ...status.playlist, tracks: nextTracks, reserve: rest };
+    if (nextTracks.length === 0) setEmptiedHere(next);
+    onChange(next);
+    const nextInLine = nextTracks[Math.min(index, nextTracks.length - 1)];
+    focusAfterRender(() => (nextInLine ? focusTarget(`${action}-${nextInLine.id}`) : sectionRef.current));
+    return replacement ?? null;
+  }
+
+  /** Undo for Trash and Redo: puts the playlist back and focus on the song's `action` button. */
+  function bringBack(before: VibePlaylist, track: RecommendedTrack, action: "trash" | "redo") {
+    onChange(before);
+    focusAfterRender(() => focusTarget(`${action}-${track.id}`));
+  }
+
+  function trashTrack(track: RecommendedTrack) {
+    if (status.kind !== "done") return;
+    const before = status.playlist;
+    const voteBefore = votes[track.id] ?? null;
+    const replacement = replaceTrack(track, "trash");
+    say(
+      replacement
+        ? `Trashed “${track.title}” and added “${replacement.title}”.`
+        : `Trashed “${track.title}”. No more songs left for this playlist.`,
+      () => {
+        bringBack(before, track, "trash");
+        // Take back the dislike that trashing added (if it wasn't already disliked).
+        if (voteBefore !== "dislike") sendVote(track, voteBefore);
+        say(`Brought back “${track.title}”.`);
+      },
+    );
+    if (voteBefore !== "dislike") sendVote(track, "dislike");
+  }
+
+  /** Moves the next-best songs from the reserve onto the end of the playlist. */
+  function addMoreSongs(playlist: VibePlaylist) {
+    const added = playlist.reserve.slice(0, MORE_SONGS_AT_ONCE);
+    const rest = playlist.reserve.slice(added.length);
+    onChange({ ...playlist, tracks: [...playlist.tracks, ...added], reserve: rest });
+    say(
+      rest.length > 0
+        ? `Added ${moreSongs(added.length)}. ${rest.length} more available.`
+        : `Added ${moreSongs(added.length)}. That's every song VooBer found for this one.`,
+    );
+    // The button goes away with the last of them; keep keyboard users at the playlist.
+    if (rest.length === 0) sectionRef.current?.focus({ preventScroll: true });
+  }
+
+  function redoTrack(track: RecommendedTrack) {
+    if (status.kind !== "done") return;
+    const before = status.playlist;
+    const replacement = replaceTrack(track, "redo");
+    say(
+      replacement
+        ? `Swapped “${track.title}” for “${replacement.title}”.`
+        : `No more songs left for this playlist, so “${track.title}” was removed.`,
+      () => {
+        bringBack(before, track, "redo");
+        say(`Brought back “${track.title}”.`);
+      },
+    );
+  }
+
+  const removedEverySong = status.kind === "done" && status.playlist === emptiedHere;
+  // Only blame the settings when there were songs for them to filter out.
+  const settingsLeftNothing =
+    status.kind === "done" && !removedEverySong && status.playlist.tuned && status.playlist.sourcePlaylistCount > 0;
+  const emptyText = removedEverySong
+    ? "You've removed every song in this playlist. Undo brings the last one back, or make a new one."
+    : settingsLeftNothing
+      ? "No songs fit your settings. Loosen them in Tune it, or clear them all."
+      : status.kind === "done"
+        ? emptyMessage(status.playlist)
+        : "";
+
+  // The last action's message, with Undo when it can be undone.
+  const feedbackLine = (
+    <p className={styles.feedbackMessage} aria-live="polite">
+      {feedbackMessage}
+      {undo && (
+        <>
+          {" "}
+          <button type="button" className={styles.linkButton} onClick={undo}>
+            Undo
+          </button>
+        </>
+      )}
+    </p>
+  );
+
+  // What a screen reader announces as a playlist loads: one short line, not every song. Changes
+  // to a finished playlist (Add more, Trash…) are announced by the message line under it instead.
+  let announcement = "";
+  if (status.kind === "loading") announcement = status.label;
+  else if (status.kind === "error") announcement = status.message;
+  else if (status.kind === "done" && status.playlist.tracks.length === 0) announcement = emptyText;
+  else if (status.kind === "done") announcement = `Playlist ready: ${recentTitle(status.playlist)}.`;
+
+  return (
+    // tabIndex -1: focus can be put here (after "Clear all Tune it settings"), but Tab skips it.
+    <section ref={sectionRef} className={styles.results} tabIndex={-1}>
+      <p className={styles.srOnly} role="status">
+        {announcement}
+      </p>
+      {status.kind === "loading" && <p className={styles.notice}>{status.label}</p>}
+      {/* data-tour-problem tells the tutorial there's no playlist to walk through. */}
+      {status.kind === "error" && (
+        <p className={styles.error} data-tour-problem>
+          {status.message}
+        </p>
+      )}
+      {status.kind === "done" && status.playlist.tracks.length === 0 && (
+        <>
+          {/* After a refinement that left nothing, you can loosen it right here. */}
+          {onRefine && <RefineBox onRefine={onRefine} note={refineNote} />}
+          <p className={styles.notice} data-tour-problem>
+            {emptyText}
+          </p>
+          {/* One tap back to songs, the same as typing “start over” in Refine it. */}
+          {settingsLeftNothing && onRefine && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => {
+                onRefine("start over");
+                // The button goes away with the empty message; keep keyboard users at the playlist.
+                sectionRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              Clear all Tune it settings
+            </button>
+          )}
+          {removedEverySong && feedbackLine}
+        </>
+      )}
+      {status.kind === "done" && status.playlist.tracks.length > 0 && (
+        <>
+          <div
+            className={styles.playlistHeader}
+            style={tint ? ({ "--cover-tint": tint } as CSSProperties) : undefined}
+          >
+            <PlaylistCover songs={status.playlist.tracks} />
+            <div>
+              <h2 className={styles.playlistTitle}>{status.playlist.vibe}</h2>
+              <p className={styles.playlistMeta}>
+                {songCount(status.playlist.tracks.length)} · from {status.playlist.basedOn} ·{" "}
+                {formatPlaylistLength(
+                  status.playlist.tracks.reduce((sum, track) => sum + track.durationSeconds, 0),
+                )}
+                {!!status.playlist.leftOutDisliked &&
+                  ` · left out ${status.playlist.leftOutDisliked} ${
+                    status.playlist.leftOutDisliked === 1 ? "song" : "songs"
+                  } you disliked`}
+              </p>
+              {status.playlist.feeling && (
+                <p className={styles.playlistFeeling}>Feel: {FEELING_LABELS[status.playlist.feeling]}</p>
+              )}
+            </div>
+          </div>
+          {status.playlist.searchedInstead && (
+            <p className={styles.notice}>
+              No listener playlists are named after “{status.playlist.vibe}”, so these are songs for
+              “{status.playlist.searchedInstead}”.
+            </p>
+          )}
+          {status.playlist.feelingUnchecked && (
+            <p className={styles.notice}>
+              Couldn&apos;t check how these songs sound right now, so the feeling you picked wasn&apos;t
+              applied. Try again in a minute.
+            </p>
+          )}
+          <div className={styles.playlistActions}>
+            <button
+              type="button"
+              className={styles.button}
+              data-tour="play"
+              onClick={() => (preview.playingAll ? preview.stop() : preview.playAll(() => tracksRef.current))}
+              disabled={!status.playlist.tracks.some((track) => track.previewUrl)}
+            >
+              {preview.playingAll ? "❚❚ Stop" : "▶ Play all"}
+            </button>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              data-tour="play"
+              onClick={() => preview.playAll(() => tracksRef.current, { shuffle: true })}
+              disabled={!status.playlist.tracks.some((track) => track.previewUrl)}
+            >
+              🔀 Shuffle
+            </button>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => copySongList(status.playlist)}
+            >
+              📋 Copy song list
+            </button>
+            {shareable && (
+              <button type="button" className={styles.secondaryButton} onClick={copyLink}>
+                🔗 Copy link
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              data-tour="save"
+              onClick={() => savePlaylist(status.playlist)}
+              // Marked unavailable once saved, not disabled, so it keeps keyboard focus as it
+              // turns into "Saved".
+              aria-disabled={savedCopy?.playlist === status.playlist || undefined}
+            >
+              {savedCopy?.playlist === status.playlist
+                ? "✓ Saved"
+                : savedCopy
+                  ? "💾 Update saved playlist"
+                  : "💾 Save playlist"}
+            </button>
+            {/* Last, so what it shows after a press sits under the whole row of buttons. */}
+            <ExportToMusicApp songs={status.playlist.tracks} />
+          </div>
+          {onRefine && <RefineBox onRefine={onRefine} note={refineNote} />}
+          <ol className={styles.trackList}>
+            {status.playlist.tracks.map((track, index) => (
+              <li
+                key={track.id}
+                className={`${styles.track} ${preview.playingId === track.id ? styles.nowPlaying : ""}`}
+              >
+                <span className={styles.position}>{index + 1}</span>
+                {track.artworkUrl ? (
+                  <Image
+                    src={track.artworkUrl}
+                    alt=""
+                    width={56}
+                    height={56}
+                    className={styles.artwork}
+                  />
+                ) : (
+                  <span className={styles.artwork} />
+                )}
+                <div className={styles.trackInfo}>
+                  <a href={track.deezerUrl} target="_blank" rel="noreferrer" className={styles.trackTitle}>
+                    <span className={styles.trackName}>{track.title}</span>
+                    {track.explicit && (
+                      <span className={styles.explicit} title="Explicit lyrics">
+                        E
+                      </span>
+                    )}
+                  </a>
+                  <span className={styles.trackArtist}>
+                    {track.artist} · {track.album} · {formatDuration(track.durationSeconds)}
+                  </span>
+                  <span className={styles.reason}>{track.reason}</span>
+                  <SourcePlaylists playlists={track.sourcePlaylists} />
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      aria-pressed={votes[track.id] === "like"}
+                      data-tour={index === 0 ? "votes" : undefined}
+                      onClick={() => toggleVote(track, "like")}
+                      title="Rank this song higher for everyone"
+                    >
+                      👍 Like
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      aria-pressed={votes[track.id] === "dislike"}
+                      data-tour={index === 0 ? "votes" : undefined}
+                      onClick={() => toggleVote(track, "dislike")}
+                      title="Rank this song lower for everyone"
+                    >
+                      👎 Dislike
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      data-tour={index === 0 ? "votes" : undefined}
+                      data-focus={`trash-${track.id}`}
+                      onClick={() => trashTrack(track)}
+                      title="Remove this song and count it as a dislike"
+                    >
+                      🗑 Trash
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      data-tour={index === 0 ? "votes" : undefined}
+                      data-focus={`redo-${track.id}`}
+                      onClick={() => redoTrack(track)}
+                      title="Swap in a different song, without voting"
+                    >
+                      ↻ Redo
+                    </button>
+                    <MoreLikeThis songId={track.id} />
+                    <OpenIn title={track.title} artist={track.artist} />
+                  </div>
+                </div>
+                <span
+                  data-tour={index === 0 ? "fit" : undefined}
+                  className={`${styles.fit} ${styles[`fit${track.fitLabel.split(" ")[0]}`]}`}
+                  title={`Fit score ${Math.round(track.fitScore * 100)}%`}
+                >
+                  {track.fitLabel}
+                  <span className={styles.fitScore}>{Math.round(track.fitScore * 100)}%</span>
+                </span>
+                <button
+                  type="button"
+                  className={styles.play}
+                  data-play={track.id}
+                  onClick={() => preview.toggle(track)}
+                  disabled={!track.previewUrl}
+                  aria-label={
+                    track.previewUrl
+                      ? `${preview.playingId === track.id ? "Pause" : "Play"} preview of ${track.title}`
+                      : `No preview available for ${track.title}`
+                  }
+                >
+                  {preview.playingId === track.id ? "❚❚" : "▶"}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {status.playlist.reserve.length > 0 && (
+            <button
+              type="button"
+              className={`${styles.secondaryButton} ${styles.moreSongs}`}
+              onClick={() => addMoreSongs(status.playlist)}
+            >
+              ＋ Add {moreSongs(Math.min(MORE_SONGS_AT_ONCE, status.playlist.reserve.length))}
+            </button>
+          )}
+          {feedbackLine}
+        </>
+      )}
+      <NowPlayingBar
+        song={status.kind === "done" ? (status.playlist.tracks.find((t) => t.id === preview.playingId) ?? null) : null}
+        audio={preview.audio}
+        playingAll={preview.playingAll}
+        onNext={preview.next}
+        onStop={() => {
+          // The bar goes away with its Stop button; keep focus on the song that was playing.
+          const playing = preview.playingId;
+          preview.stop();
+          focusAfterRender(() => sectionRef.current?.querySelector<HTMLElement>(`[data-play="${playing}"]`));
+        }}
+      />
+    </section>
+  );
+}

@@ -1,0 +1,42 @@
+import type { Metadata, Viewport } from "next";
+import { BRAND_COLOR } from "./_components/appIcon";
+import { Geist, Geist_Mono } from "next/font/google";
+import SiteFooter from "./_components/SiteFooter";
+import SiteNav from "./_components/SiteNav";
+import Tutorial from "./_components/Tutorial";
+import "./globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://voober.vercel.app"),
+  title: "VooBer",
+  description: "Make playlists of real songs from a mood, songs, artists or a genre.",
+  // Opened from an iPhone's home screen, VooBer fills the screen like an app.
+  appleWebApp: { title: "VooBer", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: BRAND_COLOR,
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body>
+        <SiteNav />
+        {children}
+        <SiteFooter />
+        <Tutorial />
+      </body>
+    </html>
+  );
+}

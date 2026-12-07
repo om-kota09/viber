@@ -1,0 +1,13 @@
+node_modules/
+/.next/
+/out/
+/coverage
+.env*
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+.DS_Store
+
+# Local like/dislike votes when running without Redis
+/data/

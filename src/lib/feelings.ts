@@ -1,0 +1,219 @@
+// "Feel" in Tune it and "more upbeat" in Refine it: leaning a playlist toward a
+// feeling, using how energetic, happy and danceable each song sounds.
+//
+// Deezer doesn't say how a song feels, so these come from ReccoBeats
+// (https://reccobeats.com), a free service with no key that looks songs up by
+// ISRC, the standard song code Deezer gives every track. It found about 9 in 10
+// of the songs in real VooBer playlists (checked 2026-11-16). Songs it doesn't
+// know stay in the playlist; if it can't be reached, the playlist is left as is
+// and says so.
+
+import { NO_DATA_CODE, type DeezerFetch, type DeezerTrack } from "./deezer";
+
+/** Each feeling is one of ReccoBeats' 0–1 measures, high or low. */
+export const FEELINGS = ["upbeat", "calm", "happy", "sad", "danceable"] as const;
+export type Feeling = (typeof FEELINGS)[number];
+
+export const FEELING_LABELS: Record<Feeling, string> = {
+  upbeat: "Upbeat",
+  calm: "Calm",
+  happy: "Happy",
+  sad: "Sad",
+  danceable: "Danceable",
+};
+
+export interface SongFeel {
+  /** 0 (quiet, slow) to 1 (loud, fast, intense). */
+  energy: number;
+  /** 0 (sad, tense) to 1 (happy, cheerful). */
+  valence: number;
+  /** 0 to 1: how easy it is to dance to. */
+  danceability: number;
+}
+
+/** How well a song matches a feeling, higher is better. */
+export function feelingScore(feel: SongFeel, feeling: Feeling): number {
+  switch (feeling) {
+    case "upbeat":
+      return feel.energy;
+    case "calm":
+      return 1 - feel.energy;
+    case "happy":
+      return feel.valence;
+    case "sad":
+      return 1 - feel.valence;
+    case "danceable":
+      return feel.danceability;
+  }
+}
+
+/** Looks up songs by ISRC; returns what it found, keyed by ISRC. Throws when the service can't be reached. */
+export type FeelLookup = (isrcs: string[]) => Promise<Map<string, SongFeel>>;
+
+const RECCOBEATS_URL = "https://api.reccobeats.com/v1/audio-features";
+/** ReccoBeats takes at most 40 songs per request. */
+const ISRCS_PER_REQUEST = 40;
+const REQUEST_TIMEOUT_MS = 8000;
+/** Only the best songs are looked up: half of them is still more than a playlist and its backups. */
+export const FEELING_LOOKUP_LIMIT = 120;
+const MAX_CACHED_SONGS = 20000;
+/** A song's feel never changes, so answers are kept (null: ReccoBeats doesn't know the song). */
+const feelCache = new Map<string, SongFeel | null>();
+
+/** Empties the cache (for tests). */
+export function clearFeelCache() {
+  feelCache.clear();
+}
+
+const ISRC_PATTERN = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
+
+async function fetchFeelBatch(isrcs: string[]): Promise<Map<string, SongFeel>> {
+  const response = await fetch(`${RECCOBEATS_URL}?ids=${isrcs.join(",")}`, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`ReccoBeats answered ${response.status}`);
+  const body = (await response.json()) as { content?: (SongFeel & { isrc?: string })[] };
+  const found = new Map<string, SongFeel>();
+  // One ISRC can match hundreds of copies of a song (re-releases), all measured
+  // alike, so the first copy of each stands for all of them.
+  for (const row of body.content ?? []) {
+    if (!row.isrc || found.has(row.isrc)) continue;
+    const { energy, valence, danceability } = row;
+    if ([energy, valence, danceability].every((value) => typeof value === "number" && value >= 0 && value <= 1)) {
+      found.set(row.isrc, { energy, valence, danceability });
+    }
+  }
+  return found;
+}
+
+/** The real lookup: cached, in batches of 40, all at once. */
+export const reccoBeatsLookup: FeelLookup = async (isrcs) => {
+  const wanted = [...new Set(isrcs.filter((isrc) => ISRC_PATTERN.test(isrc)))];
+  const missing = wanted.filter((isrc) => !feelCache.has(isrc));
+  const batches: string[][] = [];
+  for (let start = 0; start < missing.length; start += ISRCS_PER_REQUEST) {
+    batches.push(missing.slice(start, start + ISRCS_PER_REQUEST));
+  }
+  const answers = await Promise.all(batches.map(fetchFeelBatch));
+  if (feelCache.size + missing.length > MAX_CACHED_SONGS) feelCache.clear();
+  batches.forEach((batch, index) => {
+    for (const isrc of batch) feelCache.set(isrc, answers[index].get(isrc) ?? null);
+  });
+  const result = new Map<string, SongFeel>();
+  for (const isrc of wanted) {
+    const feel = feelCache.get(isrc);
+    if (feel) result.set(isrc, feel);
+  }
+  return result;
+};
+
+export interface FeelingResult<T> {
+  songs: T[];
+  /** False when the feelings couldn't be looked up, so the songs weren't changed. */
+  checked: boolean;
+}
+
+/**
+ * Keeps the songs (already in ranked order) that lean toward the feeling: of
+ * the best FEELING_LOOKUP_LIMIT, the half that scores higher for it, plus any
+ * the service doesn't know, all still in ranked order. Like Popularity, it's a
+ * split rather than a re-sort, so the best fits for the vibe still lead.
+ */
+export async function applyFeeling<T extends { track: { isrc?: string } }>(
+  ranked: T[],
+  feeling: Feeling | null,
+  lookup: FeelLookup,
+): Promise<FeelingResult<T>> {
+  if (feeling === null || ranked.length < 2) return { songs: ranked, checked: true };
+  const considered = ranked.slice(0, FEELING_LOOKUP_LIMIT);
+  let feels: Map<string, SongFeel>;
+  try {
+    feels = await lookup(considered.flatMap(({ track }) => (track.isrc ? [track.isrc] : [])));
+  } catch (error) {
+    console.error("Feeling lookup failed:", error instanceof Error ? error.message : error);
+    return { songs: ranked, checked: false };
+  }
+  const scoreOf = ({ track }: T) => {
+    const feel = track.isrc ? feels.get(track.isrc) : undefined;
+    return feel ? feelingScore(feel, feeling) : null;
+  };
+  const scores = considered.map(scoreOf).filter((score): score is number => score !== null);
+  // Nothing known, or a single song, gives nothing to split, so the playlist can't lean that way:
+  // say it couldn't check rather than claim the feeling.
+  if (scores.length < 2) return { songs: ranked, checked: false };
+  const sorted = [...scores].sort((a, b) => a - b);
+  const middle = sorted[Math.floor(sorted.length / 2)];
+  return {
+    songs: considered.filter((song) => {
+      const score = scoreOf(song);
+      return score === null || score >= middle;
+    }),
+    checked: true,
+  };
+}
+
+/** How many of the best songs get a missing ISRC looked up: the playlist and some to spare. */
+export const ISRC_LOOKUP_LIMIT = 30;
+const ISRC_LOOKUPS_AT_ONCE = 6;
+/** A song's ISRC never changes, so each is looked up once (null: Deezer has none for it). */
+const isrcCache = new Map<number, Promise<string | null>>();
+
+/** Empties the ISRC cache (for tests). */
+export function clearIsrcCache() {
+  isrcCache.clear();
+}
+
+function lookUpIsrc(deezer: DeezerFetch, songId: number): Promise<string | null> {
+  const cached = isrcCache.get(songId);
+  if (cached) return cached;
+  if (isrcCache.size >= MAX_CACHED_SONGS) isrcCache.clear();
+  const lookup = (async () => {
+    try {
+      const song = (await deezer(`/track/${songId}`)) as { isrc?: string; error?: { code?: number } };
+      // Only "Deezer has no such song" is an answer to keep; a busy Deezer (its quota error) is not.
+      if (song.error && song.error.code !== NO_DATA_CODE) throw new Error("Deezer couldn't answer");
+      return !song.error && song.isrc ? song.isrc : null;
+    } catch {
+      isrcCache.delete(songId); // A failed request can try again next time.
+      return null;
+    }
+  })();
+  isrcCache.set(songId, lookup);
+  return lookup;
+}
+
+/**
+ * Fills in the ISRC (the code feelings are looked up by) for the best `limit` songs that lack
+ * one. Deezer's artist radio and genre charts leave it out, so Songs, Artists and Genres need
+ * one lookup per song; listener playlists include it, so mood playlists cost nothing.
+ */
+export async function fillMissingIsrcs<T extends { track: DeezerTrack }>(
+  ranked: T[],
+  deezer: DeezerFetch,
+  limit = ISRC_LOOKUP_LIMIT,
+): Promise<T[]> {
+  const filled = [...ranked];
+  const missing = ranked.slice(0, limit).flatMap((entry, index) => (entry.track.isrc ? [] : [index]));
+  for (let start = 0; start < missing.length; start += ISRC_LOOKUPS_AT_ONCE) {
+    const batch = missing.slice(start, start + ISRC_LOOKUPS_AT_ONCE);
+    const isrcs = await Promise.all(batch.map((index) => lookUpIsrc(deezer, ranked[index].track.id)));
+    batch.forEach((index, position) => {
+      const isrc = isrcs[position];
+      if (isrc) filled[index] = { ...ranked[index], track: { ...ranked[index].track, isrc } };
+    });
+  }
+  return filled;
+}
+
+/**
+ * A playlist page's title with its feeling note swapped ("… playlist (Calm) · VooBer"), for
+ * when the feeling changes after the page loaded. Titles without " · VooBer" are left alone.
+ */
+export function titleWithFeeling(title: string, feeling: Feeling | null): string {
+  const suffix = " · VooBer";
+  if (!title.endsWith(suffix)) return title;
+  let name = title.slice(0, -suffix.length);
+  const old = Object.values(FEELING_LABELS).find((label) => name.endsWith(` (${label})`));
+  if (old) name = name.slice(0, -` (${old})`.length);
+  return `${name}${feeling ? ` (${FEELING_LABELS[feeling]})` : ""}${suffix}`;
+}
