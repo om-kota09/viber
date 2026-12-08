@@ -1,6 +1,6 @@
 # How well Viber's picks hold up
 
-Run on 2026-12-08 with live Deezer data, by `npm run evaluate` (`scripts/evaluate.ts`).
+Run on 2026-12-07 with live Deezer data, by `npm run evaluate` (`scripts/evaluate.ts`).
 
 For each vibe, the listener playlists Deezer finds are split in two. Viber builds its 12 songs from
 one half, exactly as the app does. The other half is held out. A pick **agrees** if at least one

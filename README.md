@@ -40,7 +40,7 @@ Deezer radio (what their listeners also play) and related artists instead of pla
 
 To check the ranking against something other than my own taste, `npm run evaluate` hides half of
 each vibe's listener playlists from Viber and checks how many of its 12 picks those unseen
-listeners also chose. Over 24 vibes (run on 2026-12-08), held-out listeners agreed with 37% of
+listeners also chose. Over 24 vibes (run on 2026-12-07), held-out listeners agreed with 37% of
 Viber's picks, compared with 25% for the most popular songs in the same pool, 7% for random picks
 and 5% for Deezer's own song search. Viber matched or beat every baseline on 18 of the 24. Method,
 caveats and per-vibe numbers are in [evaluation/README.md](evaluation/README.md).
@@ -76,7 +76,8 @@ All the settings live in the URL, so a copied link opens the exact same tuned pl
 - **Vitest and Playwright** for unit, component and end-to-end tests, run by GitHub Actions.
 - **Deezer public API** for songs, playlists, charts and previews. No key needed.
 - **ReccoBeats API** for how songs sound (energy, mood, danceability).
-- **Upstash Redis** for shared votes when deployed, or a local JSON file in development.
+- **Upstash Redis** for shared votes and anonymous usage counts when deployed, or local JSON files
+  in development.
 - **Vercel** for hosting.
 
 A few details that took some work:
@@ -129,6 +130,11 @@ npx vercel deploy --prod
 
 For shared votes, add Upstash Redis from the project's Storage tab in Vercel and redeploy. Without
 it, everything works except saving votes.
+
+Usage counts (playlists made, saves, return visits) go to the same database, and `/stats` shows
+them to whoever knows `STATS_KEY`. Set it to a long random secret under the Vercel project's
+Settings → Environment Variables and redeploy; without it `/stats` stays switched off. Browsers
+sending Global Privacy Control or Do Not Track aren't counted.
 
 ## Credits
 

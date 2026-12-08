@@ -16,6 +16,7 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dayKey } from "../src/lib/analytics";
 import { fetchDeezer, searchWords, type DeezerList, type DeezerTrack } from "../src/lib/deezer";
 import { MOODS } from "../src/lib/moods";
 import { buildVibePlaylist, PLAYLIST_LENGTH, songKey } from "../src/lib/recommend";
@@ -200,7 +201,8 @@ async function main() {
   const viberWins = results.filter((result) =>
     METHODS.slice(1).every((method) => (result.agreement.viber ?? 0) >= (result.agreement[method] ?? 0)),
   ).length;
-  const date = new Date().toISOString().slice(0, 10);
+  // Om's calendar day (Chicago), not UTC, which is already tomorrow by evening.
+  const date = dayKey(new Date());
 
   const folder = path.join(process.cwd(), "evaluation");
   await mkdir(folder, { recursive: true });
