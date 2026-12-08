@@ -1,5 +1,6 @@
 # Checks every push and pull request: lint, types, unit and component tests,
-# and a production build. Nothing here needs a key or a database.
+# a production build, and end-to-end tests in a real browser. Nothing here
+# needs a key or a database.
 name: CI
 
 on:
@@ -26,3 +27,22 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Builds the app and runs it against the fake Deezer in e2e/fakeApis.mjs.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/

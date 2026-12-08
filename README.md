@@ -64,6 +64,7 @@ All the settings live in the URL, so a copied link opens the exact same tuned pl
 ## Stack
 
 - **Next.js 16, React 19, TypeScript.** Pages and API routes live in one app.
+- **Vitest and Playwright** for unit, component and end-to-end tests, run by GitHub Actions.
 - **Deezer public API** for songs, playlists, charts and previews. No key needed.
 - **ReccoBeats API** for how songs sound (energy, mood, danceability).
 - **Upstash Redis** for shared votes when deployed, or a local JSON file in development.
@@ -93,13 +94,20 @@ Then open http://localhost:3000. No API keys are needed. Votes are saved to `dat
 
 ```bash
 npm test          # unit and component tests (Vitest + React Testing Library)
+npm run e2e       # end-to-end tests in Chromium (run `npx playwright install chromium` once)
 npm run lint
 npm run typecheck
 npm run build
 npm run smoke     # end-to-end check against a running server and real Deezer data
 ```
 
-GitHub Actions runs lint, the type check, the tests and the build on every push.
+The end-to-end tests build the app and drive it in Chromium at desktop and phone sizes against a
+small fake Deezer and ReccoBeats (`e2e/fakeApis.mjs`), so they give the same results every run and
+don't depend on either service being up. They cover making playlists, Tune it and Refine it,
+liking, saving, and opening a shared link in a fresh browser.
+
+GitHub Actions runs lint, the type check, the unit tests, the build and the end-to-end tests on
+every push.
 
 `npm run smoke -- https://your-deployment.vercel.app` runs the same checks against a deployed copy.
 

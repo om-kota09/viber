@@ -8,6 +8,7 @@
 // know stay in the playlist; if it can't be reached, the playlist is left as is
 // and says so.
 
+import { apiBase } from "./apiBase";
 import { NO_DATA_CODE, type DeezerFetch, type DeezerTrack } from "./deezer";
 
 /** Each feeling is one of ReccoBeats' 0–1 measures, high or low. */
@@ -50,7 +51,7 @@ export function feelingScore(feel: SongFeel, feeling: Feeling): number {
 /** Looks up songs by ISRC; returns what it found, keyed by ISRC. Throws when the service can't be reached. */
 export type FeelLookup = (isrcs: string[]) => Promise<Map<string, SongFeel>>;
 
-const RECCOBEATS_URL = "https://api.reccobeats.com/v1/audio-features";
+const RECCOBEATS_URL = `${apiBase(process.env.RECCOBEATS_API_URL, "https://api.reccobeats.com")}/v1/audio-features`;
 /** ReccoBeats takes at most 40 songs per request. */
 const ISRCS_PER_REQUEST = 40;
 const REQUEST_TIMEOUT_MS = 8000;

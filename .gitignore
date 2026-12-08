@@ -11,3 +11,7 @@ npm-debug.log*
 
 # Local like/dislike votes when running without Redis
 /data/
+
+# Playwright output
+/test-results/
+/playwright-report/

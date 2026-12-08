@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
@@ -11,5 +11,7 @@ export default defineConfig({
     // still catches a test that really hangs.
     testTimeout: 15_000,
     setupFiles: ["./src/test/setup.ts"],
+    // e2e/ holds the Playwright tests, which run in a real browser with `npm run e2e`.
+    exclude: [...configDefaults.exclude, "e2e/**"],
   },
 });

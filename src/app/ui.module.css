@@ -1059,6 +1059,13 @@ a.secondaryButton {
       "art fit play";
   }
 
+  /* Liked, Saved and Disliked rows need the same named areas, or the art, info and play
+     areas below add stray columns and the play button covers the row's buttons. */
+  .likedTrack {
+    grid-template-columns: 48px 1fr 44px;
+    grid-template-areas: "art info play";
+  }
+
   .position {
     display: none;
   }

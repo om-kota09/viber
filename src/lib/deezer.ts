@@ -1,6 +1,8 @@
 // Talking to Deezer's free public API (no key needed), shared by every feature.
 
-const DEEZER_API = "https://api.deezer.com";
+import { apiBase } from "./apiBase";
+
+const DEEZER_API = apiBase(process.env.DEEZER_API_URL, "https://api.deezer.com");
 
 /** Fetches a Deezer API path (such as "/search/playlist?q=...") and returns parsed JSON. */
 export type DeezerFetch = (path: string) => Promise<unknown>;
