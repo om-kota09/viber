@@ -94,9 +94,12 @@ Then open http://localhost:3000. No API keys are needed. Votes are saved to `dat
 ```bash
 npm test          # unit and component tests (Vitest + React Testing Library)
 npm run lint
+npm run typecheck
 npm run build
 npm run smoke     # end-to-end check against a running server and real Deezer data
 ```
+
+GitHub Actions runs lint, the type check, the tests and the build on every push.
 
 `npm run smoke -- https://your-deployment.vercel.app` runs the same checks against a deployed copy.
 
