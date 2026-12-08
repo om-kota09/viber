@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "smoke": "node scripts/smoke.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "evaluate": "tsx scripts/evaluate.ts"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -27,6 +28,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "jsdom": "^26.1.0",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.12"
   }

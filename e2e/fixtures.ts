@@ -6,12 +6,12 @@ import { expect, test as base, type Page } from "@playwright/test";
  * without a separate address they shared one limit and later likes were refused).
  */
 export const test = base.extend({
-  page: async ({ page }, use, testInfo) => {
+  page: async ({ page }, providePage, testInfo) => {
     await page.context().setExtraHTTPHeaders({
       "x-forwarded-for": `e2e-${testInfo.testId}-${testInfo.repeatEachIndex}-${testInfo.retry}`,
     });
     await page.addInitScript(() => window.localStorage.setItem("voober.tutorial", "done"));
-    await use(page);
+    await providePage(page);
   },
 });
 

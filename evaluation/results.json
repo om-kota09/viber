@@ -1,0 +1,278 @@
+{
+  "date": "2026-12-08",
+  "vibes": 24,
+  "skipped": [],
+  "summary": {
+    "viber": 0.3680555555555555,
+    "deezerSearch": 0.05208333333333332,
+    "mostPopular": 0.25000000000000006,
+    "random": 0.06944444444444443
+  },
+  "viberWins": 18,
+  "results": [
+    {
+      "vibe": "early morning coffee",
+      "shownPlaylists": 13,
+      "heldOutPlaylists": 5,
+      "agreement": {
+        "viber": 0.08333333333333333,
+        "deezerSearch": 0,
+        "mostPopular": 0,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "sunday morning",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.4166666666666667,
+        "deezerSearch": 0.16666666666666666,
+        "mostPopular": 0.25,
+        "random": 0.08333333333333333
+      }
+    },
+    {
+      "vibe": "late night drive",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.6666666666666666,
+        "deezerSearch": 0,
+        "mostPopular": 0.16666666666666666,
+        "random": 0.08333333333333333
+      }
+    },
+    {
+      "vibe": "3am thoughts",
+      "shownPlaylists": 14,
+      "heldOutPlaylists": 14,
+      "agreement": {
+        "viber": 0.3333333333333333,
+        "deezerSearch": 0,
+        "mostPopular": 0.08333333333333333,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "gym hype",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 14,
+      "agreement": {
+        "viber": 0.08333333333333333,
+        "deezerSearch": 0.08333333333333333,
+        "mostPopular": 0.16666666666666666,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "chill study",
+      "shownPlaylists": 12,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.16666666666666666,
+        "deezerSearch": 0,
+        "mostPopular": 0.3333333333333333,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "road trip",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.4166666666666667,
+        "deezerSearch": 0,
+        "mostPopular": 0.4166666666666667,
+        "random": 0.08333333333333333
+      }
+    },
+    {
+      "vibe": "cooking dinner",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 14,
+      "agreement": {
+        "viber": 0.5,
+        "deezerSearch": 0,
+        "mostPopular": 0.08333333333333333,
+        "random": 0.16666666666666666
+      }
+    },
+    {
+      "vibe": "cleaning the house",
+      "shownPlaylists": 12,
+      "heldOutPlaylists": 9,
+      "agreement": {
+        "viber": 0.5,
+        "deezerSearch": 0,
+        "mostPopular": 0.25,
+        "random": 0.08333333333333333
+      }
+    },
+    {
+      "vibe": "pregame",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 13,
+      "agreement": {
+        "viber": 0.5833333333333334,
+        "deezerSearch": 0,
+        "mostPopular": 0.16666666666666666,
+        "random": 0.25
+      }
+    },
+    {
+      "vibe": "dinner party",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 13,
+      "agreement": {
+        "viber": 0.25,
+        "deezerSearch": 0,
+        "mostPopular": 0.25,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "feel good",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.25,
+        "deezerSearch": 0.16666666666666666,
+        "mostPopular": 0.3333333333333333,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "confidence boost",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.8333333333333334,
+        "deezerSearch": 0,
+        "mostPopular": 0.16666666666666666,
+        "random": 0.08333333333333333
+      }
+    },
+    {
+      "vibe": "heartbreak",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 14,
+      "agreement": {
+        "viber": 0.5833333333333334,
+        "deezerSearch": 0,
+        "mostPopular": 0.5833333333333334,
+        "random": 0.16666666666666666
+      }
+    },
+    {
+      "vibe": "nostalgic",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.08333333333333333,
+        "deezerSearch": 0,
+        "mostPopular": 0.25,
+        "random": 0.08333333333333333
+      }
+    },
+    {
+      "vibe": "sad rainy day",
+      "shownPlaylists": 10,
+      "heldOutPlaylists": 8,
+      "agreement": {
+        "viber": 0.5,
+        "deezerSearch": 0,
+        "mostPopular": 0.3333333333333333,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "summer nights",
+      "shownPlaylists": 13,
+      "heldOutPlaylists": 11,
+      "agreement": {
+        "viber": 0.3333333333333333,
+        "deezerSearch": 0,
+        "mostPopular": 0.16666666666666666,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "cozy fall",
+      "shownPlaylists": 14,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.5833333333333334,
+        "deezerSearch": 0,
+        "mostPopular": 0.5,
+        "random": 0.16666666666666666
+      }
+    },
+    {
+      "vibe": "beach day",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 14,
+      "agreement": {
+        "viber": 0.16666666666666666,
+        "deezerSearch": 0,
+        "mostPopular": 0.25,
+        "random": 0.08333333333333333
+      }
+    },
+    {
+      "vibe": "christmas",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.9166666666666666,
+        "deezerSearch": 0.75,
+        "mostPopular": 0.75,
+        "random": 0.25
+      }
+    },
+    {
+      "vibe": "golden hour",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 12,
+      "agreement": {
+        "viber": 0.25,
+        "deezerSearch": 0.08333333333333333,
+        "mostPopular": 0,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "city lights",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 14,
+      "agreement": {
+        "viber": 0,
+        "deezerSearch": 0,
+        "mostPopular": 0.25,
+        "random": 0
+      }
+    },
+    {
+      "vibe": "focus",
+      "shownPlaylists": 14,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.08333333333333333,
+        "deezerSearch": 0,
+        "mostPopular": 0,
+        "random": 0.08333333333333333
+      }
+    },
+    {
+      "vibe": "rainy sunday morning",
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 15,
+      "agreement": {
+        "viber": 0.25,
+        "deezerSearch": 0,
+        "mostPopular": 0.25,
+        "random": 0
+      }
+    }
+  ]
+}

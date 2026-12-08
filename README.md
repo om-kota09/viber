@@ -36,6 +36,15 @@ giving up.
 Starting from songs or artists works the same way, except the evidence comes from each artist's
 Deezer radio (what their listeners also play) and related artists instead of playlist names.
 
+## Does it work?
+
+To check the ranking against something other than my own taste, `npm run evaluate` hides half of
+each vibe's listener playlists from Viber and checks how many of its 12 picks those unseen
+listeners also chose. Over 24 vibes (run on 2026-12-08), held-out listeners agreed with 37% of
+Viber's picks, compared with 25% for the most popular songs in the same pool, 7% for random picks
+and 5% for Deezer's own song search. Viber matched or beat every baseline on 18 of the 24. Method,
+caveats and per-vibe numbers are in [evaluation/README.md](evaluation/README.md).
+
 ## Filters
 
 **Tune it** narrows a playlist by decade, hits vs. deep cuts, genre (keep one or skip some),
@@ -98,6 +107,7 @@ npm run e2e       # end-to-end tests in Chromium (run `npx playwright install ch
 npm run lint
 npm run typecheck
 npm run build
+npm run evaluate  # how well picks match held-out listeners, on live Deezer data
 npm run smoke     # end-to-end check against a running server and real Deezer data
 ```
 
