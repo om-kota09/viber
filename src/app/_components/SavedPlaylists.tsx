@@ -10,6 +10,7 @@ import {
   songCount,
 } from "@/lib/format";
 import styles from "../ui.module.css";
+import { track } from "./analytics";
 import { copyText } from "./clipboard";
 import ExportToMusicApp from "./ExportToMusicApp";
 import PlaylistCover from "./PlaylistCover";
@@ -58,6 +59,7 @@ export default function SavedPlaylists() {
 
   async function copySongList(playlist: SavedPlaylist) {
     const copied = await copyText(formatSongList(playlist.title, playlist.songs));
+    if (copied) track("export");
     setCopiedId(copied ? playlist.id : null);
     setCopyFailed(!copied);
   }

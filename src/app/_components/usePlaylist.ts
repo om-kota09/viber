@@ -6,6 +6,7 @@ import { titleWithFeeling } from "@/lib/feelings";
 import { leaveOutDisliked, type VibePlaylist } from "@/lib/recommend";
 import { applyRefinement, parseRefinement, withinBlockLimit } from "@/lib/refine";
 import { linkWithTuning, MAX_BLOCKED_ARTISTS, NO_TUNING, tuningFromLink, tuningParams, type Tuning } from "@/lib/tune";
+import { track } from "./analytics";
 import { dislikedSongIds } from "./library";
 
 /** How long Tune it waits after the last change before remaking the playlist, so a few quick taps make one request. */
@@ -81,6 +82,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
         // the address under the router mid-navigation stops it updating the tab's title.
         if (link && pagePath === undefined) showLink(link, withTuning);
         setStatus({ kind: "done", playlist: leaveOutDisliked(body as VibePlaylist, dislikedSongIds()), link });
+        track("playlist");
       } catch {
         if (mine !== latest.current) return;
         setStatus({ kind: "error", message: "Couldn't reach Viber. Check your connection and try again." });

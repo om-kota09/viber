@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import SiteFooter from "./_components/SiteFooter";
 import SiteNav from "./_components/SiteNav";
 import Tutorial from "./_components/Tutorial";
+import VisitCounter from "./_components/VisitCounter";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <SiteFooter />
         <Tutorial />
+        <VisitCounter />
       </body>
     </html>
   );

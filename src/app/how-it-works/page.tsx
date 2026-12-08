@@ -177,6 +177,15 @@ export default function HowItWorksPage() {
           picked, the server sends ReccoBeats the standard codes of the songs it found, and nothing
           about you.
         </p>
+        <p>
+          To see whether Viber is useful, it also counts what people do: a visit, a playlist made, a
+          save, a copied link, an export, a like or dislike. Each count goes with a random id this
+          browser made up, scrambled again on the server, so Viber can tell a returning visitor from a
+          new one without knowing who either is. Nothing else is sent: not the vibe you typed, the
+          songs or your network address. Each day&apos;s counts are deleted after 120 days; only the day
+          each scrambled id was first seen is kept. If your browser sends
+          Global Privacy Control or Do Not Track, Viber counts nothing at all.
+        </p>
 
         <h2>What it can&apos;t do (yet)</h2>
         <ul>

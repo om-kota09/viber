@@ -2,6 +2,8 @@
 // of Viber that talks only to them. Playwright runs this before the tests.
 
 import { spawn } from "node:child_process";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { startFakeApis } from "./fakeApis.mjs";
 
 const FAKE_PORT = 4010;
@@ -19,6 +21,10 @@ const env = {
   KV_REST_API_URL: "",
   KV_REST_API_TOKEN: "",
   NEXT_TELEMETRY_DISABLED: "1",
+  // Usage counts go to a fresh file per run, not the laptop's own data/analytics.json.
+  ANALYTICS_FILE: path.join(tmpdir(), `viber-e2e-analytics-${process.pid}.json`),
+  // A test-only key for /stats; stats.spec.ts types it in.
+  STATS_KEY: "e2e-stats-key",
 };
 
 function run(args) {

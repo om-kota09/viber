@@ -7,6 +7,10 @@ import { createHash } from "node:crypto";
 import { upstashFromEnvironment, type RedisPipeline } from "./upstash";
 
 export const VOTES_PER_MINUTE = 30;
+/** Usage counts allow more, since one visit can make several playlists and votes. */
+export const EVENTS_PER_MINUTE = 60;
+/** Guesses at the stats page's key: plenty for a typo, far too few to guess a long key. */
+export const STATS_TRIES_PER_MINUTE = 5;
 const WINDOW_SECONDS = 60;
 
 export interface RateLimiter {
@@ -19,10 +23,14 @@ export function visitorId(address: string): string {
   return createHash("sha256").update(`voober:${address}`).digest("hex").slice(0, 32);
 }
 
-/** The visitor's address from the request, as Vercel and most hosts pass it on. */
+/** The visitor's address from request headers, as Vercel and most hosts pass it on. */
+export function addressFromHeaders(headers: Headers): string {
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || headers.get("x-real-ip") || "unknown";
+}
+
 export function addressOf(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip") || "unknown";
+  return addressFromHeaders(request.headers);
 }
 
 /** Counts in memory: enough for a laptop, where there's only one server. */
@@ -48,10 +56,11 @@ export function redisRateLimiter(
   pipeline: RedisPipeline,
   limit: number,
   now: () => number = Date.now,
+  keyPrefix = "voober:vote-rate",
 ): RateLimiter {
   return {
     async allow(visitor) {
-      const key = `voober:vote-rate:${visitor}:${Math.floor(now() / 1000 / WINDOW_SECONDS)}`;
+      const key = `${keyPrefix}:${visitor}:${Math.floor(now() / 1000 / WINDOW_SECONDS)}`;
       try {
         const [count] = await pipeline([
           ["INCR", key],
@@ -59,7 +68,7 @@ export function redisRateLimiter(
         ]);
         return Number(count) <= limit;
       } catch (error) {
-        console.error("Vote rate check failed:", error instanceof Error ? error.message : error);
+        console.error("Rate check failed:", error instanceof Error ? error.message : error);
         return true;
       }
     },
@@ -70,3 +79,9 @@ const pipeline = upstashFromEnvironment();
 export const voteRateLimiter: RateLimiter = pipeline
   ? redisRateLimiter(pipeline, VOTES_PER_MINUTE)
   : memoryRateLimiter(VOTES_PER_MINUTE);
+export const eventRateLimiter: RateLimiter = pipeline
+  ? redisRateLimiter(pipeline, EVENTS_PER_MINUTE, Date.now, "viber:event-rate")
+  : memoryRateLimiter(EVENTS_PER_MINUTE);
+export const statsKeyRateLimiter: RateLimiter = pipeline
+  ? redisRateLimiter(pipeline, STATS_TRIES_PER_MINUTE, Date.now, "viber:stats-rate")
+  : memoryRateLimiter(STATS_TRIES_PER_MINUTE);

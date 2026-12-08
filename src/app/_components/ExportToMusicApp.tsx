@@ -4,6 +4,7 @@ import { useState } from "react";
 import { songCount } from "@/lib/format";
 import { EXPORT_PAGES, importList } from "@/lib/musicApps";
 import styles from "../ui.module.css";
+import { track } from "./analytics";
 import { copyText } from "./clipboard";
 
 /**
@@ -24,7 +25,9 @@ export default function ExportToMusicApp({ songs }: { songs: { title: string; ar
 
   async function exportSongs() {
     const text = importList(songs);
-    setLastExport({ from: songs, text, count: songs.length, copied: await copyText(text) });
+    const copied = await copyText(text);
+    if (copied) track("export");
+    setLastExport({ from: songs, text, count: songs.length, copied });
   }
 
   return (

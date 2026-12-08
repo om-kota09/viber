@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VibePlaylist } from "@/lib/recommend";
 import { installMemoryStorage } from "@/test/memoryStorage";
+import { track } from "./analytics";
 import PlaylistResults from "./PlaylistResults";
 
 const emptyTuned: VibePlaylist = {
@@ -95,6 +96,7 @@ describe("PlaylistResults with songs, while the address is still catching up", (
     fireEvent.click(screen.getByRole("button", { name: /Copy link/ }));
     await screen.findByText(/Link copied/);
     expect(copied).toBe(`${window.location.origin}/vibe?v=gym%20hype&feel=sad`);
+    expect(track).toHaveBeenCalledWith("share");
     expect(screen.getByText("Feel: Sad")).toBeTruthy();
   });
 });
@@ -250,8 +252,9 @@ describe("PlaylistResults after the last song is trashed", () => {
 });
 
 describe("PlaylistResults Save", () => {
-  it("keeps focus on Save as it turns into Saved, and saves once", () => {
+  it("keeps focus on Save as it turns into Saved, and saves (and counts the save) once", () => {
     const storage = installMemoryStorage();
+    vi.mocked(track).mockClear();
     const playlist: VibePlaylist = {
       vibe: "road trip",
       sourcePlaylistCount: 3,
@@ -285,5 +288,6 @@ describe("PlaylistResults Save", () => {
     expect(saved.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(saved);
     expect(Object.keys(JSON.parse(storage.getItem("voober.saved") ?? "{}"))).toHaveLength(1);
+    expect(vi.mocked(track).mock.calls).toEqual([["save"]]);
   });
 });

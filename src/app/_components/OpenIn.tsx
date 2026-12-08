@@ -1,5 +1,8 @@
+"use client";
+
 import { musicAppLinks } from "@/lib/musicApps";
 import styles from "../ui.module.css";
+import { track } from "./analytics";
 
 /** "Open in…": a song's search page in Spotify, Apple Music or YouTube Music. */
 export default function OpenIn({ title, artist }: { title: string; artist: string }) {
@@ -13,6 +16,7 @@ export default function OpenIn({ title, artist }: { title: string; artist: strin
             href={link.url}
             target="_blank"
             rel="noreferrer"
+            onClick={() => track("export")}
             className={styles.action}
             aria-label={`Find ${title} by ${artist} on ${link.app} (opens a new tab)`}
           >

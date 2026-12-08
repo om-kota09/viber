@@ -8,6 +8,7 @@ import { formatDuration, formatPlaylistLength, formatSongList, songCount } from 
 import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
 import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
 import styles from "../ui.module.css";
+import { track as trackEvent } from "./analytics";
 import { copyText } from "./clipboard";
 import ExportToMusicApp from "./ExportToMusicApp";
 import MoreLikeThis from "./MoreLikeThis";
@@ -130,6 +131,7 @@ export default function PlaylistResults({
     const name = recentTitle(playlist);
     const id = save(savedCopy?.id ?? null, name, playlist.basedOn, playlist.tracks);
     setSavedCopy({ id, playlist });
+    trackEvent("save");
     if (!browserKeepsSaves()) say(`Saved “${name}” for this visit only. ${ONLY_THIS_VISIT}`);
     else say(savedCopy ? `Updated “${name}” in Saved.` : `Saved “${name}”. Find it under Saved.`);
   }
@@ -137,8 +139,10 @@ export default function PlaylistResults({
   /** Copies this page's address, which makes the same playlist for whoever opens it. */
   async function copyLink() {
     const link = madeLink ? window.location.origin + madeLink : window.location.href;
+    const copied = await copyText(link);
+    if (copied) trackEvent("share");
     say(
-      (await copyText(link))
+      copied
         ? "Link copied. Whoever opens it gets this playlist, made fresh, so a few songs may differ."
         : `Couldn't copy automatically. Copy this link instead: ${link}`,
     );
@@ -147,6 +151,7 @@ export default function PlaylistResults({
   /** Copies the songs as numbered "Title – Artist" lines, to paste into a message or a music app. */
   async function copySongList(playlist: VibePlaylist) {
     const copied = await copyText(formatSongList(recentTitle(playlist), playlist.tracks));
+    if (copied) trackEvent("export");
     say(
       copied
         ? `Copied ${songCount(playlist.tracks.length)} as text. Paste them into a message, notes or a music app.`
@@ -163,6 +168,7 @@ export default function PlaylistResults({
   async function toggleVote(track: RecommendedTrack, kind: Vote) {
     const to = votes[track.id] === kind ? null : kind;
     if (!(await sendVote(track, to))) return;
+    if (to) trackEvent(to);
     if (to === "like" && !browserKeepsSaves()) {
       say(
         `Liked “${track.title}”, and Viber will rank it higher for everyone. This browser isn't letting Viber keep your likes (its storage may be full or blocked), so it'll leave Liked songs when you close this tab.`,
