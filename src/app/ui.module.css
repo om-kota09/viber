@@ -1191,3 +1191,38 @@ a.secondaryButton {
 .exportHelp p {
   margin: 0;
 }
+
+/* The Share & export panel: its buttons on their own line under the row that opened it. */
+.shareMenu {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.shareNote {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.shareNote:empty {
+  display: none;
+}
+
+/* Words dropped from a button on phones to keep rows short; screen readers still read them. */
+@media (max-width: 520px) {
+  .wideOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

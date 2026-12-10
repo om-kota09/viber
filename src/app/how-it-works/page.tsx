@@ -102,6 +102,10 @@ export default function HowItWorksPage() {
         </ul>
 
         <h2>Listening and sharing</h2>
+        <p>
+          Copy link, Copy song list, Download CSV and Export to a music app sit under{" "}
+          <strong>📤 Share &amp; export</strong>, beside Save playlist.
+        </p>
         <ul>
           <li>
             <strong>▶ Play all</strong> plays every song&apos;s 30-second preview in order (

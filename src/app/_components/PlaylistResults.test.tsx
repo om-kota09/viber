@@ -93,8 +93,11 @@ describe("PlaylistResults with songs, while the address is still catching up", (
     );
     const recent = JSON.parse(storage.getItem("voober.recent") ?? "[]");
     expect(recent[0]).toMatchObject({ href: "/vibe?v=gym%20hype&feel=sad", title: "gym hype · Sad" });
+    fireEvent.click(screen.getByRole("button", { name: /Share & export/ }));
     fireEvent.click(screen.getByRole("button", { name: /Copy link/ }));
-    await screen.findByText(/Link copied/);
+    // Said inside the Share & export panel, by the button, not under the songs far below.
+    const said = await screen.findByText(/Link copied/);
+    expect(screen.getByRole("group", { name: "Share and export" }).contains(said)).toBe(true);
     expect(copied).toBe(`${window.location.origin}/vibe?v=gym%20hype&feel=sad`);
     expect(track).toHaveBeenCalledWith("share");
     expect(screen.getByText("Feel: Sad")).toBeTruthy();

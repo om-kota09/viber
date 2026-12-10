@@ -12,6 +12,7 @@ import { track as trackEvent } from "./analytics";
 import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
 import ExportToMusicApp from "./ExportToMusicApp";
+import ShareMenu from "./ShareMenu";
 import MoreLikeThis from "./MoreLikeThis";
 import NowPlayingBar from "./NowPlayingBar";
 import OpenIn from "./OpenIn";
@@ -65,6 +66,9 @@ export default function PlaylistResults({
   // The playlist as last saved, and the id it was saved under, so saving again updates it.
   const [savedCopy, setSavedCopy] = useState<{ id: string; playlist: VibePlaylist } | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  // Copy link and Copy song list answer inside the Share & export panel, next to the button
+  // pressed, rather than in the message line under the songs, which is off screen up here.
+  const [shareNote, setShareNote] = useState("");
   // Only the latest Trash or Redo can be undone; any newer action replaces it.
   const [undo, setUndo] = useState<(() => void) | null>(null);
   // The playlist left empty by trashing or redoing its last song, so its empty state says so.
@@ -110,6 +114,7 @@ export default function PlaylistResults({
     setSeenStatus(status);
     if (status.kind === "loading") {
       setFeedbackMessage("");
+      setShareNote("");
       setUndo(null);
       setSavedCopy(null);
     }
@@ -142,7 +147,7 @@ export default function PlaylistResults({
     const link = madeLink ? window.location.origin + madeLink : window.location.href;
     const copied = await copyText(link);
     if (copied) trackEvent("share");
-    say(
+    setShareNote(
       copied
         ? "Link copied. Whoever opens it gets this playlist, made fresh, so a few songs may differ."
         : `Couldn't copy automatically. Copy this link instead: ${link}`,
@@ -153,7 +158,7 @@ export default function PlaylistResults({
   async function copySongList(playlist: VibePlaylist) {
     const copied = await copyText(formatSongList(recentTitle(playlist), playlist.tracks));
     if (copied) trackEvent("export");
-    say(
+    setShareNote(
       copied
         ? `Copied ${songCount(playlist.tracks.length)} as text. Paste them into a message, notes or a music app.`
         : "Couldn't copy here (your browser blocked it). Try another browser or a normal window.",
@@ -393,33 +398,46 @@ export default function PlaylistResults({
             <button
               type="button"
               className={styles.secondaryButton}
-              onClick={() => copySongList(status.playlist)}
-            >
-              📋 Copy song list
-            </button>
-            {shareable && (
-              <button type="button" className={styles.secondaryButton} onClick={copyLink}>
-                🔗 Copy link
-              </button>
-            )}
-            <button
-              type="button"
-              className={styles.secondaryButton}
               data-tour="save"
               onClick={() => savePlaylist(status.playlist)}
               // Marked unavailable once saved, not disabled, so it keeps keyboard focus as it
               // turns into "Saved".
               aria-disabled={savedCopy?.playlist === status.playlist || undefined}
             >
-              {savedCopy?.playlist === status.playlist
-                ? "✓ Saved"
-                : savedCopy
-                  ? "💾 Update saved playlist"
-                  : "💾 Save playlist"}
+              {/* Phones show just "Save" / "Update", so the main buttons fit on two lines. */}
+              {savedCopy?.playlist === status.playlist ? (
+                "✓ Saved"
+              ) : savedCopy ? (
+                <>
+                  💾 Update<span className={styles.wideOnly}> saved playlist</span>
+                </>
+              ) : (
+                <>
+                  💾 Save<span className={styles.wideOnly}> playlist</span>
+                </>
+              )}
             </button>
-            <DownloadCsv title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
-            {/* Last, so what it shows after a press sits under the whole row of buttons. */}
-            <ExportToMusicApp songs={status.playlist.tracks} />
+            {/* Last, so its panel opens under the whole row of buttons. */}
+            <ShareMenu>
+              {shareable && (
+                <button type="button" className={styles.secondaryButton} onClick={copyLink}>
+                  🔗 Copy link
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => copySongList(status.playlist)}
+              >
+                📋 Copy song list
+              </button>
+              <DownloadCsv title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
+              {/* Last, so what it shows after a press sits under the other buttons. */}
+              <ExportToMusicApp songs={status.playlist.tracks} />
+              <p className={styles.shareNote} aria-live="polite">
+                {shareNote}
+              </p>
+            </ShareMenu>
           </div>
           {onRefine && <RefineBox onRefine={onRefine} note={refineNote} />}
           <ol className={styles.trackList}>

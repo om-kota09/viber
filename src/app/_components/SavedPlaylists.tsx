@@ -14,6 +14,7 @@ import { track } from "./analytics";
 import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
 import ExportToMusicApp from "./ExportToMusicApp";
+import ShareMenu from "./ShareMenu";
 import PlaylistCover from "./PlaylistCover";
 import { useHasHydrated, useSavedPlaylists, type SavedPlaylist } from "./library";
 import SongList from "./SongList";
@@ -177,20 +178,20 @@ export default function SavedPlaylists() {
                   <SongList
                     songs={playlist.songs}
                     toolbar={
-                      <>
-                        <button
-                          type="button"
-                          className={styles.secondaryButton}
-                          onClick={() => copySongList(playlist)}
-                        >
-                          {copiedId === playlist.id ? "✓ Copied" : "📋 Copy song list"}
-                        </button>
-                        {copyFailed && (
-                          <span className={styles.error}>Couldn&apos;t copy here; your browser blocked it.</span>
-                        )}
-                        <DownloadCsv title={playlist.title} songs={playlist.songs} />
-                        <ExportToMusicApp songs={playlist.songs} />
-                      </>
+                      <ShareMenu>
+                          <button
+                            type="button"
+                            className={styles.secondaryButton}
+                            onClick={() => copySongList(playlist)}
+                          >
+                            {copiedId === playlist.id ? "✓ Copied" : "📋 Copy song list"}
+                          </button>
+                          {copyFailed && (
+                            <span className={styles.error}>Couldn&apos;t copy here; your browser blocked it.</span>
+                          )}
+                          <DownloadCsv title={playlist.title} songs={playlist.songs} />
+                          <ExportToMusicApp songs={playlist.songs} />
+                      </ShareMenu>
                     }
                   />
                 )}
