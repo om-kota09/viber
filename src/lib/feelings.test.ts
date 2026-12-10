@@ -4,6 +4,7 @@ import {
   applyFeeling,
   clearFeelCache,
   clearIsrcCache,
+  energiesFor,
   FEELING_LOOKUP_LIMIT,
   feelingScore,
   fillMissingIsrcs,
@@ -195,5 +196,29 @@ describe("titleWithFeeling", () => {
     expect(titleWithFeeling("Songs like Nightcall · Viber", "sad")).toBe("Songs like Nightcall (Sad) · Viber");
     expect(titleWithFeeling("Rap/Hip Hop playlist (Upbeat) · Viber", null)).toBe("Rap/Hip Hop playlist · Viber");
     expect(titleWithFeeling("Viber", "calm")).toBe("Viber");
+  });
+});
+
+describe("energiesFor", () => {
+  afterEach(() => clearIsrcCache());
+
+  it("gives each song's energy by its Deezer id, leaving out songs that couldn't be measured", async () => {
+    const deezer: DeezerFetch = async (path) => {
+      const id = Number(path.split("/")[2]);
+      return id === 3 ? { error: { message: "no data", code: 800 } } : { isrc: `USABC000000${id}` };
+    };
+    const lookup = lookupOf({ USABC0000001: feel(0.9), USABC0000002: feel(0.1) });
+
+    const energies = await energiesFor([1, 2, 3, 4, 2], deezer, lookup);
+
+    expect(Object.fromEntries(energies)).toEqual({ 1: 0.9, 2: 0.1 });
+  });
+
+  it("passes on a ReccoBeats failure, so nothing claims an order it didn't measure", async () => {
+    const deezer: DeezerFetch = async () => ({ isrc: "USABC0000001" });
+    const down: FeelLookup = async () => {
+      throw new Error("ReccoBeats answered 503");
+    };
+    await expect(energiesFor([1], deezer, down)).rejects.toThrow("503");
   });
 });

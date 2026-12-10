@@ -315,6 +315,71 @@ describe("PlaylistResults Pin and New picks", () => {
     expect(onRefine).toHaveBeenCalledWith("no rap");
   });
 
+  it("Refine it “make it build” orders songs calmest first, unmeasured last, with Undo", async () => {
+    installMemoryStorage();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        asked.push(url);
+        return Response.json({ energies: { 1: 0.9, 2: 0.1, 4: 0.5 } });
+      }),
+    );
+    const onRefine = vi.fn();
+    function Refinable() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "road trip",
+        sourcePlaylistCount: 3,
+        basedOn: "3 listener playlists",
+        tracks: [song(1), song(2), song(3), song(4)],
+        reserve: [],
+        tuned: false,
+      });
+      return (
+        <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} onRefine={onRefine} />
+      );
+    }
+    render(<Refinable />);
+
+    fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "start slow and build" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refine" })));
+
+    expect(asked).toEqual(["/api/energy?ids=1,2,3,4"]);
+    expect(shownSongs()).toEqual(["Song 2", "Song 4", "Song 1", "Song 3"]);
+    expect(
+      screen.getByText(/Ordered from calmest to most energetic\. 1 song couldn't be measured and went to the end\./),
+    ).toBeTruthy();
+    expect(onRefine).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3", "Song 4"]);
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the order and says why when the songs can't be checked", async () => {
+    installMemoryStorage();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Couldn't check how these songs sound right now." }, { status: 502 })));
+    render(
+      <PlaylistResults
+        status={{
+          kind: "done",
+          playlist: { vibe: "x", sourcePlaylistCount: 1, basedOn: "1 listener playlist", tracks: [song(1), song(2)], reserve: [], tuned: false },
+        }}
+        onChange={() => {
+          throw new Error("the order shouldn't change");
+        }}
+        emptyMessage={() => ""}
+        onRefine={() => {}}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "wind down" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refine" })));
+
+    expect(screen.getByText("Couldn't check how these songs sound right now.")).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
   it("says so instead of doing nothing when every song is pinned", () => {
     installMemoryStorage();
     render(<RoadTrip />);

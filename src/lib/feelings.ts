@@ -206,6 +206,38 @@ export async function fillMissingIsrcs<T extends { track: DeezerTrack }>(
   return filled;
 }
 
+/** How many songs one energy request may ask about (a playlist after a few "Add 10 more"). */
+export const ENERGY_LOOKUP_LIMIT = 60;
+
+/**
+ * How energetic each song is (0–1, from ReccoBeats), by Deezer song id, for ordering a playlist
+ * ("make it build"). Songs whose code Deezer or ReccoBeats doesn't know are left out. Throws if
+ * ReccoBeats can't be reached, so the caller can say so instead of claiming an order.
+ */
+export async function energiesFor(
+  songIds: number[],
+  deezer: DeezerFetch,
+  lookup: FeelLookup = reccoBeatsLookup,
+): Promise<Map<number, number>> {
+  const ids = [...new Set(songIds)].slice(0, ENERGY_LOOKUP_LIMIT);
+  const isrcs = new Map<number, string>();
+  for (let start = 0; start < ids.length; start += ISRC_LOOKUPS_AT_ONCE) {
+    const batch = ids.slice(start, start + ISRC_LOOKUPS_AT_ONCE);
+    const found = await Promise.all(batch.map((id) => lookUpIsrc(deezer, id)));
+    batch.forEach((id, index) => {
+      const isrc = found[index];
+      if (isrc) isrcs.set(id, isrc);
+    });
+  }
+  const feels = await lookup([...isrcs.values()]);
+  const energies = new Map<number, number>();
+  for (const [id, isrc] of isrcs) {
+    const feel = feels.get(isrc);
+    if (feel) energies.set(id, feel.energy);
+  }
+  return energies;
+}
+
 /**
  * A playlist page's title with its feeling note swapped ("… playlist (Calm) · Viber"), for
  * when the feeling changes after the page loaded. Titles without " · Viber" are left alone.

@@ -198,6 +198,12 @@ export default function HowItWorksPage() {
           didn&apos;t keep (pinned songs stay too), without remaking the playlist, and Undo puts them
           back.
         </p>
+        <p>
+          “Make it build” (or “start slow and build”, “calm to hype”) puts the same songs in order from
+          calmest to most energetic, and “wind down” (or “end calm”, “start strong”) does the
+          reverse. How energetic a song is comes from ReccoBeats, the same as Feel; songs it
+          doesn&apos;t know go at the end, and the note says how many.
+        </p>
 
         <h2>What stays private</h2>
         <p>
