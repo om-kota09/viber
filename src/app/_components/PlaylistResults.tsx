@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Vote } from "@/lib/feedback";
 import { FEELING_LABELS } from "@/lib/feelings";
 import { formatDuration, formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
+import { newPicks } from "@/lib/newPicks";
 import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
 import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
 import { hasLikedArtists, tuneToTaste, untuneFromTaste } from "@/lib/taste";
@@ -77,6 +78,8 @@ export default function PlaylistResults({
   const [undo, setUndo] = useState<(() => void) | null>(null);
   // The playlist left empty by trashing or redoing its last song, so its empty state says so.
   const [emptiedHere, setEmptiedHere] = useState<VibePlaylist | null>(null);
+  // Songs pinned to stay when "New picks" swaps the rest; a new playlist starts with none.
+  const [pinned, setPinned] = useState<ReadonlySet<number>>(new Set());
 
   /** Shows a message about the last action, with an Undo button when `undoAction` is given. */
   function say(message: string, undoAction: (() => void) | null = null) {
@@ -121,6 +124,7 @@ export default function PlaylistResults({
       setShareNote("");
       setUndo(null);
       setSavedCopy(null);
+      setPinned(new Set());
     }
   }
   // ...and stops the preview, which lives outside React.
@@ -262,6 +266,34 @@ export default function PlaylistResults({
     );
     // The button goes away with the last of them; keep keyboard users at the playlist.
     if (rest.length === 0) sectionRef.current?.focus({ preventScroll: true });
+  }
+
+  function togglePin(track: RecommendedTrack) {
+    const next = new Set(pinned);
+    if (next.has(track.id)) next.delete(track.id);
+    else next.add(track.id);
+    setPinned(next);
+  }
+
+  /** "New picks": swaps every unpinned song for the next-best ones, keeping pinned songs in place. */
+  function swapForNewPicks(playlist: VibePlaylist) {
+    const keptCount = playlist.tracks.filter((track) => pinned.has(track.id)).length;
+    if (keptCount === playlist.tracks.length) {
+      say("Every song is pinned. Unpin some to get new picks for them.");
+      return;
+    }
+    const { playlist: next, swappedOut } = newPicks(playlist, pinned);
+    if (swappedOut.length === 0) {
+      say("No more songs left for this playlist.");
+      return;
+    }
+    for (const song of swappedOut) preview.skip(song.id);
+    onChange(next);
+    const kept = keptCount > 0 ? `, kept ${songCount(keptCount)} you pinned` : "";
+    say(`New picks: swapped ${songCount(swappedOut.length)}${kept}.`, () => {
+      onChange(playlist);
+      say("Brought back the songs from before.");
+    });
   }
 
   function redoTrack(track: RecommendedTrack) {
@@ -435,6 +467,17 @@ export default function PlaylistResults({
             >
               🔀 Shuffle
             </button>
+            {/* Shown once a song is pinned, so the main row stays two lines on phones until it's wanted. */}
+            {status.playlist.reserve.length > 0 && status.playlist.tracks.some((track) => pinned.has(track.id)) && (
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => swapForNewPicks(status.playlist)}
+                title="Swap every song you haven't pinned for different ones"
+              >
+                🎲 New picks
+              </button>
+            )}
             <button
               type="button"
               className={styles.secondaryButton}
@@ -556,6 +599,15 @@ export default function PlaylistResults({
                       title="Swap in a different song, without voting"
                     >
                       ↻ Redo
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      aria-pressed={pinned.has(track.id)}
+                      onClick={() => togglePin(track)}
+                      title="Keep this song when you press New picks"
+                    >
+                      {pinned.has(track.id) ? "📌 Pinned" : "📌 Pin"}
                     </button>
                     <MoreLikeThis songId={track.id} />
                     <OpenIn title={track.title} artist={track.artist} />

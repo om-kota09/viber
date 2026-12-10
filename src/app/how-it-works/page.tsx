@@ -95,6 +95,12 @@ export default function HowItWorksPage() {
             <strong>↻ Redo</strong> swaps without voting.
           </li>
           <li>
+            <strong>📌 Pin</strong> the songs you want to keep, and a <strong>🎲 New picks</strong> button
+            appears beside Shuffle. It swaps every other song for the next-best ones, leaving pinned songs where they are. Songs swapped
+            out go to the back of the line, so pressing again keeps finding songs. Pins last until you
+            make a new playlist or change its settings.
+          </li>
+          <li>
             Songs you&apos;ve disliked or trashed are also left out of <em>your</em> new playlists (this
             browser remembers them); the playlist says how many it left out.
           </li>

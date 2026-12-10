@@ -205,6 +205,77 @@ describe("PlaylistResults keyboard focus after Trash, Redo and Undo", () => {
   });
 });
 
+describe("PlaylistResults Pin and New picks", () => {
+  const song = (id: number) => ({
+    id,
+    title: `Song ${id}`,
+    artist: `Artist ${id}`,
+    album: "Album",
+    artworkUrl: null,
+    previewUrl: null,
+    deezerUrl: `https://www.deezer.com/track/${id}`,
+    durationSeconds: 200,
+    explicit: false,
+    playlistHits: 2,
+    fitScore: 0.75,
+    fitLabel: "Good fit" as const,
+    reason: "2 different listeners filed this under “road trip”.",
+  });
+
+  /** Three songs on screen and four spare, keeping changes the way a page does. */
+  function RoadTrip() {
+    const [playlist, setPlaylist] = useState<VibePlaylist>({
+      vibe: "road trip",
+      sourcePlaylistCount: 3,
+      basedOn: "3 listener playlists",
+      tracks: [song(1), song(2), song(3)],
+      reserve: [song(4), song(5), song(6), song(7)],
+      tuned: false,
+    });
+    return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} />;
+  }
+
+  const shownSongs = () =>
+    within(screen.getByRole("list"))
+      .getAllByRole("listitem")
+      .map((row) => row.querySelector("a")?.textContent);
+
+  it("keeps pinned songs in their places, swaps the rest, and Undo brings them back", () => {
+    installMemoryStorage();
+    render(<RoadTrip />);
+    const pinOf = (title: string) =>
+      within(screen.getByText(title).closest("li")!).getByRole("button", { name: /📌/ });
+
+    // New picks only shows up once something is pinned.
+    expect(screen.queryByRole("button", { name: "🎲 New picks" })).toBeNull();
+    fireEvent.click(pinOf("Song 2"));
+    expect(pinOf("Song 2").textContent).toBe("📌 Pinned");
+    expect(pinOf("Song 2").getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "🎲 New picks" }));
+    expect(shownSongs()).toEqual(["Song 4", "Song 2", "Song 5"]);
+    expect(screen.getByText(/New picks: swapped 2 songs, kept 1 song you pinned\./)).toBeTruthy();
+    // Still pinned after the swap.
+    expect(pinOf("Song 2").textContent).toBe("📌 Pinned");
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
+  });
+
+  it("says so instead of doing nothing when every song is pinned", () => {
+    installMemoryStorage();
+    render(<RoadTrip />);
+    for (const title of ["Song 1", "Song 2", "Song 3"]) {
+      fireEvent.click(within(screen.getByText(title).closest("li")!).getByRole("button", { name: "📌 Pin" }));
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "🎲 New picks" }));
+
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
+    expect(screen.getByText("Every song is pinned. Unpin some to get new picks for them.")).toBeTruthy();
+  });
+});
+
 describe("PlaylistResults after the last song is trashed", () => {
   it("says the songs were removed, not that nothing matched, and keeps Undo", async () => {
     installMemoryStorage();
