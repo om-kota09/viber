@@ -186,6 +186,12 @@ export default function HowItWorksPage() {
           about you.
         </p>
         <p>
+          Since they live in this browser, clearing its data or switching to another device leaves
+          them behind. <strong>💾 Back up or move your library</strong>, at the bottom of Liked songs
+          and Saved, downloads them as a file and restores that file in any browser. The file stays
+          on your device; Viber never receives it.
+        </p>
+        <p>
           To see whether Viber is useful, it also counts what people do: a visit, a playlist made, a
           save, a copied link, an export, a like or dislike. Each count goes with a random id this
           browser made up, scrambled again on the server, so Viber can tell a returning visitor from a

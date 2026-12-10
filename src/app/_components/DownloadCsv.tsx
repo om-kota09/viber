@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { csvFileName, playlistCsv, type CsvSong } from "@/lib/csv";
 import styles from "../ui.module.css";
+import { downloadFile } from "./downloadFile";
 
 /** "Download CSV": saves the songs shown (title, artist, album) as a spreadsheet file. */
 export default function DownloadCsv({ title, songs }: { title: string; songs: CsvSong[] }) {
@@ -12,15 +13,7 @@ export default function DownloadCsv({ title, songs }: { title: string; songs: Cs
 
   function download() {
     try {
-      const url = URL.createObjectURL(new Blob([playlistCsv(songs)], { type: "text/csv;charset=utf-8" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = csvFileName(title);
-      document.body.append(link);
-      link.click();
-      link.remove();
-      // Revoked a moment later, since some browsers start the download after click() returns.
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadFile(csvFileName(title), playlistCsv(songs), "text/csv;charset=utf-8");
       setLastDownload({ from: songs, ok: true });
     } catch {
       setLastDownload({ from: songs, ok: false });

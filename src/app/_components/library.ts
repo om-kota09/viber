@@ -8,33 +8,17 @@
 import { useSyncExternalStore } from "react";
 import type { Vote } from "@/lib/feedback";
 import { addRecent, type RecentPlaylist } from "@/lib/recent";
-import type { RecommendedTrack } from "@/lib/recommend";
+import {
+  mergeLibrary,
+  type DislikedSong,
+  type LibraryCounts,
+  type LibraryData,
+  type LikedSong,
+  type SavedPlaylist,
+  type SongInfo,
+} from "@/lib/libraryBackup";
 
-/** The parts of a song needed to show it again later. */
-export type SongInfo = Pick<
-  RecommendedTrack,
-  "id" | "title" | "artist" | "album" | "artworkUrl" | "previewUrl" | "deezerUrl" | "durationSeconds" | "explicit"
->;
-
-export interface LikedSong extends SongInfo {
-  /** When it was liked, in milliseconds since 1970, for newest-first order. */
-  likedAt: number;
-}
-
-export interface DislikedSong extends SongInfo {
-  /** When it was disliked (or trashed), in milliseconds since 1970, for newest-first order. */
-  dislikedAt: number;
-}
-
-export interface SavedPlaylist {
-  id: string;
-  title: string;
-  basedOn: string;
-  songs: SongInfo[];
-  /** When it was first saved and last updated, in milliseconds since 1970. */
-  savedAt: number;
-  updatedAt: number;
-}
+export type { DislikedSong, LikedSong, SavedPlaylist, SongInfo } from "@/lib/libraryBackup";
 
 interface Store<T> {
   read: () => T;
@@ -320,4 +304,31 @@ export function useVotes() {
   }
 
   return { votes, setVote };
+}
+
+/** Everything this browser keeps for Viber, for a backup file. */
+export function readLibrary(): LibraryData {
+  return {
+    votes: votesStore.read(),
+    liked: likedStore.read(),
+    disliked: dislikedStore.read(),
+    saved: savedStore.read(),
+    recent: recentStore.read(),
+  };
+}
+
+/**
+ * Adds a backup's library to this browser's (nothing here is removed) and says what was new.
+ * `kept` is false when the browser refused to store it, so it lasts this visit only.
+ */
+export function restoreLibrary(backup: LibraryData): { added: LibraryCounts & { updated: number }; kept: boolean } {
+  const { library, added } = mergeLibrary(readLibrary(), backup);
+  const kept = [
+    votesStore.write(library.votes),
+    likedStore.write(library.liked),
+    dislikedStore.write(library.disliked),
+    savedStore.write(library.saved),
+    recentStore.write(library.recent),
+  ].every(Boolean);
+  return { added, kept };
 }

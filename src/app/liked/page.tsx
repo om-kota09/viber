@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import DislikedSongs from "../_components/DislikedSongs";
+import LibraryBackup from "../_components/LibraryBackup";
 import LikedSongs from "../_components/LikedSongs";
 import PageHeader from "../_components/PageHeader";
 import styles from "../ui.module.css";
@@ -12,6 +13,7 @@ export default function LikedPage() {
       <PageHeader title="Liked songs">Every song you&apos;ve pressed 👍 Like on, newest first.</PageHeader>
       <LikedSongs />
       <DislikedSongs />
+      <LibraryBackup />
     </main>
   );
 }
