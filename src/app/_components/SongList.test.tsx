@@ -38,4 +38,32 @@ describe("SongList's now-playing bar", () => {
     expect(screen.queryByRole("region", { name: "Now playing" })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Play preview of Debaser" }));
   });
+
+  it("pauses and resumes the same song from the bar or its own button, keeping the bar", async () => {
+    render(<SongList songs={[debaser]} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play preview of Debaser" })));
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pause" })));
+
+    expect(screen.getByRole("region", { name: "Now playing" }).textContent).toContain("paused");
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+    // The song's own button now offers to play it again, from where it stopped.
+    const own = screen.getByRole("button", { name: "Play preview of Debaser" });
+    await act(async () => fireEvent.click(own));
+
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Now playing" }).textContent).toContain("30-second preview");
+  });
+
+  it("goes back a song with Previous during Play all", async () => {
+    const hey = { ...debaser, id: 2, title: "Hey", previewUrl: "https://cdnt-preview.dzcdn.net/hey.mp3" };
+    render(<SongList songs={[debaser, hey]} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "▶ Play all" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next song" })));
+    expect(screen.getByRole("region", { name: "Now playing" }).textContent).toContain("Hey");
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Previous song" })));
+
+    expect(screen.getByRole("region", { name: "Now playing" }).textContent).toContain("Debaser");
+  });
 });

@@ -23,10 +23,14 @@ function setDeviceControl(action: MediaSessionAction, handler: (() => void) | nu
 }
 
 /**
- * Tells the phone or computer what's playing, so it shows on the lock screen and
- * headphone or keyboard media keys work: pause/stop stops, next skips (in Play all).
+ * Tells the phone or computer what's playing, so it shows on the lock screen and headphone or
+ * keyboard media keys work: play/pause pause and resume, stop stops, next and previous skip (in
+ * Play all).
  */
-function showOnDevice(song: PreviewSong, controls: { stop: () => void; next: (() => void) | null }) {
+function showOnDevice(
+  song: PreviewSong,
+  controls: { pauseResume: () => void; stop: () => void; next: (() => void) | null; previous: (() => void) | null },
+) {
   if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: song.title ?? "Song preview",
@@ -34,15 +38,17 @@ function showOnDevice(song: PreviewSong, controls: { stop: () => void; next: (()
     album: "30-second preview · Viber",
     artwork: song.artworkUrl ? [{ src: song.artworkUrl, sizes: "250x250", type: "image/jpeg" }] : [],
   });
-  setDeviceControl("pause", controls.stop);
+  setDeviceControl("play", controls.pauseResume);
+  setDeviceControl("pause", controls.pauseResume);
   setDeviceControl("stop", controls.stop);
   setDeviceControl("nexttrack", controls.next);
+  setDeviceControl("previoustrack", controls.previous);
 }
 
 function clearFromDevice() {
   if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = null;
-  for (const action of ["pause", "stop", "nexttrack"] as const) setDeviceControl(action, null);
+  for (const action of ["play", "pause", "stop", "nexttrack", "previoustrack"] as const) setDeviceControl(action, null);
 }
 
 /** The song after `currentId` in the list that has a preview, or null at the end. */
@@ -53,10 +59,27 @@ export function nextPlayable(songs: PreviewSong[], currentId: number | null): Pr
   return songs.slice(start).find((song) => song.previewUrl) ?? null;
 }
 
+/** The song before `currentId` in the list that has a preview, or null at the top (or if it's gone). */
+export function previousPlayable(songs: PreviewSong[], currentId: number): PreviewSong | null {
+  const index = songs.findIndex((song) => song.id === currentId);
+  return index <= 0 ? null : (songs.slice(0, index).findLast((song) => song.previewUrl) ?? null);
+}
+
+/** After this many seconds into a song, Previous starts it again instead of going back a song. */
+const RESTART_AFTER_SECONDS = 3;
+
 /** Plays 30-second song previews: one at a time, or a whole list in order ("Play all"). */
 export function usePreview() {
   const [playingId, setPlayingId] = useState<number | null>(null);
   const [playingAll, setPlayingAll] = useState(false);
+  // True while the song playing is paused (it keeps its place, and the bar stays).
+  const [paused, setPausedState] = useState(false);
+  // The same, readable from callbacks (the audio's own flag is briefly wrong while a song loads).
+  const pausedRef = useRef(false);
+  const setPaused = useCallback((value: boolean) => {
+    pausedRef.current = value;
+    setPausedState(value);
+  }, []);
   // The audio playing now, for the now-playing bar to follow its progress.
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -68,11 +91,28 @@ export function usePreview() {
   const freshLinks = useRef(new Map<number, string>());
   // Bumped whenever playback changes, so a fresh link that arrives late doesn't start a stale song.
   const turn = useRef(0);
+  // The lock screen's controls are set once per song, so they reach the newest versions here.
+  const pauseResumeRef = useRef<() => void>(() => {});
+  const previousRef = useRef<() => void>(() => {});
 
   const setPlaying = useCallback((id: number | null) => {
     playingRef.current = id;
     setPlayingId(id);
-  }, []);
+    setPaused(false);
+  }, [setPaused]);
+
+  /** Pauses the song playing, or carries on from where it was paused. */
+  const pauseResume = useCallback(() => {
+    const player = audioRef.current;
+    if (!player || playingRef.current === null) return;
+    if (pausedRef.current) {
+      player.play().catch(() => setPaused(true));
+      setPaused(false);
+    } else {
+      player.pause();
+      setPaused(true);
+    }
+  }, [setPaused]);
 
   const finish = useCallback(() => {
     clearFromDevice();
@@ -93,9 +133,10 @@ export function usePreview() {
       playingRef.current = null;
       setPlayingId(null);
       setPlayingAll(false);
+      setPaused(false);
       setAudio(null);
     },
-    [],
+    [setPaused],
   );
 
   /** The song's preview link, swapped for a fresh one when it has expired (or `refresh` asks). */
@@ -147,11 +188,13 @@ export function usePreview() {
         audioRef.current = player;
         setAudio(player);
         showOnDevice(song, {
+          pauseResume: () => pauseResumeRef.current(),
           stop: () => {
             player.pause();
             finish();
           },
           next: queueRef.current ? () => playNext(song) : null,
+          previous: queueRef.current ? () => previousRef.current() : null,
         });
       };
 
@@ -160,20 +203,20 @@ export function usePreview() {
     [finish, linkFor, setPlaying],
   );
 
-  /** Plays one song, or pauses it if it's the one playing. Leaves "play all". */
+  /** Plays one song (leaving "play all"), or pauses or resumes it if it's the one playing. */
   const toggle = useCallback(
     (song: PreviewSong) => {
       if (!song.previewUrl) return;
-      const wasPlaying = playingRef.current === song.id;
-      audioRef.current?.pause();
-      if (wasPlaying) finish();
-      else {
-        queueRef.current = null;
-        setPlayingAll(false);
-        start(song);
+      if (playingRef.current === song.id) {
+        pauseResume();
+        return;
       }
+      audioRef.current?.pause();
+      queueRef.current = null;
+      setPlayingAll(false);
+      start(song);
     },
-    [finish, start],
+    [pauseResume, start],
   );
 
   /**
@@ -222,5 +265,35 @@ export function usePreview() {
     if (playingRef.current !== null) skip(playingRef.current);
   }, [skip]);
 
-  return { playingId, playingAll, audio, toggle, playAll, stop, skip, next };
+  /**
+   * During Play all: back to the song before (skipping ones without a preview), or to the start
+   * of this one once it's a few seconds in, like a music player's Previous.
+   */
+  const previous = useCallback(() => {
+    const player = audioRef.current;
+    const current = playingRef.current;
+    if (current === null) return;
+    const before = queueRef.current ? previousPlayable(queueRef.current(), current) : null;
+    if (before && !(player && player.currentTime > RESTART_AFTER_SECONDS)) {
+      start(before);
+      return;
+    }
+    if (!player) return;
+    player.currentTime = 0;
+    if (pausedRef.current) pauseResume();
+  }, [pauseResume, start]);
+
+  useEffect(() => {
+    pauseResumeRef.current = pauseResume;
+    previousRef.current = previous;
+  }, [pauseResume, previous]);
+
+  /** Moves the song playing to a point between 0 (its start) and 1 (its end). */
+  const seek = useCallback((fraction: number) => {
+    const player = audioRef.current;
+    if (!player || !player.duration) return;
+    player.currentTime = Math.min(1, Math.max(0, fraction)) * player.duration;
+  }, []);
+
+  return { playingId, playingAll, paused, audio, toggle, playAll, stop, skip, next, previous, pauseResume, seek };
 }

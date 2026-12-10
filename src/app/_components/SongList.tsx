@@ -93,11 +93,11 @@ export default function SongList<T extends SongInfo>({
               disabled={!song.previewUrl}
               aria-label={
                 song.previewUrl
-                  ? `${preview.playingId === song.id ? "Pause" : "Play"} preview of ${song.title}`
+                  ? `${preview.playingId === song.id && !preview.paused ? "Pause" : "Play"} preview of ${song.title}`
                   : `No preview available for ${song.title}`
               }
             >
-              {preview.playingId === song.id ? "❚❚" : "▶"}
+              {preview.playingId === song.id && !preview.paused ? "❚❚" : "▶"}
             </button>
           </li>
         ))}
@@ -106,7 +106,11 @@ export default function SongList<T extends SongInfo>({
         song={songs.find((song) => song.id === preview.playingId) ?? null}
         audio={preview.audio}
         playingAll={preview.playingAll}
+        paused={preview.paused}
+        onPauseResume={preview.pauseResume}
+        onPrevious={preview.previous}
         onNext={preview.next}
+        onSeek={preview.seek}
         onStop={() => {
           // The bar goes away with its Stop button; keep focus on the song that was playing.
           const playing = preview.playingId;

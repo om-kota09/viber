@@ -98,6 +98,12 @@ export default function HowItWorksPage() {
             Songs you&apos;ve disliked or trashed are also left out of <em>your</em> new playlists (this
             browser remembers them); the playlist says how many it left out.
           </li>
+          <li>
+            <strong>🎯 Tuned to your likes:</strong> in your new playlists, songs by artists you&apos;ve
+            liked move up three places, and up to three more of their songs swap in for the lowest-ranked
+            ones. Each says “Moved up”. It happens in your browser only, never changes a fit score, and
+            Turn off under the playlist&apos;s title puts the usual order back.
+          </li>
           <li>Each visitor can vote up to 30 times a minute, so a script can&apos;t flood the votes.</li>
         </ul>
 
@@ -113,7 +119,8 @@ export default function HowItWorksPage() {
             <strong>＋ Add 10 more songs</strong> grows a playlist up to about 60 songs.
           </li>
           <li>
-            While a preview plays, a bar at the bottom shows it with Next and Stop, and on phones it
+            While a preview plays, a bar at the bottom shows it with Pause, Stop and (during Play all)
+            Previous and Next. Drag along its bottom edge to jump within the song. On phones it also
             shows on the lock screen, so headphone buttons work too.
           </li>
           <li>

@@ -7,6 +7,7 @@ import { FEELING_LABELS } from "@/lib/feelings";
 import { formatDuration, formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
 import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
 import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
+import { hasLikedArtists, tuneToTaste, untuneFromTaste } from "@/lib/taste";
 import styles from "../ui.module.css";
 import { track as trackEvent } from "./analytics";
 import { copyText } from "./clipboard";
@@ -19,7 +20,7 @@ import OpenIn from "./OpenIn";
 import PlaylistCover, { coverUrls } from "./PlaylistCover";
 import RefineBox from "./RefineBox";
 import SourcePlaylists from "./SourcePlaylists";
-import { browserKeepsSaves, rememberRecent, useSavedPlaylists, useVotes } from "./library";
+import { browserKeepsSaves, rememberRecent, useSavedPlaylists, useTaste, useVotes } from "./library";
 
 /** Said after a save or a like when this browser refused to store it. */
 const ONLY_THIS_VISIT =
@@ -66,6 +67,7 @@ export default function PlaylistResults({
   // The playlist as last saved, and the id it was saved under, so saving again updates it.
   const [savedCopy, setSavedCopy] = useState<{ id: string; playlist: VibePlaylist } | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  const taste = useTaste();
   // Copy link and Copy song list answer inside the Share & export panel, next to the button
   // pressed, rather than in the message line under the songs, which is off screen up here.
   const [shareNote, setShareNote] = useState("");
@@ -239,6 +241,13 @@ export default function PlaylistResults({
     if (voteBefore !== "dislike") sendVote(track, "dislike");
   }
 
+  /** Turns "Tuned to your likes" on or off for this playlist, and remembers the choice. */
+  function switchTaste(playlist: VibePlaylist, on: boolean) {
+    taste.setOn(on);
+    onChange(on ? tuneToTaste(playlist, taste.artists) : untuneFromTaste(playlist));
+    focusAfterRender(() => focusTarget("taste-switch"));
+  }
+
   /** Moves the next-best songs from the reserve onto the end of the playlist. */
   function addMoreSongs(playlist: VibePlaylist) {
     const added = playlist.reserve.slice(0, MORE_SONGS_AT_ONCE);
@@ -362,6 +371,34 @@ export default function PlaylistResults({
               {status.playlist.feeling && (
                 <p className={styles.playlistFeeling}>Feel: {FEELING_LABELS[status.playlist.feeling]}</p>
               )}
+              {status.playlist.tunedToTaste ? (
+                <p className={styles.tasteNote}>
+                  🎯 Tuned to your likes: {status.playlist.tunedToTaste === 1 ? "1 song" : `${status.playlist.tunedToTaste} songs`}{" "}
+                  moved up.{" "}
+                  <button
+                    type="button"
+                    className={styles.linkButton}
+                    data-focus="taste-switch"
+                    onClick={() => switchTaste(status.playlist, false)}
+                  >
+                    Turn off
+                  </button>
+                </p>
+              ) : (
+                !taste.on &&
+                hasLikedArtists(status.playlist, taste.artists) && (
+                  <p className={styles.tasteNote}>
+                    <button
+                      type="button"
+                      className={styles.linkButton}
+                      data-focus="taste-switch"
+                      onClick={() => switchTaste(status.playlist, true)}
+                    >
+                      🎯 Tune to your likes
+                    </button>
+                  </p>
+                )
+              )}
             </div>
           </div>
           {status.playlist.searchedInstead && (
@@ -471,6 +508,9 @@ export default function PlaylistResults({
                     {track.artist} · {track.album} · {formatDuration(track.durationSeconds)}
                   </span>
                   <span className={styles.reason}>{track.reason}</span>
+                  {track.likedArtistLift && (
+                    <span className={styles.tasteTag}>♥ Moved up: you&apos;ve liked {track.artist}</span>
+                  )}
                   <SourcePlaylists playlists={track.sourcePlaylists} />
                   <div className={styles.actions}>
                     <button
@@ -533,11 +573,11 @@ export default function PlaylistResults({
                   disabled={!track.previewUrl}
                   aria-label={
                     track.previewUrl
-                      ? `${preview.playingId === track.id ? "Pause" : "Play"} preview of ${track.title}`
+                      ? `${preview.playingId === track.id && !preview.paused ? "Pause" : "Play"} preview of ${track.title}`
                       : `No preview available for ${track.title}`
                   }
                 >
-                  {preview.playingId === track.id ? "❚❚" : "▶"}
+                  {preview.playingId === track.id && !preview.paused ? "❚❚" : "▶"}
                 </button>
               </li>
             ))}
@@ -558,7 +598,11 @@ export default function PlaylistResults({
         song={status.kind === "done" ? (status.playlist.tracks.find((t) => t.id === preview.playingId) ?? null) : null}
         audio={preview.audio}
         playingAll={preview.playingAll}
+        paused={preview.paused}
+        onPauseResume={preview.pauseResume}
+        onPrevious={preview.previous}
         onNext={preview.next}
+        onSeek={preview.seek}
         onStop={() => {
           // The bar goes away with its Stop button; keep focus on the song that was playing.
           const playing = preview.playingId;

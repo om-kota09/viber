@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react";
 import type { Vote } from "@/lib/feedback";
 import { addRecent, type RecentPlaylist } from "@/lib/recent";
+import { likedArtistKeys } from "@/lib/taste";
 import {
   mergeLibrary,
   type DislikedSong,
@@ -103,6 +104,8 @@ const likedStore = createStore<Record<number, LikedSong>>("voober.liked", {});
 const dislikedStore = createStore<Record<number, DislikedSong>>("voober.disliked", {});
 const savedStore = createStore<Record<string, SavedPlaylist>>("voober.saved", {});
 const recentStore = createStore<RecentPlaylist[]>("voober.recent", []);
+// Set when the listener turns off "Tuned to your likes" (on by default).
+const tasteOffStore = createStore<boolean>("voober.taste-off", false);
 
 /** Songs disliked (or trashed) in this browser, so new playlists can leave them out. */
 export function dislikedSongIds(): Set<number> {
@@ -331,4 +334,20 @@ export function restoreLibrary(backup: LibraryData): { added: LibraryCounts & { 
     recentStore.write(library.recent),
   ].every(Boolean);
   return { added, kept };
+}
+
+/** The artists of this browser's liked songs, for "Tuned to your likes"; empty when it's turned off. */
+export function tasteArtists(): Set<string> {
+  return tasteOffStore.read() ? new Set() : likedArtistKeys(Object.values(likedStore.read()));
+}
+
+/** Whether "Tuned to your likes" is on, the artists it lifts, and a way to switch it. */
+export function useTaste() {
+  const off = useStore(tasteOffStore);
+  const liked = useStore(likedStore);
+  return {
+    on: !off,
+    artists: likedArtistKeys(Object.values(liked)),
+    setOn: (on: boolean) => tasteOffStore.write(!on),
+  };
 }

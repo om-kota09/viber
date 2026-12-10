@@ -65,6 +65,10 @@ export interface RecommendedTrack {
   reason: string;
   /** A few of the listener playlists it was found in, most relevant first (none for picks or charts). */
   sourcePlaylists?: SourcePlaylist[];
+  /** Its place before this browser's likes reordered the playlist (see tuneToTaste). */
+  tasteRank?: number;
+  /** True when it moved up, or swapped in, because this listener liked songs by its artist. */
+  likedArtistLift?: boolean;
 }
 
 export interface VibePlaylist {
@@ -87,6 +91,8 @@ export interface VibePlaylist {
   feeling?: Feeling;
   /** How many songs this listener had disliked were left out (added in their browser). */
   leftOutDisliked?: number;
+  /** How many songs moved up because this listener liked their artists (added in their browser). */
+  tunedToTaste?: number;
 }
 
 /**

@@ -5,9 +5,10 @@ import { useCallback, useRef, useState } from "react";
 import { titleWithFeeling } from "@/lib/feelings";
 import { leaveOutDisliked, type VibePlaylist } from "@/lib/recommend";
 import { applyRefinement, parseRefinement, withinBlockLimit } from "@/lib/refine";
+import { tuneToTaste } from "@/lib/taste";
 import { linkWithTuning, MAX_BLOCKED_ARTISTS, NO_TUNING, tuningFromLink, tuningParams, type Tuning } from "@/lib/tune";
 import { track } from "./analytics";
-import { dislikedSongIds } from "./library";
+import { dislikedSongIds, tasteArtists } from "./library";
 
 /** How long Tune it waits after the last change before remaking the playlist, so a few quick taps make one request. */
 const TUNE_PAUSE_MS = 600;
@@ -81,7 +82,9 @@ export function usePlaylist(linkedTuning?: Tuning) {
         // A page moving to `pagePath` has already sent the router there with this tuning; changing
         // the address under the router mid-navigation stops it updating the tab's title.
         if (link && pagePath === undefined) showLink(link, withTuning);
-        setStatus({ kind: "done", playlist: leaveOutDisliked(body as VibePlaylist, dislikedSongIds()), link });
+        // This listener's own dislikes and likes reorder it here, in their browser only.
+        const yours = tuneToTaste(leaveOutDisliked(body as VibePlaylist, dislikedSongIds()), tasteArtists());
+        setStatus({ kind: "done", playlist: yours, link });
         track("playlist");
       } catch {
         if (mine !== latest.current) return;
