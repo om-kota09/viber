@@ -88,6 +88,8 @@ export default function PlaylistResults({
   function say(message: string, undoAction: (() => void) | null = null) {
     setFeedbackMessage(message);
     setUndo(() => undoAction);
+    // Only the latest change can be undone, so an older swap's Undo under Refine it goes.
+    setSlotNote(null);
   }
   const sectionRef = useRef<HTMLElement | null>(null);
   const focusAfterRender = useFocusAfterRender();
@@ -254,6 +256,7 @@ export default function PlaylistResults({
   /** Turns "Tuned to your likes" on or off for this playlist, and remembers the choice. */
   function switchTaste(playlist: VibePlaylist, on: boolean) {
     taste.setOn(on);
+    setSlotNote(null);
     onChange(on ? tuneToTaste(playlist, taste.artists) : untuneFromTaste(playlist));
     focusAfterRender(() => focusTarget("taste-switch"));
   }
@@ -279,24 +282,40 @@ export default function PlaylistResults({
     setPinned(next);
   }
 
+  /**
+   * Says what a swap near the top of the playlist did (New picks, or Refine it keeping songs):
+   * under Refine it, right below the buttons, or in the line under the songs where there's no
+   * Refine it. The line under 12 songs is off screen from the buttons at the top.
+   */
+  function reportSwap(text: string, undoAction: (() => void) | null = null) {
+    if (!onRefine) {
+      say(text, undoAction);
+      return;
+    }
+    setSlotNote({ text, undo: undoAction });
+    // ...and an older Trash or Redo can't be undone after this either.
+    setFeedbackMessage("");
+    setUndo(null);
+  }
+
   /** "New picks": swaps every unpinned song for the next-best ones, keeping pinned songs in place. */
   function swapForNewPicks(playlist: VibePlaylist) {
     const keptCount = playlist.tracks.filter((track) => pinned.has(track.id)).length;
     if (keptCount === playlist.tracks.length) {
-      say("Every song is pinned. Unpin some to get new picks for them.");
+      reportSwap("Every song is pinned. Unpin some to get new picks for them.");
       return;
     }
     const { playlist: next, swappedOut } = newPicks(playlist, pinned);
     if (swappedOut.length === 0) {
-      say("No more songs left for this playlist.");
+      reportSwap("No more songs left for this playlist.");
       return;
     }
     for (const song of swappedOut) preview.skip(song.id);
     onChange(next);
     const kept = keptCount > 0 ? `, kept ${songCount(keptCount)} you pinned` : "";
-    say(`New picks: swapped ${songCount(swappedOut.length)}${kept}.`, () => {
+    reportSwap(`New picks: swapped ${songCount(swappedOut.length)}${kept}.`, () => {
       onChange(playlist);
-      say("Brought back the songs from before.");
+      reportSwap("Brought back the songs from before.");
     });
   }
 
@@ -320,12 +339,12 @@ export default function PlaylistResults({
     const keep = new Set([...pinned, ...named]);
     const toSwap = playlist.tracks.filter((track) => !keep.has(track.id)).length;
     if (toSwap === 0) {
-      setSlotNote({ text: "That keeps every song, so nothing was swapped.", undo: null });
+      reportSwap("That keeps every song, so nothing was swapped.");
       return;
     }
     const { playlist: next, swappedOut } = newPicks(playlist, keep);
     if (swappedOut.length === 0) {
-      setSlotNote({ text: "No more songs left for this playlist, so nothing was swapped.", undo: null });
+      reportSwap("No more songs left for this playlist, so nothing was swapped.");
       return;
     }
     for (const song of swappedOut) preview.skip(song.id);
@@ -335,13 +354,13 @@ export default function PlaylistResults({
     const alsoPinned = pinnedKept > 0 ? `, including ${pinnedKept} you pinned` : "";
     const ranOut =
       swappedOut.length < toSwap ? ` No more songs left, so ${songCount(toSwap - swappedOut.length)} stayed.` : "";
-    setSlotNote({
-      text: `Swapped ${songCount(swappedOut.length)}, kept ${songCount(playlist.tracks.length - swappedOut.length)}${alsoPinned}.${ranOut}`,
-      undo: () => {
+    reportSwap(
+      `Swapped ${songCount(swappedOut.length)}, kept ${songCount(playlist.tracks.length - swappedOut.length)}${alsoPinned}.${ranOut}`,
+      () => {
         onChange(playlist);
-        setSlotNote({ text: "Brought back the songs from before.", undo: null });
+        reportSwap("Brought back the songs from before.");
       },
-    });
+    );
   }
 
   function redoTrack(track: RecommendedTrack) {

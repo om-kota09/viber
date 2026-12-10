@@ -297,6 +297,18 @@ describe("PlaylistResults Pin and New picks", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3", "Song 4"]);
 
+    // New picks reports under Refine it too, by the buttons, not under the last song.
+    fireEvent.click(screen.getByRole("button", { name: "🎲 New picks" }));
+    const refineForm = screen.getByLabelText("Refine it").closest("form")!;
+    expect(within(refineForm).getByText(/New picks: swapped 3 songs, kept 1 song you pinned\./)).toBeTruthy();
+
+    // A later Trash takes over Undo: the swap's Undo can't quietly take the Trash back too.
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    fireEvent.click(within(screen.getByText("Song 4").closest("li")!).getByRole("button", { name: "🗑 Trash" }));
+    expect(within(refineForm).queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+    vi.unstubAllGlobals();
+
     // Other words still go to the page to remake the playlist.
     fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "no rap" } });
     fireEvent.click(screen.getByRole("button", { name: "Refine" }));
