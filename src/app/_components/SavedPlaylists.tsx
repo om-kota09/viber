@@ -9,6 +9,7 @@ import {
   MAX_PLAYLIST_TITLE_LENGTH,
   songCount,
 } from "@/lib/format";
+import { moveSong, withoutSong, withSongAt } from "@/lib/editPlaylist";
 import { PLAYLIST_ORDERS, sortPlaylists, type PlaylistOrder } from "@/lib/librarySort";
 import styles from "../ui.module.css";
 import { track } from "./analytics";
@@ -17,7 +18,7 @@ import DownloadCsv from "./DownloadCsv";
 import ExportToMusicApp from "./ExportToMusicApp";
 import ShareMenu from "./ShareMenu";
 import PlaylistCover from "./PlaylistCover";
-import { useHasHydrated, useSavedPlaylists, type SavedPlaylist } from "./library";
+import { useHasHydrated, useSavedPlaylists, type SavedPlaylist, type SongInfo } from "./library";
 import SongList from "./SongList";
 import SortPicker from "./SortPicker";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
@@ -26,7 +27,7 @@ const savedDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric"
 
 export default function SavedPlaylists() {
   const hydrated = useHasHydrated();
-  const { playlists: newestFirst, remove, restore, rename } = useSavedPlaylists();
+  const { playlists: newestFirst, remove, restore, rename, setSongs } = useSavedPlaylists();
   const [order, setOrder] = useState<PlaylistOrder>("newest");
   const playlists = sortPlaylists(newestFirst, order);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -37,6 +38,12 @@ export default function SavedPlaylists() {
   const [renaming, setRenaming] = useState<{ id: string; draft: string } | null>(null);
   // Said when the browser wouldn't keep a new name (a nearly full storage refuses a longer one).
   const [renameNotKept, setRenameNotKept] = useState("");
+  // The song just taken out of a playlist, with where it was, so Undo can put it back.
+  const [removedSong, setRemovedSong] = useState<{ playlistId: string; song: SongInfo; index: number } | null>(
+    null,
+  );
+  // Said under an open playlist after a change, or when the browser wouldn't keep one.
+  const [editNote, setEditNote] = useState("");
   // Delete, Undo and the rename form remove the button that had focus; this moves it nearby.
   const focusAfterRender = useFocusAfterRender();
 
@@ -68,6 +75,50 @@ export default function SavedPlaylists() {
     if (copied) track("export");
     setCopiedId(copied ? playlist.id : null);
     setCopyFailed(!copied);
+  }
+
+  function keepSongs(playlist: SavedPlaylist, songs: SongInfo[], note: string) {
+    const kept = setSongs(playlist.id, songs);
+    setEditNote(
+      kept
+        ? note
+        : `${note} For this visit only: this browser isn't letting Viber keep changes (its storage may be full or blocked).`,
+    );
+  }
+
+  function moveUpOrDown(playlist: SavedPlaylist, song: SongInfo, direction: -1 | 1) {
+    const index = playlist.songs.findIndex((each) => each.id === song.id);
+    const moved = moveSong(playlist.songs, index, direction);
+    if (moved === playlist.songs) return;
+    setRemovedSong(null);
+    keepSongs(playlist, moved, `Moved “${song.title}” to number ${index + direction + 1}.`);
+    // Keep focus on the button that was pressed, or its partner once the song reaches an end.
+    const atEnd = index + direction === 0 || index + direction === playlist.songs.length - 1;
+    const pressed = direction === -1 ? "up" : "down";
+    const other = direction === -1 ? "down" : "up";
+    focusAfterRender(() => focusTarget(`${atEnd ? other : pressed}-${song.id}`));
+  }
+
+  function removeSong(playlist: SavedPlaylist, song: SongInfo) {
+    const index = playlist.songs.findIndex((each) => each.id === song.id);
+    setRemovedSong({ playlistId: playlist.id, song, index });
+    const remaining = withoutSong(playlist.songs, song.id);
+    keepSongs(playlist, remaining, `Removed “${song.title}”.`);
+    // Like Unlike on Liked songs: focus stays in the list, on the next song (or the new last one).
+    // Undo waits under the list. With one song left it has no Remove (and Up and Down are off),
+    // so focus goes to the note with Undo.
+    const next = remaining[Math.min(index, remaining.length - 1)];
+    focusAfterRender(() => focusTarget(`remove-${next.id}`) ?? focusTarget("song-note"));
+  }
+
+  function undoRemoveSong() {
+    if (!removedSong) return;
+    const playlist = playlists.find((each) => each.id === removedSong.playlistId);
+    if (!playlist) return;
+    const songs = withSongAt(playlist.songs, removedSong.song, removedSong.index);
+    keepSongs(playlist, songs, `Put back “${removedSong.song.title}”.`);
+    setRemovedSong(null);
+    focusAfterRender(() => focusTarget(`remove-${removedSong.song.id}`));
   }
 
   function deletePlaylist(playlist: SavedPlaylist) {
@@ -152,7 +203,11 @@ export default function SavedPlaylists() {
                           className={styles.savedToggle}
                           aria-expanded={open}
                           data-focus={`open-${playlist.id}`}
-                          onClick={() => setOpenId(open ? null : playlist.id)}
+                          onClick={() => {
+                            setOpenId(open ? null : playlist.id);
+                            setEditNote("");
+                            setRemovedSong(null);
+                          }}
                         >
                           <span className={styles.cardTitle}>
                             {open ? "▾" : "▸"} {playlist.title.charAt(0).toUpperCase() + playlist.title.slice(1)}
@@ -185,10 +240,53 @@ export default function SavedPlaylists() {
                     )}
                   </div>
                   {open && (
-                    <SongList
-                      songs={playlist.songs}
-                      toolbar={
-                        <ShareMenu>
+                    <>
+                      <SongList
+                        songs={playlist.songs}
+                        actions={(song, leaving) => {
+                          const index = playlist.songs.findIndex((each) => each.id === song.id);
+                          return (
+                            <>
+                              <button
+                                type="button"
+                                className={`${styles.action} ${styles.moveButton}`}
+                                onClick={() => moveUpOrDown(playlist, song, -1)}
+                                disabled={index === 0}
+                                data-focus={`up-${song.id}`}
+                                aria-label={`Move ${song.title} up`}
+                              >
+                                ↑<span className={styles.wideOnly}> Up</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={`${styles.action} ${styles.moveButton}`}
+                                onClick={() => moveUpOrDown(playlist, song, 1)}
+                                disabled={index === playlist.songs.length - 1}
+                                data-focus={`down-${song.id}`}
+                                aria-label={`Move ${song.title} down`}
+                              >
+                                ↓<span className={styles.wideOnly}> Down</span>
+                              </button>
+                              {/* The last song stays; 🗑 Delete removes the whole playlist. */}
+                              {playlist.songs.length > 1 && (
+                                <button
+                                  type="button"
+                                  className={styles.action}
+                                  onClick={() => {
+                                    leaving();
+                                    removeSong(playlist, song);
+                                  }}
+                                  data-focus={`remove-${song.id}`}
+                                  aria-label={`Remove ${song.title} from this playlist`}
+                                >
+                                  ✕ Remove
+                                </button>
+                              )}
+                            </>
+                          );
+                        }}
+                        toolbar={
+                          <ShareMenu>
                             <button
                               type="button"
                               className={styles.secondaryButton}
@@ -201,9 +299,26 @@ export default function SavedPlaylists() {
                             )}
                             <DownloadCsv title={playlist.title} songs={playlist.songs} />
                             <ExportToMusicApp songs={playlist.songs} />
-                        </ShareMenu>
-                      }
-                    />
+                          </ShareMenu>
+                        }
+                      />
+                      <p className={styles.feedbackMessage} aria-live="polite" tabIndex={-1} data-focus="song-note">
+                        {editNote}
+                        {removedSong?.playlistId === playlist.id && (
+                          <>
+                            {" "}
+                            <button
+                              type="button"
+                              className={styles.linkButton}
+                              onClick={undoRemoveSong}
+                              data-focus="song-undo"
+                            >
+                              Undo
+                            </button>
+                          </>
+                        )}
+                      </p>
+                    </>
                   )}
                 </li>
               );

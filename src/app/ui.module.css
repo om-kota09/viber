@@ -1302,3 +1302,9 @@ a.secondaryButton {
 .savedSort {
   margin: 0 0 12px;
 }
+
+/* Up and Down on a saved song: just an arrow on phones, still wide enough to tap. */
+.moveButton {
+  min-width: 44px;
+  justify-content: center;
+}

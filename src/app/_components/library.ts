@@ -235,12 +235,23 @@ export function useSavedPlaylists() {
     return savedStore.write({ ...current, [id]: { ...playlist, title } });
   }
 
+  /**
+   * Replaces a saved playlist's songs (after moving or removing one). Its saved date stays, so the
+   * list doesn't jump while it's being edited. Returns false when the browser refused to keep it.
+   */
+  function setSongs(id: string, songs: SongInfo[]): boolean {
+    const current = savedStore.read();
+    const playlist = current[id];
+    if (!playlist) return true;
+    return savedStore.write({ ...current, [id]: { ...playlist, songs: songs.map(songInfo) } });
+  }
+
   /** Puts back a playlist that was just deleted. */
   function restore(playlist: SavedPlaylist) {
     savedStore.write({ ...savedStore.read(), [playlist.id]: playlist });
   }
 
-  return { playlists, save, remove, restore, rename };
+  return { playlists, save, remove, restore, rename, setSongs };
 }
 
 /** A copy of `record` with `id` set to `value`, or removed when `value` is undefined. */
