@@ -60,13 +60,15 @@ All the settings live in the URL, so a copied link opens the exact same tuned pl
 
 ## Other things it does
 
-- 30-second previews with Play all and Shuffle, a now-playing bar, and lock-screen controls on
-  phones
-- Like, dislike, trash or swap any song, with Undo. Disliked songs stay out of future playlists.
-- Save and rename playlists and keep a searchable list of liked songs (stored in the browser, no
-  account)
-- Open any song in Spotify, Apple Music or YouTube Music, or send a whole playlist to another app
-  through TuneMyMusic
+- 30-second previews with Play all and Shuffle, and a now-playing bar with Pause, Previous, Next
+  and seeking, plus lock-screen controls on phones
+- Like, dislike, trash or swap any song, with Undo. Disliked songs stay out of future playlists,
+  and new playlists lift songs by artists you've liked (with a switch to turn that off).
+- Save, rename and edit playlists (reorder or remove songs), keep a searchable, sortable list of
+  liked songs, and back the whole library up to a file to restore in another browser (stored in
+  the browser, no account)
+- Open any song in Spotify, Apple Music or YouTube Music, send a whole playlist to another app
+  through TuneMyMusic, or download it as a CSV spreadsheet or an M3U playlist file
 - Installable to a phone's home screen, and shared links get a preview card titled after the
   playlist
 
