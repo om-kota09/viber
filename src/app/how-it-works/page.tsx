@@ -204,6 +204,12 @@ export default function HowItWorksPage() {
           reverse. How energetic a song is comes from ReccoBeats, the same as Feel; songs it
           doesn&apos;t know go at the end, and the note says how many.
         </p>
+        <p>
+          “Why these songs?” under a playlist&apos;s title opens a short account of how it was made:
+          how many listener playlists Viber looked through, the most shared song, how many strong,
+          good and exploratory fits there are, and which of Tune it, Feel, your dislikes and your
+          likes changed the picks. It only mentions the steps that really happened.
+        </p>
 
         <h2>What stays private</h2>
         <p>

@@ -25,6 +25,7 @@ import OpenIn from "./OpenIn";
 import PlaylistCover, { coverUrls } from "./PlaylistCover";
 import RefineBox from "./RefineBox";
 import SourcePlaylists from "./SourcePlaylists";
+import WhyTheseSongs from "./WhyTheseSongs";
 import { browserKeepsSaves, rememberRecent, useSavedPlaylists, useTaste, useVotes } from "./library";
 
 /** Said after a save or a like when this browser refused to store it. */
@@ -545,6 +546,7 @@ export default function PlaylistResults({
                   </p>
                 )
               )}
+              <WhyTheseSongs playlist={status.playlist} />
             </div>
           </div>
           {status.playlist.searchedInstead && (
