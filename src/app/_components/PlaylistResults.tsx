@@ -13,6 +13,7 @@ import { track as trackEvent } from "./analytics";
 import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
 import ExportToMusicApp from "./ExportToMusicApp";
+import LoadingPlaylist from "./LoadingPlaylist";
 import ShareMenu from "./ShareMenu";
 import MoreLikeThis from "./MoreLikeThis";
 import NowPlayingBar from "./NowPlayingBar";
@@ -318,7 +319,8 @@ export default function PlaylistResults({
       <p className={styles.srOnly} role="status">
         {announcement}
       </p>
-      {status.kind === "loading" && <p className={styles.notice}>{status.label}</p>}
+      {/* Keyed by label, so a new search while one loads starts its "still looking" wait over. */}
+      {status.kind === "loading" && <LoadingPlaylist key={status.label} label={status.label} />}
       {/* data-tour-problem tells the tutorial there's no playlist to walk through. */}
       {status.kind === "error" && (
         <p className={styles.error} data-tour-problem>

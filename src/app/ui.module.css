@@ -1308,3 +1308,60 @@ a.secondaryButton {
   min-width: 44px;
   justify-content: center;
 }
+
+/* While a playlist loads: grey rows shaped like songs, gently pulsing (still with reduced motion). */
+.loadingPlaylist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.loadingPlaylist .notice {
+  margin: 0;
+}
+
+.placeholderTrack {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  animation: placeholderPulse 1.6s ease-in-out infinite;
+}
+
+.placeholderText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.placeholderText > span {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--line);
+}
+
+@keyframes placeholderPulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 4px;
+  vertical-align: -0.1em;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
