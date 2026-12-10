@@ -202,7 +202,8 @@ export default function HowItWorksPage() {
         <p>
           “Make it build” (or “start slow and build”, “calm to hype”) puts the same songs in order from
           calmest to most energetic, and “wind down” (or “end calm”, “start strong”) does the
-          reverse. How energetic a song is comes from ReccoBeats, the same as Feel; songs it
+          reverse. “Peak in the middle” (or “build up then wind down”) starts and ends calm with the
+          most energetic songs halfway through. How energetic a song is comes from ReccoBeats, the same as Feel; songs it
           doesn&apos;t know go at the end, and the note says how many.
         </p>
         <p>

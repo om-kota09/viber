@@ -370,9 +370,13 @@ export default function PlaylistResults({
     }
     const { tracks, unmeasured } = orderByEnergy(playlist.tracks, energies, arc);
     onChange({ ...playlist, tracks });
-    const order = arc === "build" ? "calmest to most energetic" : "most energetic to calmest";
+    const order = {
+      build: "Ordered from calmest to most energetic.",
+      "wind down": "Ordered from most energetic to calmest.",
+      peak: "Ordered to build to the most energetic songs in the middle, then wind down.",
+    }[arc];
     const leftOver = unmeasured > 0 ? ` ${songCount(unmeasured)} couldn't be measured and went to the end.` : "";
-    reportSwap(`Ordered from ${order}.${leftOver}`, () => {
+    reportSwap(`${order}${leftOver}`, () => {
       onChange(playlist);
       reportSwap("Put the songs back in their old order.");
     });
