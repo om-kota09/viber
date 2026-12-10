@@ -12,6 +12,7 @@ import styles from "../ui.module.css";
 import { track as trackEvent } from "./analytics";
 import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
+import DownloadM3u from "./DownloadM3u";
 import ExportToMusicApp from "./ExportToMusicApp";
 import LoadingPlaylist from "./LoadingPlaylist";
 import ShareMenu from "./ShareMenu";
@@ -471,6 +472,7 @@ export default function PlaylistResults({
                 📋 Copy song list
               </button>
               <DownloadCsv title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
+              <DownloadM3u title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
               {/* Last, so what it shows after a press sits under the other buttons. */}
               <ExportToMusicApp songs={status.playlist.tracks} />
               <p className={styles.shareNote} aria-live="polite">

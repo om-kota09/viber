@@ -1,5 +1,7 @@
 // A playlist as a CSV file (title, artist, album), to open in a spreadsheet or import elsewhere.
 
+import { playlistFileName } from "./playlistFile";
+
 export interface CsvSong {
   title: string;
   artist: string;
@@ -28,13 +30,5 @@ export function playlistCsv(songs: CsvSong[]): string {
 
 /** A file name from the playlist's title: "Late night drive!" → "late-night-drive-viber.csv". */
 export function csvFileName(playlistTitle: string): string {
-  const slug = playlistTitle
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/, "");
-  return slug ? `${slug}-viber.csv` : "viber-playlist.csv";
+  return playlistFileName(playlistTitle, "csv");
 }

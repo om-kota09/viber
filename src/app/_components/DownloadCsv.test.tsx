@@ -48,7 +48,7 @@ describe("DownloadCsv", () => {
     const text = await readBytes(caught.blob!);
     // Starts with a byte order mark, so Excel reads it as UTF-8.
     expect(text).toBe("\uFEFFTitle,Artist,Album\r\nNo Surprises,Radiohead,OK Computer\r\nDreams,Fleetwood Mac,Rumours\r\n");
-    expect(screen.getByRole("button", { name: "✓ Downloaded" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "✓ CSV downloaded" })).toBeTruthy();
   });
 
   it("offers the download again once the songs change", () => {
@@ -70,6 +70,6 @@ describe("DownloadCsv", () => {
     fireEvent.click(screen.getByRole("button", { name: "⬇ Download CSV" }));
 
     expect(screen.getByRole("alert").textContent).toContain("Couldn't download here");
-    expect(screen.queryByRole("button", { name: "✓ Downloaded" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "✓ CSV downloaded" })).toBeNull();
   });
 });

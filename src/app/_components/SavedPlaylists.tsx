@@ -15,6 +15,7 @@ import styles from "../ui.module.css";
 import { track } from "./analytics";
 import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
+import DownloadM3u from "./DownloadM3u";
 import ExportToMusicApp from "./ExportToMusicApp";
 import ShareMenu from "./ShareMenu";
 import PlaylistCover from "./PlaylistCover";
@@ -298,6 +299,7 @@ export default function SavedPlaylists() {
                               <span className={styles.error}>Couldn&apos;t copy here; your browser blocked it.</span>
                             )}
                             <DownloadCsv title={playlist.title} songs={playlist.songs} />
+                            <DownloadM3u title={playlist.title} songs={playlist.songs} />
                             <ExportToMusicApp songs={playlist.songs} />
                           </ShareMenu>
                         }

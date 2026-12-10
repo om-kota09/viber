@@ -109,7 +109,7 @@ export default function HowItWorksPage() {
 
         <h2>Listening and sharing</h2>
         <p>
-          Copy link, Copy song list, Download CSV and Export to a music app sit under{" "}
+          Copy link, Copy song list, Download CSV, Download M3U and Export to a music app sit under{" "}
           <strong>📤 Share &amp; export</strong>, beside Save playlist.
         </p>
         <ul>
@@ -144,6 +144,11 @@ export default function HowItWorksPage() {
           <li>
             <strong>⬇ Download CSV</strong> saves the songs (title, artist and album) as a file that
             opens in Excel, Google Sheets or Numbers.
+          </li>
+          <li>
+            <strong>⬇ Download M3U</strong> saves the playlist as an M3U file, the playlist format
+            that playlist-transfer sites and many music players read. Each song is listed by artist,
+            title and length, with a link to its Deezer page; the file holds no music itself.
           </li>
         </ul>
 

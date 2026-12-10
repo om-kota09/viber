@@ -4,7 +4,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import styles from "../ui.module.css";
 
 /**
- * "📤 Share & export": keeps the sharing buttons (Copy link, Copy song list, Export, CSV) out of
+ * "📤 Share & export": keeps the sharing buttons (Copy link, Copy song list, Export, CSV, M3U) out of
  * the main row until asked for. They open in the page under the row, not as a pop-up, so they
  * never cover songs on a phone, and stay open after a press so "Copied" messages stay in view.
  */
