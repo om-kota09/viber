@@ -28,14 +28,14 @@ function lookupOf(known: Record<string, SongFeel>): FeelLookup {
 
 describe("feeling scores", () => {
   it("scores upbeat by energy and calm by its opposite", () => {
-    expect(feelingScore(feel(0.9), "upbeat")).toBeGreaterThan(feelingScore(feel(0.2), "upbeat"));
-    expect(feelingScore(feel(0.2), "calm")).toBeGreaterThan(feelingScore(feel(0.9), "calm"));
+    expect(feelingScore(feel(0.9), "upbeat")!).toBeGreaterThan(feelingScore(feel(0.2), "upbeat")!);
+    expect(feelingScore(feel(0.2), "calm")!).toBeGreaterThan(feelingScore(feel(0.9), "calm")!);
   });
 
   it("scores happy and sad by valence, and danceable by danceability", () => {
-    expect(feelingScore(feel(0.5, 0.9), "happy")).toBeGreaterThan(feelingScore(feel(0.5, 0.1), "happy"));
-    expect(feelingScore(feel(0.5, 0.1), "sad")).toBeGreaterThan(feelingScore(feel(0.5, 0.9), "sad"));
-    expect(feelingScore(feel(0.5, 0.5, 0.9), "danceable")).toBeGreaterThan(feelingScore(feel(0.5, 0.5, 0.1), "danceable"));
+    expect(feelingScore(feel(0.5, 0.9), "happy")!).toBeGreaterThan(feelingScore(feel(0.5, 0.1), "happy")!);
+    expect(feelingScore(feel(0.5, 0.1), "sad")!).toBeGreaterThan(feelingScore(feel(0.5, 0.9), "sad")!);
+    expect(feelingScore(feel(0.5, 0.5, 0.9), "danceable")!).toBeGreaterThan(feelingScore(feel(0.5, 0.5, 0.1), "danceable")!);
   });
 });
 
@@ -47,6 +47,20 @@ describe("leaning a playlist toward a feeling", () => {
   it("keeps the more upbeat half, still in ranked order", async () => {
     const result = await applyFeeling(ranked, "upbeat", lookupOf(known));
     expect(result.songs.map((s) => s.name)).toEqual(["song 2", "song 4", "song 6"]);
+    expect(result.checked).toBe(true);
+  });
+
+  it("keeps the more acoustic half for acoustic, keeping songs whose acousticness is unknown", async () => {
+    const withAcoustic = {
+      ...known,
+      [ranked[0].track.isrc!]: { ...feel(0.2), acousticness: 0.9 },
+      [ranked[1].track.isrc!]: { ...feel(0.9), acousticness: 0.1 },
+      [ranked[2].track.isrc!]: { ...feel(0.2), acousticness: 0.7 },
+      [ranked[3].track.isrc!]: { ...feel(0.9), acousticness: 0.2 },
+    };
+    const result = await applyFeeling(ranked, "acoustic", lookupOf(withAcoustic));
+    // Songs 5 and 6 have no acousticness, so they stay rather than being guessed about.
+    expect(result.songs.map((s) => s.name)).toEqual(["song 1", "song 3", "song 5", "song 6"]);
     expect(result.checked).toBe(true);
   });
 
@@ -121,6 +135,16 @@ describe("looking songs up on ReccoBeats", () => {
     expect(asked.map((ids) => ids.length)).toEqual([40, 5]);
     expect(found.get(isrcs[0])?.energy).toBe(0.7);
     expect(found.size).toBe(1);
+  });
+
+  it("keeps acousticness when it's a 0–1 measure and leaves it out when it isn't", async () => {
+    stubReccoBeats([
+      { isrc: "USABC0000001", ...feel(0.5), acousticness: 0.8 },
+      { isrc: "USABC0000002", ...feel(0.5), acousticness: 7 },
+    ]);
+    const found = await reccoBeatsLookup(["USABC0000001", "USABC0000002"]);
+    expect(found.get("USABC0000001")?.acousticness).toBe(0.8);
+    expect(found.get("USABC0000002")).toEqual(feel(0.5));
   });
 
   it("remembers answers, including songs it doesn't know", async () => {

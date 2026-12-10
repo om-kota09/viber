@@ -179,8 +179,9 @@ export default function HowItWorksPage() {
           since fewer listeners have filed them anywhere.
         </p>
         <p>
-          <strong>Feel</strong> (Upbeat, Calm, Happy, Sad or Danceable) keeps the half of the songs that
-          sound most that way, still best fit first. How energetic, happy and danceable each song sounds
+          <strong>Feel</strong> (Upbeat, Calm, Happy, Sad, Danceable or Acoustic) keeps the half of the songs
+          that sound most that way, still best fit first. How energetic, happy, danceable and acoustic
+          each song sounds
           comes from <a href="https://reccobeats.com">ReccoBeats</a>, a free music analysis service. It
           knows about 9 in 10 songs; the ones it doesn&apos;t know stay in. On Songs, Artists and
           Genres playlists, Viber first asks Deezer for the codes of the best 30 songs, which adds a

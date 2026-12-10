@@ -12,7 +12,7 @@ import { apiBase } from "./apiBase";
 import { NO_DATA_CODE, type DeezerFetch, type DeezerTrack } from "./deezer";
 
 /** Each feeling is one of ReccoBeats' 0–1 measures, high or low. */
-export const FEELINGS = ["upbeat", "calm", "happy", "sad", "danceable"] as const;
+export const FEELINGS = ["upbeat", "calm", "happy", "sad", "danceable", "acoustic"] as const;
 export type Feeling = (typeof FEELINGS)[number];
 
 export const FEELING_LABELS: Record<Feeling, string> = {
@@ -21,6 +21,7 @@ export const FEELING_LABELS: Record<Feeling, string> = {
   happy: "Happy",
   sad: "Sad",
   danceable: "Danceable",
+  acoustic: "Acoustic",
 };
 
 export interface SongFeel {
@@ -30,10 +31,12 @@ export interface SongFeel {
   valence: number;
   /** 0 to 1: how easy it is to dance to. */
   danceability: number;
+  /** 0 to 1: how likely it is played on acoustic instruments; missing when ReccoBeats left it out. */
+  acousticness?: number;
 }
 
-/** How well a song matches a feeling, higher is better. */
-export function feelingScore(feel: SongFeel, feeling: Feeling): number {
+/** How well a song matches a feeling, higher is better; null when that measure is unknown. */
+export function feelingScore(feel: SongFeel, feeling: Feeling): number | null {
   switch (feeling) {
     case "upbeat":
       return feel.energy;
@@ -45,6 +48,8 @@ export function feelingScore(feel: SongFeel, feeling: Feeling): number {
       return 1 - feel.valence;
     case "danceable":
       return feel.danceability;
+    case "acoustic":
+      return feel.acousticness ?? null;
   }
 }
 
@@ -68,6 +73,10 @@ export function clearFeelCache() {
 
 const ISRC_PATTERN = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
 
+function isMeasure(value: unknown): value is number {
+  return typeof value === "number" && value >= 0 && value <= 1;
+}
+
 async function fetchFeelBatch(isrcs: string[]): Promise<Map<string, SongFeel>> {
   const response = await fetch(`${RECCOBEATS_URL}?ids=${isrcs.join(",")}`, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -79,9 +88,9 @@ async function fetchFeelBatch(isrcs: string[]): Promise<Map<string, SongFeel>> {
   // alike, so the first copy of each stands for all of them.
   for (const row of body.content ?? []) {
     if (!row.isrc || found.has(row.isrc)) continue;
-    const { energy, valence, danceability } = row;
-    if ([energy, valence, danceability].every((value) => typeof value === "number" && value >= 0 && value <= 1)) {
-      found.set(row.isrc, { energy, valence, danceability });
+    const { energy, valence, danceability, acousticness } = row;
+    if ([energy, valence, danceability].every(isMeasure)) {
+      found.set(row.isrc, { energy, valence, danceability, ...(isMeasure(acousticness) ? { acousticness } : {}) });
     }
   }
   return found;

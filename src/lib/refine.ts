@@ -57,6 +57,8 @@ const FEELING_WORDS: Record<Feeling, string[]> = {
   happy: ["happy", "happier", "cheerful", "feel good", "feel-good", "positive", "uplifting", "brighter", "sunny", "joyful", "fun"],
   sad: ["sad", "sadder", "melancholy", "melancholic", "moody", "moodier", "emotional", "darker", "gloomy", "heartbroken", "heartbreak", "depressing"],
   danceable: ["danceable", "dancey", "dance-y", "groovy", "groovier", "to dance to"],
+  // "less acoustic" / "no acoustic" mean no acoustic versions (Originals only), read before this.
+  acoustic: ["acoustic", "unplugged", "stripped back", "stripped-back", "stripped down", "stripped-down"],
 };
 
 /** The feeling "no …" or "less …" asks for: "less chill" means more upbeat. */
@@ -74,6 +76,7 @@ const FEELING_SAID: Record<Feeling, string> = {
   happy: "happier songs",
   sad: "sadder songs",
   danceable: "more danceable songs",
+  acoustic: "more acoustic songs",
 };
 
 /** "more upbeat", "a bit calmer", "make it happier", "sad songs" → the feeling, or null. */

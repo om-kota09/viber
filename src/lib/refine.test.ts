@@ -112,6 +112,14 @@ describe("parseRefinement popularity", () => {
 });
 
 describe("feelings in Refine it", () => {
+  it("still reads “no acoustic” as no acoustic versions, not a feeling", () => {
+    for (const text of ["no acoustic", "less acoustic"]) {
+      const refinement = parseRefinement(text);
+      expect(refinement.originalsOnly, text).toBe(true);
+      expect(refinement.feeling, text).toBeUndefined();
+    }
+  });
+
   it("reads the ways people ask for a feeling", () => {
     const cases: [string, string][] = [
       ["more upbeat", "upbeat"],
@@ -126,6 +134,9 @@ describe("feelings in Refine it", () => {
       ["moody", "sad"],
       ["more danceable", "danceable"],
       ["something to dance to", "danceable"],
+      ["more acoustic", "acoustic"],
+      ["unplugged", "acoustic"],
+      ["a bit more stripped back", "acoustic"],
     ];
     for (const [typed, feeling] of cases) {
       const refinement = parseRefinement(typed);
