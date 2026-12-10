@@ -262,6 +262,47 @@ describe("PlaylistResults Pin and New picks", () => {
     expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
   });
 
+  it("Refine it “keep the first 2” keeps those, swaps the rest, and doesn't remake the playlist", () => {
+    installMemoryStorage();
+    const onRefine = vi.fn();
+    function Refinable() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "road trip",
+        sourcePlaylistCount: 3,
+        basedOn: "3 listener playlists",
+        tracks: [song(1), song(2), song(3), song(4)],
+        reserve: [song(5), song(6), song(7)],
+        tuned: false,
+      });
+      return (
+        <PlaylistResults
+          status={{ kind: "done", playlist }}
+          onChange={setPlaylist}
+          emptyMessage={() => ""}
+          onRefine={onRefine}
+        />
+      );
+    }
+    render(<Refinable />);
+    // A pinned song lower down stays too.
+    fireEvent.click(within(screen.getByText("Song 4").closest("li")!).getByRole("button", { name: "📌 Pin" }));
+
+    fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "keep the first two, swap the rest" } });
+    fireEvent.click(screen.getByRole("button", { name: "Refine" }));
+
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 5", "Song 4"]);
+    expect(screen.getByText(/Swapped 1 song, kept 3 songs, including 1 you pinned\./)).toBeTruthy();
+    expect(onRefine).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3", "Song 4"]);
+
+    // Other words still go to the page to remake the playlist.
+    fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "no rap" } });
+    fireEvent.click(screen.getByRole("button", { name: "Refine" }));
+    expect(onRefine).toHaveBeenCalledWith("no rap");
+  });
+
   it("says so instead of doing nothing when every song is pinned", () => {
     installMemoryStorage();
     render(<RoadTrip />);

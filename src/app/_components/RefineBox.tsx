@@ -4,8 +4,19 @@ import { useState, type FormEvent } from "react";
 import { MAX_REFINE_LENGTH } from "@/lib/refine";
 import styles from "../ui.module.css";
 
-/** "Refine it": plain words under a playlist, like "no rap, only 2000s, clean". */
-export default function RefineBox({ onRefine, note }: { onRefine: (text: string) => void; note: string }) {
+/**
+ * "Refine it": plain words under a playlist, like "no rap, only 2000s, clean". `onUndo` adds an
+ * Undo to the note, for changes that can be taken back.
+ */
+export default function RefineBox({
+  onRefine,
+  note,
+  onUndo,
+}: {
+  onRefine: (text: string) => void;
+  note: string;
+  onUndo?: () => void;
+}) {
   const [text, setText] = useState("");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -36,6 +47,14 @@ export default function RefineBox({ onRefine, note }: { onRefine: (text: string)
       {note && (
         <p className={styles.tuneNote} aria-live="polite">
           {note}
+          {onUndo && (
+            <>
+              {" "}
+              <button type="button" className={styles.linkButton} onClick={onUndo}>
+                Undo
+              </button>
+            </>
+          )}
         </p>
       )}
     </form>

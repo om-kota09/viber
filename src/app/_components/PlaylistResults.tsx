@@ -6,6 +6,7 @@ import type { Vote } from "@/lib/feedback";
 import { FEELING_LABELS } from "@/lib/feelings";
 import { formatDuration, formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
 import { newPicks } from "@/lib/newPicks";
+import { parseSlotEdit, type SlotEdit } from "@/lib/refineSlots";
 import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
 import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
 import { hasLikedArtists, tuneToTaste, untuneFromTaste } from "@/lib/taste";
@@ -80,6 +81,8 @@ export default function PlaylistResults({
   const [emptiedHere, setEmptiedHere] = useState<VibePlaylist | null>(null);
   // Songs pinned to stay when "New picks" swaps the rest; a new playlist starts with none.
   const [pinned, setPinned] = useState<ReadonlySet<number>>(new Set());
+  // What Refine it did with "keep the first 5" or "swap songs 4-6", shown under the box with Undo.
+  const [slotNote, setSlotNote] = useState<{ text: string; undo: (() => void) | null } | null>(null);
 
   /** Shows a message about the last action, with an Undo button when `undoAction` is given. */
   function say(message: string, undoAction: (() => void) | null = null) {
@@ -125,6 +128,7 @@ export default function PlaylistResults({
       setUndo(null);
       setSavedCopy(null);
       setPinned(new Set());
+      setSlotNote(null);
     }
   }
   // ...and stops the preview, which lives outside React.
@@ -293,6 +297,50 @@ export default function PlaylistResults({
     say(`New picks: swapped ${songCount(swappedOut.length)}${kept}.`, () => {
       onChange(playlist);
       say("Brought back the songs from before.");
+    });
+  }
+
+  /**
+   * Refine it: "keep the first 5" and "swap songs 4-6" change which songs are on screen, here;
+   * anything else goes to the page, which remakes the playlist with new settings.
+   */
+  function refine(text: string) {
+    const edit = status.kind === "done" ? parseSlotEdit(text, status.playlist.tracks.length) : null;
+    if (status.kind === "done" && edit) {
+      keepAndSwap(status.playlist, edit);
+      return;
+    }
+    setSlotNote(null);
+    onRefine?.(text);
+  }
+
+  /** Keeps the songs `edit` names (and pinned ones) and gives the rest new picks. */
+  function keepAndSwap(playlist: VibePlaylist, edit: SlotEdit) {
+    const named = new Set(edit.keep.map((position) => playlist.tracks[position - 1].id));
+    const keep = new Set([...pinned, ...named]);
+    const toSwap = playlist.tracks.filter((track) => !keep.has(track.id)).length;
+    if (toSwap === 0) {
+      setSlotNote({ text: "That keeps every song, so nothing was swapped.", undo: null });
+      return;
+    }
+    const { playlist: next, swappedOut } = newPicks(playlist, keep);
+    if (swappedOut.length === 0) {
+      setSlotNote({ text: "No more songs left for this playlist, so nothing was swapped.", undo: null });
+      return;
+    }
+    for (const song of swappedOut) preview.skip(song.id);
+    onChange(next);
+    // Pinned songs stay even when the words didn't name them; say so, or it looks like a mistake.
+    const pinnedKept = playlist.tracks.filter((track) => pinned.has(track.id) && !named.has(track.id)).length;
+    const alsoPinned = pinnedKept > 0 ? `, including ${pinnedKept} you pinned` : "";
+    const ranOut =
+      swappedOut.length < toSwap ? ` No more songs left, so ${songCount(toSwap - swappedOut.length)} stayed.` : "";
+    setSlotNote({
+      text: `Swapped ${songCount(swappedOut.length)}, kept ${songCount(playlist.tracks.length - swappedOut.length)}${alsoPinned}.${ranOut}`,
+      undo: () => {
+        onChange(playlist);
+        setSlotNote({ text: "Brought back the songs from before.", undo: null });
+      },
     });
   }
 
@@ -523,7 +571,13 @@ export default function PlaylistResults({
               </p>
             </ShareMenu>
           </div>
-          {onRefine && <RefineBox onRefine={onRefine} note={refineNote} />}
+          {onRefine && (
+            <RefineBox
+              onRefine={refine}
+              note={slotNote?.text ?? refineNote}
+              onUndo={slotNote?.undo ?? undefined}
+            />
+          )}
           <ol className={styles.trackList}>
             {status.playlist.tracks.map((track, index) => (
               <li

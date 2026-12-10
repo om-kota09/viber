@@ -192,6 +192,12 @@ export default function HowItWorksPage() {
           remixes” or “no Drake”, and says exactly what it applied. Anything it doesn&apos;t understand
           (such as “more like a movie”) it tells you rather than guessing.
         </p>
+        <p>
+          It also takes which songs to keep, like “keep the first 5, replace the rest”, “swap songs
+          4-6”, “keep songs 3 and 7” or “replace the second half”. Those swap only the songs you
+          didn&apos;t keep (pinned songs stay too), without remaking the playlist, and Undo puts them
+          back.
+        </p>
 
         <h2>What stays private</h2>
         <p>
