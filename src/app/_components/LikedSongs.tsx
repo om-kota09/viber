@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { filterSongs } from "@/lib/format";
+import { SONG_ORDERS, sortSongs, type SongOrder } from "@/lib/librarySort";
 import { MAX_SEEDS } from "@/lib/seeds";
 import styles from "../ui.module.css";
 import { useHasHydrated, useLikedSongs, useVotes, type LikedSong } from "./library";
 import PlaylistResults from "./PlaylistResults";
 import SongList from "./SongList";
+import SortPicker from "./SortPicker";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
 import { usePlaylist } from "./usePlaylist";
 
@@ -18,7 +20,8 @@ export default function LikedSongs() {
   const playlist = usePlaylist();
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
-  const shown = filterSongs(liked, search);
+  const [order, setOrder] = useState<SongOrder>("newest");
+  const shown = sortSongs(filterSongs(liked, search), order);
   const focusAfterRender = useFocusAfterRender();
 
   async function unlike(song: LikedSong) {
@@ -68,7 +71,7 @@ export default function LikedSongs() {
     <>
       <p className={styles.playlistMeta}>
         {search.trim() ? `${shown.length} of ${liked.length}` : liked.length}{" "}
-        {liked.length === 1 ? "song" : "songs"} · newest first · saved in this browser
+        {liked.length === 1 ? "song" : "songs"} · {SONG_ORDERS[order].toLowerCase()} · saved in this browser
       </p>
       <div className={styles.likedSearch}>
         <label htmlFor="liked-search" className={styles.label}>
@@ -86,6 +89,7 @@ export default function LikedSongs() {
             placeholder="Song, artist or album"
             autoComplete="off"
           />
+          {liked.length > 1 && <SortPicker orders={SONG_ORDERS} value={order} onChange={setOrder} />}
         </div>
       </div>
       {shown.length === 0 ? (

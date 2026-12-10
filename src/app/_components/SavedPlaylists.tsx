@@ -9,6 +9,7 @@ import {
   MAX_PLAYLIST_TITLE_LENGTH,
   songCount,
 } from "@/lib/format";
+import { PLAYLIST_ORDERS, sortPlaylists, type PlaylistOrder } from "@/lib/librarySort";
 import styles from "../ui.module.css";
 import { track } from "./analytics";
 import { copyText } from "./clipboard";
@@ -18,13 +19,16 @@ import ShareMenu from "./ShareMenu";
 import PlaylistCover from "./PlaylistCover";
 import { useHasHydrated, useSavedPlaylists, type SavedPlaylist } from "./library";
 import SongList from "./SongList";
+import SortPicker from "./SortPicker";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
 
 const savedDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
 
 export default function SavedPlaylists() {
   const hydrated = useHasHydrated();
-  const { playlists, remove, restore, rename } = useSavedPlaylists();
+  const { playlists: newestFirst, remove, restore, rename } = useSavedPlaylists();
+  const [order, setOrder] = useState<PlaylistOrder>("newest");
+  const playlists = sortPlaylists(newestFirst, order);
   const [openId, setOpenId] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<SavedPlaylist | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -105,100 +109,107 @@ export default function SavedPlaylists() {
           <Link href="/genres">genre</Link>, then press 💾 Save playlist.
         </p>
       ) : (
-        <ul className={styles.savedList}>
-          {playlists.map((playlist) => {
-            const open = openId === playlist.id;
-            const length = playlist.songs.reduce((sum, song) => sum + song.durationSeconds, 0);
-            return (
-              <li key={playlist.id} className={styles.savedItem}>
-                <div className={styles.savedHeader}>
-                  <PlaylistCover songs={playlist.songs} size={56} />
-                  {renaming?.id === playlist.id ? (
-                    <form className={styles.renameForm} onSubmit={saveRename}>
-                      <input
-                        className={styles.input}
-                        value={renaming.draft}
-                        onChange={(event) => setRenaming({ id: playlist.id, draft: event.target.value })}
-                        onKeyDown={(event) => cancelOnEscape(event, playlist.id)}
-                        maxLength={MAX_PLAYLIST_TITLE_LENGTH}
-                        aria-label="New name for this playlist"
-                        autoFocus
-                      />
-                      <button
-                        type="submit"
-                        className={styles.secondaryButton}
-                        disabled={!cleanPlaylistTitle(renaming.draft)}
-                      >
-                        Save
-                      </button>
-                      <button type="button" className={styles.linkButton} onClick={() => stopRenaming(playlist.id)}>
-                        Cancel
-                      </button>
-                    </form>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className={styles.savedToggle}
-                        aria-expanded={open}
-                        data-focus={`open-${playlist.id}`}
-                        onClick={() => setOpenId(open ? null : playlist.id)}
-                      >
-                        <span className={styles.cardTitle}>
-                          {open ? "▾" : "▸"} {playlist.title.charAt(0).toUpperCase() + playlist.title.slice(1)}
-                        </span>
-                        <span className={styles.cardBlurb}>
-                          {songCount(playlist.songs.length)} · {formatPlaylistLength(length)} · from{" "}
-                          {playlist.basedOn} · saved {savedDate.format(playlist.updatedAt)}
-                        </span>
-                      </button>
-                      <div className={styles.savedButtons}>
+        <>
+          {playlists.length > 1 && (
+            <p className={styles.savedSort}>
+              <SortPicker orders={PLAYLIST_ORDERS} value={order} onChange={setOrder} />
+            </p>
+          )}
+          <ul className={styles.savedList}>
+            {playlists.map((playlist) => {
+              const open = openId === playlist.id;
+              const length = playlist.songs.reduce((sum, song) => sum + song.durationSeconds, 0);
+              return (
+                <li key={playlist.id} className={styles.savedItem}>
+                  <div className={styles.savedHeader}>
+                    <PlaylistCover songs={playlist.songs} size={56} />
+                    {renaming?.id === playlist.id ? (
+                      <form className={styles.renameForm} onSubmit={saveRename}>
+                        <input
+                          className={styles.input}
+                          value={renaming.draft}
+                          onChange={(event) => setRenaming({ id: playlist.id, draft: event.target.value })}
+                          onKeyDown={(event) => cancelOnEscape(event, playlist.id)}
+                          maxLength={MAX_PLAYLIST_TITLE_LENGTH}
+                          aria-label="New name for this playlist"
+                          autoFocus
+                        />
+                        <button
+                          type="submit"
+                          className={styles.secondaryButton}
+                          disabled={!cleanPlaylistTitle(renaming.draft)}
+                        >
+                          Save
+                        </button>
+                        <button type="button" className={styles.linkButton} onClick={() => stopRenaming(playlist.id)}>
+                          Cancel
+                        </button>
+                      </form>
+                    ) : (
+                      <>
                         <button
                           type="button"
-                          className={styles.action}
-                          onClick={() => setRenaming({ id: playlist.id, draft: playlist.title })}
-                          data-focus={`rename-${playlist.id}`}
-                          aria-label={`Rename ${playlist.title}`}
+                          className={styles.savedToggle}
+                          aria-expanded={open}
+                          data-focus={`open-${playlist.id}`}
+                          onClick={() => setOpenId(open ? null : playlist.id)}
                         >
-                          ✏️ Rename
+                          <span className={styles.cardTitle}>
+                            {open ? "▾" : "▸"} {playlist.title.charAt(0).toUpperCase() + playlist.title.slice(1)}
+                          </span>
+                          <span className={styles.cardBlurb}>
+                            {songCount(playlist.songs.length)} · {formatPlaylistLength(length)} · from{" "}
+                            {playlist.basedOn} · saved {savedDate.format(playlist.updatedAt)}
+                          </span>
                         </button>
-                        <button
-                          type="button"
-                          className={styles.action}
-                          onClick={() => deletePlaylist(playlist)}
-                          aria-label={`Delete ${playlist.title}`}
-                        >
-                          🗑 Delete
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-                {open && (
-                  <SongList
-                    songs={playlist.songs}
-                    toolbar={
-                      <ShareMenu>
+                        <div className={styles.savedButtons}>
                           <button
                             type="button"
-                            className={styles.secondaryButton}
-                            onClick={() => copySongList(playlist)}
+                            className={styles.action}
+                            onClick={() => setRenaming({ id: playlist.id, draft: playlist.title })}
+                            data-focus={`rename-${playlist.id}`}
+                            aria-label={`Rename ${playlist.title}`}
                           >
-                            {copiedId === playlist.id ? "✓ Copied" : "📋 Copy song list"}
+                            ✏️ Rename
                           </button>
-                          {copyFailed && (
-                            <span className={styles.error}>Couldn&apos;t copy here; your browser blocked it.</span>
-                          )}
-                          <DownloadCsv title={playlist.title} songs={playlist.songs} />
-                          <ExportToMusicApp songs={playlist.songs} />
-                      </ShareMenu>
-                    }
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                          <button
+                            type="button"
+                            className={styles.action}
+                            onClick={() => deletePlaylist(playlist)}
+                            aria-label={`Delete ${playlist.title}`}
+                          >
+                            🗑 Delete
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  {open && (
+                    <SongList
+                      songs={playlist.songs}
+                      toolbar={
+                        <ShareMenu>
+                            <button
+                              type="button"
+                              className={styles.secondaryButton}
+                              onClick={() => copySongList(playlist)}
+                            >
+                              {copiedId === playlist.id ? "✓ Copied" : "📋 Copy song list"}
+                            </button>
+                            {copyFailed && (
+                              <span className={styles.error}>Couldn&apos;t copy here; your browser blocked it.</span>
+                            )}
+                            <DownloadCsv title={playlist.title} songs={playlist.songs} />
+                            <ExportToMusicApp songs={playlist.songs} />
+                        </ShareMenu>
+                      }
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </>
   );
