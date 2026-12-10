@@ -12,6 +12,7 @@ import {
 import styles from "../ui.module.css";
 import { track } from "./analytics";
 import { copyText } from "./clipboard";
+import DownloadCsv from "./DownloadCsv";
 import ExportToMusicApp from "./ExportToMusicApp";
 import PlaylistCover from "./PlaylistCover";
 import { useHasHydrated, useSavedPlaylists, type SavedPlaylist } from "./library";
@@ -187,6 +188,7 @@ export default function SavedPlaylists() {
                         {copyFailed && (
                           <span className={styles.error}>Couldn&apos;t copy here; your browser blocked it.</span>
                         )}
+                        <DownloadCsv title={playlist.title} songs={playlist.songs} />
                         <ExportToMusicApp songs={playlist.songs} />
                       </>
                     }

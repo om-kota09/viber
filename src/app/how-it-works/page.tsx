@@ -130,6 +130,10 @@ export default function HowItWorksPage() {
             <strong>📋 Copy song list</strong> copies the songs as text, to paste into a message, notes or
             a music app.
           </li>
+          <li>
+            <strong>⬇ Download CSV</strong> saves the songs (title, artist and album) as a file that
+            opens in Excel, Google Sheets or Numbers.
+          </li>
         </ul>
 
         <h2>Tune it</h2>

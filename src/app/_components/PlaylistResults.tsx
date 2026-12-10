@@ -10,6 +10,7 @@ import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
 import styles from "../ui.module.css";
 import { track as trackEvent } from "./analytics";
 import { copyText } from "./clipboard";
+import DownloadCsv from "./DownloadCsv";
 import ExportToMusicApp from "./ExportToMusicApp";
 import MoreLikeThis from "./MoreLikeThis";
 import NowPlayingBar from "./NowPlayingBar";
@@ -416,6 +417,7 @@ export default function PlaylistResults({
                   ? "💾 Update saved playlist"
                   : "💾 Save playlist"}
             </button>
+            <DownloadCsv title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
             {/* Last, so what it shows after a press sits under the whole row of buttons. */}
             <ExportToMusicApp songs={status.playlist.tracks} />
           </div>
