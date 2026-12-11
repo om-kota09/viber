@@ -218,6 +218,11 @@ export function useSavedPlaylists() {
     return playlistId;
   }
 
+  /** The name a saved playlist is kept under now (it may have been renamed), or null if it's gone. */
+  function titleOf(id: string): string | null {
+    return savedStore.read()[id]?.title ?? null;
+  }
+
   function remove(id: string) {
     const next = { ...savedStore.read() };
     delete next[id];
@@ -251,7 +256,7 @@ export function useSavedPlaylists() {
     savedStore.write({ ...savedStore.read(), [playlist.id]: playlist });
   }
 
-  return { playlists, save, remove, restore, rename, setSongs };
+  return { playlists, save, titleOf, remove, restore, rename, setSongs };
 }
 
 /** A copy of `record` with `id` set to `value`, or removed when `value` is undefined. */

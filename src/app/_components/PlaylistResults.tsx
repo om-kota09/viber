@@ -70,7 +70,7 @@ export default function PlaylistResults({
   // The header takes a soft tint of the playlist's album covers.
   const tint = useCoverTint(status.kind === "done" ? coverUrls(status.playlist.tracks) : []);
   const { votes, setVote } = useVotes();
-  const { save } = useSavedPlaylists();
+  const { save, titleOf } = useSavedPlaylists();
   // The playlist as last saved, and the id it was saved under, so saving again updates it.
   const [savedCopy, setSavedCopy] = useState<{ id: string; playlist: VibePlaylist } | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState("");
@@ -152,8 +152,9 @@ export default function PlaylistResults({
     if (savedCopy?.playlist === playlist) return; // Already saved as it is ("✓ Saved").
     // Written like a title, with its Feel ("Rainy Sunday Morning, Unplugged"), so a calm and a
     // plain version can be told apart. Updating an earlier save keeps a name given on Saved.
-    const name = playlistName(playlist);
-    const id = save(savedCopy?.id ?? null, name, playlist.basedOn, playlist.tracks);
+    const id = save(savedCopy?.id ?? null, playlistName(playlist), playlist.basedOn, playlist.tracks);
+    // Updating keeps a name given on the Saved page, so say that one rather than the suggestion.
+    const name = titleOf(id) ?? playlistName(playlist);
     setSavedCopy({ id, playlist });
     trackEvent("save");
     if (!browserKeepsSaves()) say(`Saved “${name}” for this visit only. ${ONLY_THIS_VISIT}`);

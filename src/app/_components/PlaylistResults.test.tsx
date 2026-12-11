@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VibePlaylist } from "@/lib/recommend";
 import { installMemoryStorage } from "@/test/memoryStorage";
 import { track } from "./analytics";
+import { useSavedPlaylists } from "./library";
 import PlaylistResults from "./PlaylistResults";
 
 const emptyTuned: VibePlaylist = {
@@ -394,6 +395,32 @@ describe("PlaylistResults Pin and New picks", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /Save playlist/ }));
     expect(screen.getByText("Saved “Rainy Sunday Morning, Unplugged”. Find it under Saved.")).toBeTruthy();
+  });
+
+  it("names a playlist renamed on Saved by its new name when it's saved again", () => {
+    installMemoryStorage();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    function Editable() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "road trip",
+        sourcePlaylistCount: 1,
+        basedOn: "1 listener playlist",
+        tracks: [song(1), song(2)],
+        reserve: [song(3)],
+        tuned: false,
+      });
+      return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} />;
+    }
+    render(<Editable />);
+    const library = renderHook(() => useSavedPlaylists());
+
+    fireEvent.click(screen.getByRole("button", { name: /Save playlist/ }));
+    act(() => library.result.current.rename(library.result.current.playlists[0].id, "Drive Mix"));
+    fireEvent.click(within(screen.getByText("Song 2").closest("li")!).getByRole("button", { name: "🗑 Trash" }));
+    fireEvent.click(screen.getByRole("button", { name: /Update/ }));
+
+    expect(screen.getByText("Updated “Drive Mix” in Saved.")).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 
   it("says so instead of doing nothing when every song is pinned", () => {
