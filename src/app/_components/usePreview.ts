@@ -68,6 +68,13 @@ export function previousPlayable(songs: PreviewSong[], currentId: number): Previ
 /** After this many seconds into a song, Previous starts it again instead of going back a song. */
 const RESTART_AFTER_SECONDS = 3;
 
+/**
+ * The player playing now, across the whole page. A page can have two lists with their own player
+ * (Liked songs, and a playlist made from them), and starting one stops the other, so only one
+ * preview plays and only one now-playing bar shows.
+ */
+let activePlayer: { stop: () => void } | null = null;
+
 /** Plays 30-second song previews: one at a time, or a whole list in order ("Play all"). */
 export function usePreview() {
   const [playingId, setPlayingId] = useState<number | null>(null);
@@ -94,6 +101,8 @@ export function usePreview() {
   // The lock screen's controls are set once per song, so they reach the newest versions here.
   const pauseResumeRef = useRef<() => void>(() => {});
   const previousRef = useRef<() => void>(() => {});
+  // This player, as other players on the page see it (its stop is set once `stop` exists).
+  const self = useRef({ stop: () => {} });
 
   const setPlaying = useCallback((id: number | null) => {
     playingRef.current = id;
@@ -115,6 +124,7 @@ export function usePreview() {
   }, [setPaused]);
 
   const finish = useCallback(() => {
+    if (activePlayer === self.current) activePlayer = null;
     clearFromDevice();
     turn.current += 1;
     queueRef.current = null;
@@ -127,6 +137,7 @@ export function usePreview() {
   useEffect(
     () => () => {
       audioRef.current?.pause();
+      if (activePlayer === self.current) activePlayer = null;
       clearFromDevice();
       turn.current += 1;
       queueRef.current = null;
@@ -166,6 +177,10 @@ export function usePreview() {
       const playSong = async (song: PreviewSong, retried = false) => {
         const myTurn = ++turn.current;
         audioRef.current?.pause();
+        // Until the new song's link arrives, Pause and seeking have nothing to act on: they mustn't
+        // reach the old song (or Pause would leave the new one playing under a "paused" bar).
+        audioRef.current = null;
+        setAudio(null);
         setPlaying(song.id);
         const link = await linkFor(song, retried);
         if (myTurn !== turn.current) return; // Something else was tapped meanwhile.
@@ -174,7 +189,9 @@ export function usePreview() {
           return;
         }
         const player = new Audio(link);
-        player.addEventListener("ended", () => playNext(song));
+        player.addEventListener("ended", () => {
+          if (myTurn === turn.current) playNext(song);
+        });
         // A link that fails anyway gets one try with a fresh link, then the song is skipped.
         player.addEventListener("error", () => {
           if (myTurn !== turn.current) return;
@@ -198,6 +215,8 @@ export function usePreview() {
         });
       };
 
+      if (activePlayer && activePlayer !== self.current) activePlayer.stop();
+      activePlayer = self.current;
       playSong(first);
     },
     [finish, linkFor, setPlaying],
@@ -286,7 +305,8 @@ export function usePreview() {
   useEffect(() => {
     pauseResumeRef.current = pauseResume;
     previousRef.current = previous;
-  }, [pauseResume, previous]);
+    self.current.stop = () => stop();
+  }, [pauseResume, previous, stop]);
 
   /** Moves the song playing to a point between 0 (its start) and 1 (its end). */
   const seek = useCallback((fraction: number) => {

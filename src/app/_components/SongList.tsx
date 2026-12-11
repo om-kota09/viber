@@ -34,6 +34,12 @@ export default function SongList<T extends SongInfo>({
   useEffect(() => {
     songsRef.current = songs;
   }, [songs]);
+  // A song hidden by a search (or gone some other way) takes its play button and the bar with
+  // it, so it stops rather than play on with nothing to pause it. (Unlike moves on first.)
+  const { playingId, stop } = preview;
+  useEffect(() => {
+    if (playingId !== null && !songs.some((song) => song.id === playingId)) stop();
+  }, [playingId, songs, stop]);
 
   return (
     <>

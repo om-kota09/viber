@@ -51,7 +51,9 @@ export default function NowPlayingBar({
   }, [audio]);
 
   if (!song) return null;
-  const progress = position.length ? position.at / position.length : 0;
+  // No audio yet while the next song's link loads: start from 0, not the last song's place.
+  const shown = audio ? position : { at: 0, length: 0 };
+  const progress = shown.length ? shown.at / shown.length : 0;
 
   return (
     <>
@@ -66,9 +68,9 @@ export default function NowPlayingBar({
           step={10}
           value={Math.round(progress * 1000)}
           onChange={(event) => onSeek(Number(event.target.value) / 1000)}
-          disabled={!position.length}
+          disabled={!shown.length}
           aria-label="Position in song"
-          aria-valuetext={`${clock(position.at)} of ${clock(position.length)}`}
+          aria-valuetext={`${clock(shown.at)} of ${clock(shown.length)}`}
           style={{ "--progress": `${progress * 100}%` } as CSSProperties}
         />
         <div className={styles.nowPlayingText}>

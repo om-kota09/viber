@@ -66,4 +66,18 @@ describe("SongList's now-playing bar", () => {
 
     expect(screen.getByRole("region", { name: "Now playing" }).textContent).toContain("Debaser");
   });
+
+  it("stops the song when a search hides it, rather than playing on with nothing to pause it", async () => {
+    const other = { ...debaser, id: 2, title: "Gigantic" };
+    const { rerender } = render(<SongList songs={[debaser, other]} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play preview of Debaser" })));
+    expect(screen.getByRole("region", { name: "Now playing" })).toBeTruthy();
+    vi.mocked(HTMLMediaElement.prototype.pause).mockClear();
+
+    await act(async () => rerender(<SongList songs={[other]} />));
+
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Now playing" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Play preview of Gigantic" })).toBeTruthy();
+  });
 });
