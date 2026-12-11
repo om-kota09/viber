@@ -9,7 +9,7 @@ describe("parseEnergyArc", () => {
   });
 
   it("reads ways of asking to wind down", () => {
-    for (const text of ["wind down", "make it wind down", "end calm", "start strong", "hype to chill", "cool it down at the end"]) {
+    for (const text of ["wind down", "make it wind down", "end calm", "start strong", "hype to chill", "cool it down at the end", "slow down at the end", "cool down at the end please"]) {
       expect(parseEnergyArc(text), text).toBe("wind down");
     }
   });
@@ -21,7 +21,7 @@ describe("parseEnergyArc", () => {
   });
 
   it("leaves other Refine it words alone", () => {
-    for (const text of ["calmer", "more upbeat", "no rap", "keep the first 5", "chill", "no Drake", "slow", "calm down", "get more energetic"]) {
+    for (const text of ["calmer", "more upbeat", "no rap", "keep the first 5", "chill", "no Drake", "slow", "calm down", "get more energetic", "slow down", "slow down please", "cool down", "warm up"]) {
       expect(parseEnergyArc(text), text).toBeNull();
     }
   });

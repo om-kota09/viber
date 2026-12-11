@@ -37,6 +37,20 @@ describe("parseSlotEdit", () => {
     expect(kept("swap songs 3-30", 5)).toEqual([1, 2]);
   });
 
+  it("says when none of the songs named is in the playlist, instead of swapping them all", () => {
+    for (const text of ["keep songs 13-15", "keep the first 0", "swap songs 20 and 21", "replace everything after 12"]) {
+      expect(parseSlotEdit(text, 12), text).toEqual({ keep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], noneThere: true });
+    }
+    expect(parseSlotEdit("keep songs 12-15", 12)).toEqual({ keep: [12] });
+  });
+
+  it("reads “keep only 5” as the first five, and “keep only song 5” as that one", () => {
+    expect(kept("keep only 5")).toEqual([1, 2, 3, 4, 5]);
+    expect(kept("Keep just three songs, swap the rest")).toEqual([1, 2, 3]);
+    expect(kept("keep only song 5")).toEqual([5]);
+    expect(kept("keep only 5 and 7")).toEqual([5, 7]);
+  });
+
   it("leaves other Refine it words alone", () => {
     expect(kept("no rap, only 90s")).toBeNull();
     expect(kept("more upbeat")).toBeNull();

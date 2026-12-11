@@ -398,6 +398,28 @@ describe("PlaylistResults Pin and New picks", () => {
     vi.unstubAllGlobals();
   });
 
+  it("Refine it naming songs that aren't there swaps nothing and says why", () => {
+    const onRefine = vi.fn();
+    function Refinable() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "run",
+        sourcePlaylistCount: 1,
+        basedOn: "1 listener playlist",
+        tracks: [song(1), song(2), song(3)],
+        reserve: [song(5), song(6)],
+        tuned: false,
+      });
+      return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} onRefine={onRefine} />;
+    }
+    render(<Refinable />);
+    fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "keep songs 13-15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Refine" }));
+
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
+    expect(screen.getByText("This playlist has 3 songs, so no song is at those places. Nothing was swapped.")).toBeTruthy();
+    expect(onRefine).not.toHaveBeenCalled();
+  });
+
   describe("a song lookup that's still running", () => {
     /** Answers /api/energy only when `answer` is called; everything else (votes) at once. */
     function holdEnergy(body: object) {

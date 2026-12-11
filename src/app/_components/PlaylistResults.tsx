@@ -480,6 +480,10 @@ export default function PlaylistResults({
 
   /** Keeps the songs `edit` names (and pinned ones) and gives the rest new picks. */
   function keepAndSwap(playlist: VibePlaylist, edit: SlotEdit) {
+    if (edit.noneThere) {
+      reportSwap(`This playlist has ${songCount(playlist.tracks.length)}, so no song is at those places. Nothing was swapped.`);
+      return;
+    }
     const named = new Set(edit.keep.map((position) => playlist.tracks[position - 1].id));
     const keep = new Set([...pinned, ...named]);
     const toSwap = playlist.tracks.filter((track) => !keep.has(track.id)).length;

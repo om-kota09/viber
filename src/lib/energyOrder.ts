@@ -28,15 +28,14 @@ const BUILD = [
   "end with a bang",
   "end strong",
   "end hype",
-  "warm up",
 ];
 
 const WIND_DOWN = [
   "wind down",
   "wind it down",
   "make it wind down",
-  "cool down",
   "cool it down",
+  "cool down at the end",
   "come down",
   "slow down at the end",
   "end calm",
@@ -65,8 +64,12 @@ function normalise(text: string): string {
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^(make|have|let)( it)? /, "make it ")
-    .replace(/\s+(gradually|slowly|over time|as it goes|towards? end|at end|by end)$/, "")
     .replace(/^make it /, "");
+}
+
+/** The words without a trailing "gradually" or "by the end", which add nothing to "build". */
+function withoutEnding(said: string): string {
+  return said.replace(/\s+(gradually|slowly|over time|as it goes|towards? end|at end|by end)$/, "");
 }
 
 const PEAK = [
@@ -90,7 +93,8 @@ const PEAK = [
   "climax in the middle",
 ];
 
-// Compared after the same clean-up, so "slow down at the end" matches however it's typed.
+// Compared after the same clean-up. The endings stay on these, so "slow down at the end" matches
+// but plain "slow down" (calmer songs, to the usual Refine it reading) doesn't.
 const BUILD_SAID = new Set(BUILD.map(normalise));
 const WIND_DOWN_SAID = new Set(WIND_DOWN.map(normalise));
 const PEAK_SAID = new Set(PEAK.map(normalise));
@@ -98,9 +102,11 @@ const PEAK_SAID = new Set(PEAK.map(normalise));
 /** The order "make it build" or "wind down" asks for, or null when the words are something else. */
 export function parseEnergyArc(text: string): EnergyArc | null {
   const said = normalise(text);
-  if (BUILD_SAID.has(said)) return "build";
-  if (WIND_DOWN_SAID.has(said)) return "wind down";
-  if (PEAK_SAID.has(said)) return "peak";
+  for (const words of [said, withoutEnding(said)]) {
+    if (BUILD_SAID.has(words)) return "build";
+    if (WIND_DOWN_SAID.has(words)) return "wind down";
+    if (PEAK_SAID.has(words)) return "peak";
+  }
   return null;
 }
 

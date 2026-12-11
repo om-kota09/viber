@@ -18,6 +18,8 @@ const LIST = "(\\d{1,3}(?:\\s*(?:,|and|&)\\s*\\d{1,3})*)";
 export interface SlotEdit {
   /** The positions (counting from 1) of the songs that stay; every other song gets a new pick. */
   keep: number[];
+  /** True when none of the positions named is in the playlist ("swap songs 13-15" of 12). */
+  noneThere?: true;
 }
 
 /** Lowercase, number words as digits, and no "please", "the" or trailing punctuation. */
@@ -25,6 +27,8 @@ function normalise(text: string): string {
   return text
     .toLowerCase()
     .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/g, (word) => String(NUMBER_WORDS[word]))
+    // "keep only 5" means the first five, not song number 5 alone ("keep only song 5").
+    .replace(/\b(keep|leave|hold|save) (?:only|just) (\d{1,3})(?= songs?| tracks?|[.!?]*$)/, "$1 first $2")
     .replace(/\b(please|pls|just|only|the|of these|of them|of this playlist|in this playlist)\b/g, " ")
     .replace(/[.!?]+$/g, "")
     .replace(/\s+/g, " ")
@@ -54,32 +58,44 @@ export function parseSlotEdit(text: string, length: number): SlotEdit | null {
   const allBut = (swap: number[]) => all.filter((position) => !swap.includes(position));
   const half = Math.ceil(length / 2);
   let keep: number[] | null = null;
+  /** The positions the words name: the ones to keep, or the ones to swap. */
+  let named: number[] = [];
+  const keeping = (positions: number[]) => {
+    named = positions;
+    return positions;
+  };
+  const swapping = (positions: number[]) => {
+    named = positions;
+    return allBut(positions);
+  };
   let match: RegExpMatchArray | null;
 
   if ((match = said.match(new RegExp(`^${KEEP} (?:first|top) ${NUM}(?: ${SONGS})?$`)))) {
-    keep = range(1, Number(match[1]));
+    keep = keeping(range(1, Number(match[1])));
   } else if ((match = said.match(new RegExp(`^${KEEP} (?:last|bottom) ${NUM}(?: ${SONGS})?$`)))) {
-    keep = range(length - Number(match[1]) + 1, length);
+    keep = keeping(range(length - Number(match[1]) + 1, length));
   } else if ((match = said.match(new RegExp(`^${KEEP} (?:${SONGS} )?${RANGE}$`)))) {
-    keep = range(Number(match[1]), Number(match[2]));
+    keep = keeping(range(Number(match[1]), Number(match[2])));
   } else if ((match = said.match(new RegExp(`^${KEEP} (?:${SONGS} )?${LIST}$`)))) {
-    keep = numbersIn(match[1]);
+    keep = keeping(numbersIn(match[1]));
   } else if ((match = said.match(new RegExp(`^${KEEP} (first|second) half$`)))) {
-    keep = match[1] === "first" ? range(1, half) : range(half + 1, length);
+    keep = keeping(match[1] === "first" ? range(1, half) : range(half + 1, length));
   } else if ((match = said.match(new RegExp(`^${REPLACE} (?:everything|all|rest|songs?|all songs)? ?after (?:${SONGS} )?${NUM}$`)))) {
-    keep = range(1, Number(match[1]));
+    keep = swapping(range(Number(match[1]) + 1, length));
   } else if ((match = said.match(new RegExp(`^${REPLACE} (?:first|top) ${NUM}(?: ${SONGS})?$`)))) {
-    keep = allBut(range(1, Number(match[1])));
+    keep = swapping(range(1, Number(match[1])));
   } else if ((match = said.match(new RegExp(`^${REPLACE} (?:last|bottom) ${NUM}(?: ${SONGS})?$`)))) {
-    keep = allBut(range(length - Number(match[1]) + 1, length));
+    keep = swapping(range(length - Number(match[1]) + 1, length));
   } else if ((match = said.match(new RegExp(`^${REPLACE} (first|second|last) half$`)))) {
-    keep = match[1] === "first" ? range(half + 1, length) : range(1, half);
+    keep = swapping(match[1] === "first" ? range(1, half) : range(half + 1, length));
   } else if ((match = said.match(new RegExp(`^${REPLACE} (?:${SONGS} )?${RANGE}$`)))) {
-    keep = allBut(range(Number(match[1]), Number(match[2])));
+    keep = swapping(range(Number(match[1]), Number(match[2])));
   } else if ((match = said.match(new RegExp(`^${REPLACE} ${SONGS} ${LIST}$`)))) {
-    keep = allBut(numbersIn(match[1]));
+    keep = swapping(numbersIn(match[1]));
   }
 
   if (keep === null) return null;
-  return { keep: [...new Set(keep)].filter((position) => position >= 1 && position <= length).sort((a, b) => a - b) };
+  const inPlaylist = (position: number) => position >= 1 && position <= length;
+  if (!named.some(inPlaylist)) return { keep: all, noneThere: true };
+  return { keep: [...new Set(keep)].filter(inPlaylist).sort((a, b) => a - b) };
 }
