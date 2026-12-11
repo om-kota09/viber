@@ -380,6 +380,22 @@ describe("PlaylistResults Pin and New picks", () => {
     vi.unstubAllGlobals();
   });
 
+  it("saves under a title-cased name with a phrase for its Feel", () => {
+    installMemoryStorage();
+    render(
+      <PlaylistResults
+        status={{
+          kind: "done",
+          playlist: { vibe: "rainy sunday morning", feeling: "acoustic", sourcePlaylistCount: 1, basedOn: "1 listener playlist", tracks: [song(1)], reserve: [], tuned: false },
+        }}
+        onChange={() => {}}
+        emptyMessage={() => ""}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Save playlist/ }));
+    expect(screen.getByText("Saved “Rainy Sunday Morning, Unplugged”. Find it under Saved.")).toBeTruthy();
+  });
+
   it("says so instead of doing nothing when every song is pinned", () => {
     installMemoryStorage();
     render(<RoadTrip />);

@@ -47,8 +47,8 @@ describe("PlaylistResults when the browser won't store anything", () => {
     render(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />);
 
     fireEvent.click(screen.getByRole("button", { name: "💾 Save playlist" }));
-    expect(screen.getByText(/^Saved “road trip” for this visit only\./)).toBeTruthy();
-    expect(screen.queryByText("Saved “road trip”. Find it under Saved.")).toBeNull();
+    expect(screen.getByText(/^Saved “Road Trip” for this visit only\./)).toBeTruthy();
+    expect(screen.queryByText("Saved “Road Trip”. Find it under Saved.")).toBeNull();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /Like/ }));

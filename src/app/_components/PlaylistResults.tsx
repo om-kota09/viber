@@ -7,6 +7,7 @@ import { ENERGY_LOOKUP_LIMIT, FEELING_LABELS } from "@/lib/feelings";
 import { formatDuration, formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
 import { orderByEnergy, parseEnergyArc, type EnergyArc } from "@/lib/energyOrder";
 import { newPicks } from "@/lib/newPicks";
+import { playlistName } from "@/lib/playlistName";
 import { parseSlotEdit, type SlotEdit } from "@/lib/refineSlots";
 import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
 import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
@@ -149,8 +150,9 @@ export default function PlaylistResults({
 
   function savePlaylist(playlist: VibePlaylist) {
     if (savedCopy?.playlist === playlist) return; // Already saved as it is ("✓ Saved").
-    // Named like "Pick up where you left off" does, so a calm and a plain version can be told apart.
-    const name = recentTitle(playlist);
+    // Written like a title, with its Feel ("Rainy Sunday Morning, Unplugged"), so a calm and a
+    // plain version can be told apart. Updating an earlier save keeps a name given on Saved.
+    const name = playlistName(playlist);
     const id = save(savedCopy?.id ?? null, name, playlist.basedOn, playlist.tracks);
     setSavedCopy({ id, playlist });
     trackEvent("save");
