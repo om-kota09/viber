@@ -398,6 +398,84 @@ describe("PlaylistResults Pin and New picks", () => {
     vi.unstubAllGlobals();
   });
 
+  describe("a song lookup that's still running", () => {
+    /** Answers /api/energy only when `answer` is called; everything else (votes) at once. */
+    function holdEnergy(body: object) {
+      let answer = () => {};
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string) =>
+          url.startsWith("/api/energy")
+            ? new Promise<Response>((resolve) => {
+                answer = () => resolve(Response.json(body));
+              })
+            : Promise.resolve(new Response("{}", { status: 200 })),
+        ),
+      );
+      return () => answer();
+    }
+    function Refinable() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "run",
+        sourcePlaylistCount: 1,
+        basedOn: "1 listener playlist",
+        tracks: [song(1), song(2), song(3)],
+        reserve: [song(5), song(6)],
+        tuned: false,
+      });
+      return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} onRefine={() => {}} />;
+    }
+    async function ask(words: string) {
+      fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: words } });
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refine" })));
+    }
+
+    it("drops its answer after a Trash, keeping the Trash's message and Undo", async () => {
+      installMemoryStorage();
+      const answer = holdEnergy({ energies: { 1: 0.9, 2: 0.1, 3: 0.5 }, tempos: {} });
+      render(<Refinable />);
+      await ask("make it build");
+      expect(screen.getByText("Checking how energetic each song is…")).toBeTruthy();
+
+      await act(async () => {
+        fireEvent.click(within(screen.getByText("Song 3").closest("li")!).getByRole("button", { name: "🗑 Trash" }));
+      });
+      await act(async () => answer());
+
+      expect(screen.queryByText(/songs changed while Viber was checking/)).toBeNull();
+      expect(screen.queryByText(/Ordered from/)).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+      vi.unstubAllGlobals();
+    });
+
+    it("keeps a song pinned while it ran", async () => {
+      installMemoryStorage();
+      // Only song 1 keeps step with 160; spare 6 does too.
+      const answer = holdEnergy({ energies: {}, tempos: { 1: 160, 6: 161 } });
+      render(<Refinable />);
+      await ask("160 bpm");
+
+      fireEvent.click(within(screen.getByText("Song 2").closest("li")!).getByRole("button", { name: "📌 Pin" }));
+      await act(async () => answer());
+
+      expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 6"]);
+      expect(screen.getByText(/kept 1 song, plus 1 you pinned, swapped in 1 song/)).toBeTruthy();
+      vi.unstubAllGlobals();
+    });
+
+    it("says so when no tempo could be found, instead of claiming none are near", async () => {
+      installMemoryStorage();
+      const answer = holdEnergy({ energies: { 1: 0.5 }, tempos: {} });
+      render(<Refinable />);
+      await ask("for running");
+      await act(async () => answer());
+
+      expect(screen.getByText("Couldn't find the tempo of any of these songs, so nothing changed.")).toBeTruthy();
+      expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
+      vi.unstubAllGlobals();
+    });
+  });
+
   it("keeps the order and says why when the songs can't be checked", async () => {
     installMemoryStorage();
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Couldn't check how these songs sound right now." }, { status: 502 })));

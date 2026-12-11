@@ -7,7 +7,7 @@ import { ENERGY_LOOKUP_LIMIT, FEELING_LABELS } from "@/lib/feelings";
 import { formatDuration, formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
 import { orderByEnergy, parseEnergyArc, type EnergyArc } from "@/lib/energyOrder";
 import { newPicks } from "@/lib/newPicks";
-import { matchTempo, parseTempo } from "@/lib/tempoMatch";
+import { matchesTempo, matchTempo, parseTempo } from "@/lib/tempoMatch";
 import { playlistName } from "@/lib/playlistName";
 import { parseSlotEdit, type SlotEdit } from "@/lib/refineSlots";
 import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
@@ -85,11 +85,23 @@ export default function PlaylistResults({
   const [emptiedHere, setEmptiedHere] = useState<VibePlaylist | null>(null);
   // Songs pinned to stay when "New picks" swaps the rest; a new playlist starts with none.
   const [pinned, setPinned] = useState<ReadonlySet<number>>(new Set());
+  // Read after a lookup, so a song pinned while it ran is kept too.
+  const pinnedRef = useRef(pinned);
+  useEffect(() => {
+    pinnedRef.current = pinned;
+  }, [pinned]);
   // What Refine it did with "keep the first 5" or "swap songs 4-6", shown under the box with Undo.
   const [slotNote, setSlotNote] = useState<{ text: string; undo: (() => void) | null } | null>(null);
 
   /** Shows a message about the last action, with an Undo button when `undoAction` is given. */
+  /**
+   * Numbers each song lookup ("make it build", "160 bpm"). Any later action or a new search moves
+   * it on, so a lookup that finishes after that drops its answer instead of reporting over newer
+   * messages or changing songs it no longer knows about.
+   */
+  const lookupRef = useRef(0);
   function say(message: string, undoAction: (() => void) | null = null) {
+    lookupRef.current += 1; // A newer action: a lookup still running mustn't report over it.
     setFeedbackMessage(message);
     setUndo(() => undoAction);
     // Only the latest change can be undone, so an older swap's Undo under Refine it goes.
@@ -294,6 +306,7 @@ export default function PlaylistResults({
    * Refine it. The line under 12 songs is off screen from the buttons at the top.
    */
   function reportSwap(text: string, undoAction: (() => void) | null = null) {
+    lookupRef.current += 1;
     // Undo removes itself, so keyboard focus goes to where the change was asked for instead of
     // the top of the page: Refine it, or New picks where there's no Refine it.
     const undoAndRefocus = undoAction && (() => {
@@ -369,6 +382,7 @@ export default function PlaylistResults({
     checking: string,
   ): Promise<{ energies: Map<number, number>; tempos: Map<number, number> } | null> {
     reportSwap(checking);
+    const ticket = lookupRef.current; // After the "Checking…" note, which moves it on itself.
     const ids = songs.slice(0, ENERGY_LOOKUP_LIMIT).map((track) => track.id);
     const toMap = (values: unknown) =>
       new Map(Object.entries((values as Record<string, number>) ?? {}).map(([id, value]) => [Number(id), Number(value)]));
@@ -376,13 +390,14 @@ export default function PlaylistResults({
     try {
       const response = await fetch(`/api/energy?ids=${ids.join(",")}`);
       const body = await response.json().catch(() => ({}));
+      if (lookupRef.current !== ticket) return null;
       if (!response.ok) {
         reportSwap(body.error ?? "Couldn't check how these songs sound right now. Try again in a minute.");
         return null;
       }
       measured = { energies: toMap(body.energies), tempos: toMap(body.tempos) };
     } catch {
-      reportSwap("Couldn't reach Viber. Check your connection and try again.");
+      if (lookupRef.current === ticket) reportSwap("Couldn't reach Viber. Check your connection and try again.");
       return null;
     }
     if (tracksRef.current !== playlist.tracks) {
@@ -400,11 +415,20 @@ export default function PlaylistResults({
       `Checking which songs are near ${bpm} BPM…`,
     );
     if (!measured) return;
-    const { playlist: next, swappedOut, stillOff } = matchTempo(playlist, measured.tempos, bpm, pinned);
-    const pinnedCount = playlist.tracks.filter((track) => pinned.has(track.id)).length;
-    const kept = `${songCount(playlist.tracks.length - swappedOut.length - stillOff)}${
-      pinnedCount > 0 ? `, including ${pinnedCount} you pinned` : ""
-    }`;
+    const { tempos } = measured;
+    if (tempos.size === 0) {
+      reportSwap("Couldn't find the tempo of any of these songs, so nothing changed.");
+      return;
+    }
+    const pins = pinnedRef.current;
+    const { playlist: next, swappedOut, stillOff } = matchTempo(playlist, tempos, bpm, pins);
+    const near = (track: RecommendedTrack) => {
+      const tempo = tempos.get(track.id);
+      return tempo !== undefined && matchesTempo(tempo, bpm);
+    };
+    const nearCount = playlist.tracks.filter(near).length;
+    const pinnedOff = playlist.tracks.filter((track) => pins.has(track.id) && !near(track)).length;
+    const kept = `${songCount(nearCount)}${pinnedOff > 0 ? `, plus ${pinnedOff} you pinned` : ""}`;
     const off = stillOff > 0 ? ` ${songCount(stillOff)} still ${stillOff === 1 ? "isn't" : "aren't"} near it: no more songs were.` : "";
     if (swappedOut.length === 0) {
       reportSwap(
@@ -418,7 +442,7 @@ export default function PlaylistResults({
     onChange(next);
     reportSwap(
       `Near ${bpm} BPM (or half or double it): ${
-        swappedOut.length + stillOff < playlist.tracks.length ? `kept ${kept}, ` : ""
+        nearCount + pinnedOff > 0 ? `kept ${kept}, ` : ""
       }swapped in ${songCount(swappedOut.length)}.${off}`,
       () => {
         onChange(playlist);
@@ -426,6 +450,11 @@ export default function PlaylistResults({
       },
     );
   }
+
+  // A new search makes any song lookup still running out of date.
+  useEffect(() => {
+    if (status.kind !== "done") lookupRef.current += 1;
+  }, [status]);
 
   async function orderByArc(playlist: VibePlaylist, arc: EnergyArc) {
     const measured = await measure(playlist, playlist.tracks, "Checking how energetic each song is…");
