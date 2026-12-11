@@ -46,6 +46,9 @@ function moreSongs(count: number): string {
   return count === 1 ? "1 more song" : `${count} more songs`;
 }
 
+/** At most this many songs are measured for "make it build" or "160 bpm" (two server requests). */
+const MEASURE_LIMIT = 2 * ENERGY_LOOKUP_LIMIT;
+
 /**
  * Shows a playlist's loading, error, empty and finished states, with previews
  * and Like / Dislike / Trash / Redo on every song.
@@ -383,19 +386,26 @@ export default function PlaylistResults({
   ): Promise<{ energies: Map<number, number>; tempos: Map<number, number> } | null> {
     reportSwap(checking);
     const ticket = lookupRef.current; // After the "Checking…" note, which moves it on itself.
-    const ids = songs.slice(0, ENERGY_LOOKUP_LIMIT).map((track) => track.id);
-    const toMap = (values: unknown) =>
-      new Map(Object.entries((values as Record<string, number>) ?? {}).map(([id, value]) => [Number(id), Number(value)]));
-    let measured: { energies: Map<number, number>; tempos: Map<number, number> };
+    // The server measures up to ENERGY_LOOKUP_LIMIT songs at a time, so a long playlist (after
+    // Add more) is asked about in turns, the songs on screen first.
+    const ids = songs.slice(0, MEASURE_LIMIT).map((track) => track.id);
+    const measured = { energies: new Map<number, number>(), tempos: new Map<number, number>() };
+    const addAll = (into: Map<number, number>, values: unknown) => {
+      for (const [id, value] of Object.entries((values as Record<string, number>) ?? {})) into.set(Number(id), Number(value));
+    };
     try {
-      const response = await fetch(`/api/energy?ids=${ids.join(",")}`);
-      const body = await response.json().catch(() => ({}));
-      if (lookupRef.current !== ticket) return null;
-      if (!response.ok) {
-        reportSwap(body.error ?? "Couldn't check how these songs sound right now. Try again in a minute.");
-        return null;
+      for (let start = 0; start < ids.length; start += ENERGY_LOOKUP_LIMIT) {
+        const batch = ids.slice(start, start + ENERGY_LOOKUP_LIMIT);
+        const response = await fetch(`/api/energy?ids=${batch.join(",")}`);
+        const body = await response.json().catch(() => ({}));
+        if (lookupRef.current !== ticket) return null;
+        if (!response.ok) {
+          reportSwap(body.error ?? "Couldn't check how these songs sound right now. Try again in a minute.");
+          return null;
+        }
+        addAll(measured.energies, body.energies);
+        addAll(measured.tempos, body.tempos);
       }
-      measured = { energies: toMap(body.energies), tempos: toMap(body.tempos) };
     } catch {
       if (lookupRef.current === ticket) reportSwap("Couldn't reach Viber. Check your connection and try again.");
       return null;

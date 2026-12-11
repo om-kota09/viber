@@ -45,19 +45,22 @@ export default function RefineBox({
           Refine
         </button>
       </div>
-      {note && (
-        <p className={styles.tuneNote} aria-live="polite">
-          {note}
-          {onUndo && (
-            <>
-              {" "}
-              <button type="button" className={styles.linkButton} onClick={onUndo}>
-                Undo
-              </button>
-            </>
-          )}
-        </p>
-      )}
+      {/* Always there, so screen readers are listening before the first note arrives. */}
+      <div aria-live="polite">
+        {note && (
+          <p className={styles.tuneNote}>
+            {note}
+            {onUndo && (
+              <>
+                {" "}
+                <button type="button" className={styles.linkButton} onClick={onUndo}>
+                  Undo
+                </button>
+              </>
+            )}
+          </p>
+        )}
+      </div>
     </form>
   );
 }

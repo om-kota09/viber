@@ -398,6 +398,40 @@ describe("PlaylistResults Pin and New picks", () => {
     vi.unstubAllGlobals();
   });
 
+  it("measures a playlist of more than 60 songs in turns, so the last ones are ordered too", async () => {
+    installMemoryStorage();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        asked.push(url);
+        const ids = new URL(url, "http://x").searchParams.get("ids")!.split(",").map(Number);
+        // The higher the id, the calmer the song, so a build puts song 65 first.
+        return Response.json({ energies: Object.fromEntries(ids.map((id) => [id, 1 - id / 100])), tempos: {} });
+      }),
+    );
+    const many = Array.from({ length: 65 }, (_, index) => song(index + 1));
+    function Refinable() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "long",
+        sourcePlaylistCount: 1,
+        basedOn: "1 listener playlist",
+        tracks: many,
+        reserve: [],
+        tuned: false,
+      });
+      return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} onRefine={() => {}} />;
+    }
+    render(<Refinable />);
+    fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "make it build" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refine" })));
+
+    expect(asked).toHaveLength(2);
+    expect(shownSongs()[0]).toBe("Song 65");
+    expect(screen.getByText("Ordered from calmest to most energetic.")).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
   it("Refine it naming songs that aren't there swaps nothing and says why", () => {
     const onRefine = vi.fn();
     function Refinable() {
@@ -412,11 +446,14 @@ describe("PlaylistResults Pin and New picks", () => {
       return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} onRefine={onRefine} />;
     }
     render(<Refinable />);
+    // The announcement area is there before the first note, so screen readers read that note out.
+    const live = screen.getByLabelText("Refine it").closest("form")!.querySelector('[aria-live="polite"]');
+    expect(live?.textContent).toBe("");
     fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "keep songs 13-15" } });
     fireEvent.click(screen.getByRole("button", { name: "Refine" }));
 
     expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
-    expect(screen.getByText("This playlist has 3 songs, so no song is at those places. Nothing was swapped.")).toBeTruthy();
+    expect(live?.textContent).toBe("This playlist has 3 songs, so no song is at those places. Nothing was swapped.");
     expect(onRefine).not.toHaveBeenCalled();
   });
 
