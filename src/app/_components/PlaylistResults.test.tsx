@@ -261,6 +261,8 @@ describe("PlaylistResults Pin and New picks", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
+    // Undo is gone, so keyboard focus goes back to New picks rather than the top of the page.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "🎲 New picks" }));
   });
 
   it("Refine it “keep the first 2” keeps those, swaps the rest, and doesn't remake the playlist", () => {
@@ -297,6 +299,7 @@ describe("PlaylistResults Pin and New picks", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3", "Song 4"]);
+    expect(document.activeElement).toBe(screen.getByLabelText("Refine it"));
 
     // New picks reports under Refine it too, by the buttons, not under the last song.
     fireEvent.click(screen.getByRole("button", { name: "🎲 New picks" }));

@@ -33,6 +33,7 @@ export default function RefineBox({
       <div className={styles.inputRow}>
         <input
           id="refine"
+          data-focus="refine"
           className={styles.input}
           value={text}
           onChange={(event) => setText(event.target.value)}

@@ -293,11 +293,17 @@ export default function PlaylistResults({
    * Refine it. The line under 12 songs is off screen from the buttons at the top.
    */
   function reportSwap(text: string, undoAction: (() => void) | null = null) {
+    // Undo removes itself, so keyboard focus goes to where the change was asked for instead of
+    // the top of the page: Refine it, or New picks where there's no Refine it.
+    const undoAndRefocus = undoAction && (() => {
+      undoAction();
+      focusAfterRender(() => focusTarget(onRefine ? "refine" : "new-picks") ?? sectionRef.current);
+    });
     if (!onRefine) {
-      say(text, undoAction);
+      say(text, undoAndRefocus);
       return;
     }
-    setSlotNote({ text, undo: undoAction });
+    setSlotNote({ text, undo: undoAndRefocus });
     // ...and an older Trash or Redo can't be undone after this either.
     setFeedbackMessage("");
     setUndo(null);
@@ -592,6 +598,7 @@ export default function PlaylistResults({
               <button
                 type="button"
                 className={styles.secondaryButton}
+                data-focus="new-picks"
                 onClick={() => swapForNewPicks(status.playlist)}
                 title="Swap every song you haven't pinned for different ones"
               >
