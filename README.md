@@ -5,6 +5,8 @@ real songs that fit it, each with a score for how well it fits and why it was pi
 
 **Try it:** https://viberapp.vercel.app
 
+![A "late night drive" playlist with Why these songs? open](docs/screenshots/playlist.png)
+
 Streaming apps are good at "more of what you already play" and bad at "I know the mood, not the
 songs." Viber starts from the mood. You can also start from songs or artists you like, or from a
 genre, and then push the result around with plain filters ("no rap, deep cuts, calmer").
@@ -49,22 +51,38 @@ caveats and per-vibe numbers are in [evaluation/README.md](evaluation/README.md)
 
 **Tune it** narrows a playlist by decade, hits vs. deep cuts, genre (keep one or skip some),
 blocked artists, clean lyrics, and originals only (no remixes, live, sped-up, slowed or nightcore
-versions). **Feel** (upbeat, calm, happy, sad, danceable) re-ranks songs using audio measurements
-from [ReccoBeats](https://reccobeats.com), looked up by each song's ISRC code.
+versions). **Feel** (upbeat, calm, happy, sad, danceable, acoustic) keeps the half of the best songs that
+sound most that way, using audio measurements from [ReccoBeats](https://reccobeats.com), looked up
+by each song's ISRC code.
 
 **Refine it** takes the same filters in plain words. It's a rule-based parser, not an LLM: it only
 applies what it's sure about and tells you which words it didn't understand, so it never quietly
 guesses.
 
-All the settings live in the URL, so a copied link opens the exact same tuned playlist.
+It also edits the playlist in place without remaking it:
+
+- "keep the first 5", "replace songs 3-6" or "swap the second half" keep the songs you name and
+  bring in the next-best ones for the rest.
+- "make it build", "wind down" or "peak in the middle" put the same songs in order of how
+  energetic they sound: calm to intense, the reverse, or a rise and fall.
+
+![Refine it after "make it build": the same songs, ordered calmest first](docs/screenshots/refine-build.png)
+
+Every edit can be undone. All the settings live in the URL, so a copied link opens the exact same
+tuned playlist.
 
 ## Other things it does
 
 - 30-second previews with Play all and Shuffle, and a now-playing bar with Pause, Previous, Next
   and seeking, plus lock-screen controls on phones
+- **Why these songs?** under each playlist says how it was made: how many listener playlists were
+  searched, the most shared song, the mix of strong and exploratory fits, and which filters or
+  votes changed the picks. It only mentions steps that actually happened.
+- Pin the songs you want to keep and press **New picks** to swap out everything else.
 - Like, dislike, trash or swap any song, with Undo. Disliked songs stay out of future playlists,
   and new playlists lift songs by artists you've liked (with a switch to turn that off).
-- Save, rename and edit playlists (reorder or remove songs), keep a searchable, sortable list of
+- Save playlists (named like "Rainy Sunday Morning, Unplugged" from the vibe and its Feel), rename
+  and edit them (reorder or remove songs), keep a searchable, sortable list of
   liked songs, and back the whole library up to a file to restore in another browser (stored in
   the browser, no account)
 - Open any song in Spotify, Apple Music or YouTube Music, send a whole playlist to another app
