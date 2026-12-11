@@ -138,7 +138,7 @@ function reccoBeatsAnswer(params) {
   return {
     content: isrcs.map((isrc) => {
       const index = Number(isrc.slice(-5));
-      return { isrc, energy: (index % 10) / 10, valence: ((index * 3) % 10) / 10, danceability: ((index * 7) % 10) / 10, acousticness: ((index * 9) % 10) / 10 };
+      return { isrc, energy: (index % 10) / 10, valence: ((index * 3) % 10) / 10, danceability: ((index * 7) % 10) / 10, acousticness: ((index * 9) % 10) / 10, tempo: 80 + (index % 10) * 10 };
     }),
   };
 }

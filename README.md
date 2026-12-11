@@ -65,6 +65,8 @@ It also edits the playlist in place without remaking it:
   bring in the next-best ones for the rest.
 - "make it build", "wind down" or "peak in the middle" put the same songs in order of how
   energetic they sound: calm to intense, the reverse, or a rise and fall.
+- "160 bpm" or "for running" keeps the songs whose beat matches that pace (or half or double
+  it) and swaps the rest for ones that do.
 
 ![Refine it after "make it build": the same songs, ordered calmest first](docs/screenshots/refine-build.png)
 

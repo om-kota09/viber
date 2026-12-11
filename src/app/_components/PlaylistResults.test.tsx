@@ -360,6 +360,44 @@ describe("PlaylistResults Pin and New picks", () => {
     vi.unstubAllGlobals();
   });
 
+  it("Refine it “160 bpm” keeps songs near that tempo and swaps in ones that are, with Undo", async () => {
+    installMemoryStorage();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        asked.push(url);
+        // Songs 1 and 3 keep step (3 at half time); 2 is too slow; spare 5 is off, 6 fits.
+        return Response.json({ energies: {}, tempos: { 1: 162, 2: 118, 3: 79, 5: 100, 6: 157 } });
+      }),
+    );
+    const onRefine = vi.fn();
+    function Refinable() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "run",
+        sourcePlaylistCount: 1,
+        basedOn: "1 listener playlist",
+        tracks: [song(1), song(2), song(3)],
+        reserve: [song(5), song(6)],
+        tuned: false,
+      });
+      return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} onRefine={onRefine} />;
+    }
+    render(<Refinable />);
+
+    fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "running at 160 bpm" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refine" })));
+
+    expect(asked).toEqual(["/api/energy?ids=1,2,3,5,6"]);
+    expect(shownSongs()).toEqual(["Song 1", "Song 6", "Song 3"]);
+    expect(screen.getByText(/^Near 160 BPM \(or half or double it\): kept 2 songs, swapped in 1 song\./)).toBeTruthy();
+    expect(onRefine).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
+    vi.unstubAllGlobals();
+  });
+
   it("keeps the order and says why when the songs can't be checked", async () => {
     installMemoryStorage();
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Couldn't check how these songs sound right now." }, { status: 502 })));

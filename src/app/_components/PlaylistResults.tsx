@@ -7,6 +7,7 @@ import { ENERGY_LOOKUP_LIMIT, FEELING_LABELS } from "@/lib/feelings";
 import { formatDuration, formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
 import { orderByEnergy, parseEnergyArc, type EnergyArc } from "@/lib/energyOrder";
 import { newPicks } from "@/lib/newPicks";
+import { matchTempo, parseTempo } from "@/lib/tempoMatch";
 import { playlistName } from "@/lib/playlistName";
 import { parseSlotEdit, type SlotEdit } from "@/lib/refineSlots";
 import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
@@ -335,6 +336,11 @@ export default function PlaylistResults({
    * anything else goes to the page, which remakes the playlist with new settings.
    */
   function refine(text: string) {
+    const bpm = status.kind === "done" ? parseTempo(text) : null;
+    if (status.kind === "done" && bpm) {
+      keepTempo(status.playlist, bpm);
+      return;
+    }
     const arc = status.kind === "done" ? parseEnergyArc(text) : null;
     if (status.kind === "done" && arc) {
       orderByArc(status.playlist, arc);
@@ -353,26 +359,78 @@ export default function PlaylistResults({
    * "Make it build" / "wind down": asks how energetic each song is, then puts the playlist in that
    * order. If the songs changed while it was asking (a Trash, Add more), it leaves them be.
    */
-  async function orderByArc(playlist: VibePlaylist, arc: EnergyArc) {
-    reportSwap("Checking how energetic each song is…");
-    const ids = playlist.tracks.slice(0, ENERGY_LOOKUP_LIMIT).map((track) => track.id);
-    let energies: Map<number, number>;
+  /**
+   * Asks how the songs sound (energy and tempo, by song id). Says why and gives null when it
+   * couldn't, or when the songs changed while it was asking (a Trash, Add more).
+   */
+  async function measure(
+    playlist: VibePlaylist,
+    songs: RecommendedTrack[],
+    checking: string,
+  ): Promise<{ energies: Map<number, number>; tempos: Map<number, number> } | null> {
+    reportSwap(checking);
+    const ids = songs.slice(0, ENERGY_LOOKUP_LIMIT).map((track) => track.id);
+    const toMap = (values: unknown) =>
+      new Map(Object.entries((values as Record<string, number>) ?? {}).map(([id, value]) => [Number(id), Number(value)]));
+    let measured: { energies: Map<number, number>; tempos: Map<number, number> };
     try {
       const response = await fetch(`/api/energy?ids=${ids.join(",")}`);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
         reportSwap(body.error ?? "Couldn't check how these songs sound right now. Try again in a minute.");
-        return;
+        return null;
       }
-      energies = new Map(Object.entries(body.energies ?? {}).map(([id, energy]) => [Number(id), Number(energy)]));
+      measured = { energies: toMap(body.energies), tempos: toMap(body.tempos) };
     } catch {
       reportSwap("Couldn't reach Viber. Check your connection and try again.");
-      return;
+      return null;
     }
     if (tracksRef.current !== playlist.tracks) {
-      reportSwap("The songs changed while Viber was checking them, so the order stayed. Try again.");
+      reportSwap("The songs changed while Viber was checking them, so nothing changed. Try again.");
+      return null;
+    }
+    return measured;
+  }
+
+  /** "160 bpm", "for running": keeps songs that keep step with the pace and swaps the rest. */
+  async function keepTempo(playlist: VibePlaylist, bpm: number) {
+    const measured = await measure(
+      playlist,
+      [...playlist.tracks, ...playlist.reserve],
+      `Checking which songs are near ${bpm} BPM…`,
+    );
+    if (!measured) return;
+    const { playlist: next, swappedOut, stillOff } = matchTempo(playlist, measured.tempos, bpm, pinned);
+    const pinnedCount = playlist.tracks.filter((track) => pinned.has(track.id)).length;
+    const kept = `${songCount(playlist.tracks.length - swappedOut.length - stillOff)}${
+      pinnedCount > 0 ? `, including ${pinnedCount} you pinned` : ""
+    }`;
+    const off = stillOff > 0 ? ` ${songCount(stillOff)} still ${stillOff === 1 ? "isn't" : "aren't"} near it: no more songs were.` : "";
+    if (swappedOut.length === 0) {
+      reportSwap(
+        stillOff === 0
+          ? `Every song is already near ${bpm} BPM (or half or double it).`
+          : `Kept ${kept} near ${bpm} BPM.${off}`,
+      );
       return;
     }
+    for (const song of swappedOut) preview.skip(song.id);
+    onChange(next);
+    reportSwap(
+      `Near ${bpm} BPM (or half or double it): ${
+        swappedOut.length + stillOff < playlist.tracks.length ? `kept ${kept}, ` : ""
+      }swapped in ${songCount(swappedOut.length)}.${off}`,
+      () => {
+        onChange(playlist);
+        reportSwap("Brought back the songs from before.");
+      },
+    );
+  }
+
+  async function orderByArc(playlist: VibePlaylist, arc: EnergyArc) {
+    const measured = await measure(playlist, playlist.tracks, "Checking how energetic each song is…");
+    if (!measured) return;
+    const { energies } = measured;
     if (energies.size === 0) {
       reportSwap("Couldn't find how any of these songs sound, so the order stayed.");
       return;

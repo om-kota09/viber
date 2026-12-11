@@ -33,6 +33,8 @@ export interface SongFeel {
   danceability: number;
   /** 0 to 1: how likely it is played on acoustic instruments; missing when ReccoBeats left it out. */
   acousticness?: number;
+  /** Beats per minute; missing when ReccoBeats left it out or gave something implausible. */
+  tempo?: number;
 }
 
 /** How well a song matches a feeling, higher is better; null when that measure is unknown. */
@@ -77,6 +79,11 @@ function isMeasure(value: unknown): value is number {
   return typeof value === "number" && value >= 0 && value <= 1;
 }
 
+/** A believable song tempo; ReccoBeats gives 0 for songs it couldn't find a beat in. */
+function isTempo(value: unknown): value is number {
+  return typeof value === "number" && value >= 40 && value <= 250;
+}
+
 async function fetchFeelBatch(isrcs: string[]): Promise<Map<string, SongFeel>> {
   const response = await fetch(`${RECCOBEATS_URL}?ids=${isrcs.join(",")}`, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -88,9 +95,15 @@ async function fetchFeelBatch(isrcs: string[]): Promise<Map<string, SongFeel>> {
   // alike, so the first copy of each stands for all of them.
   for (const row of body.content ?? []) {
     if (!row.isrc || found.has(row.isrc)) continue;
-    const { energy, valence, danceability, acousticness } = row;
+    const { energy, valence, danceability, acousticness, tempo } = row;
     if ([energy, valence, danceability].every(isMeasure)) {
-      found.set(row.isrc, { energy, valence, danceability, ...(isMeasure(acousticness) ? { acousticness } : {}) });
+      found.set(row.isrc, {
+        energy,
+        valence,
+        danceability,
+        ...(isMeasure(acousticness) ? { acousticness } : {}),
+        ...(isTempo(tempo) ? { tempo } : {}),
+      });
     }
   }
   return found;
@@ -219,15 +232,16 @@ export async function fillMissingIsrcs<T extends { track: DeezerTrack }>(
 export const ENERGY_LOOKUP_LIMIT = 60;
 
 /**
- * How energetic each song is (0–1, from ReccoBeats), by Deezer song id, for ordering a playlist
- * ("make it build"). Songs whose code Deezer or ReccoBeats doesn't know are left out. Throws if
- * ReccoBeats can't be reached, so the caller can say so instead of claiming an order.
+ * How each song sounds (energy, tempo… from ReccoBeats), by Deezer song id, for ordering a
+ * playlist ("make it build") or matching a tempo ("160 bpm"). Songs whose code Deezer or
+ * ReccoBeats doesn't know are left out. Throws if ReccoBeats can't be reached, so the caller can
+ * say so instead of claiming an order.
  */
-export async function energiesFor(
+export async function soundsFor(
   songIds: number[],
   deezer: DeezerFetch,
   lookup: FeelLookup = reccoBeatsLookup,
-): Promise<Map<number, number>> {
+): Promise<Map<number, SongFeel>> {
   const ids = [...new Set(songIds)].slice(0, ENERGY_LOOKUP_LIMIT);
   const isrcs = new Map<number, string>();
   for (let start = 0; start < ids.length; start += ISRC_LOOKUPS_AT_ONCE) {
@@ -239,12 +253,12 @@ export async function energiesFor(
     });
   }
   const feels = await lookup([...isrcs.values()]);
-  const energies = new Map<number, number>();
+  const sounds = new Map<number, SongFeel>();
   for (const [id, isrc] of isrcs) {
     const feel = feels.get(isrc);
-    if (feel) energies.set(id, feel.energy);
+    if (feel) sounds.set(id, feel);
   }
-  return energies;
+  return sounds;
 }
 
 /**

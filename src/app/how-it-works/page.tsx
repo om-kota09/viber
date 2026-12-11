@@ -203,7 +203,11 @@ export default function HowItWorksPage() {
           “Make it build” (or “start slow and build”, “calm to hype”) puts the same songs in order from
           calmest to most energetic, and “wind down” (or “end calm”, “start strong”) does the
           reverse. “Peak in the middle” (or “build up then wind down”) starts and ends calm with the
-          most energetic songs halfway through. How energetic a song is comes from ReccoBeats, the same as Feel; songs it
+          most energetic songs halfway through. “160 bpm” or “for running” (160 BPM) keeps the songs
+          whose beat is within 8 BPM of that pace, or of half or double it (an 80 BPM song keeps
+          step with 160 steps a minute), and swaps the rest for the next-best songs that are.
+          Songs whose tempo ReccoBeats doesn&apos;t know are swapped too, since they could break
+          the pace; pinned songs always stay. How energetic a song is comes from ReccoBeats, the same as Feel; songs it
           doesn&apos;t know go at the end, and the note says how many.
         </p>
         <p>

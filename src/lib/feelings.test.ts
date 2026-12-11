@@ -4,7 +4,7 @@ import {
   applyFeeling,
   clearFeelCache,
   clearIsrcCache,
-  energiesFor,
+  soundsFor,
   FEELING_LOOKUP_LIMIT,
   feelingScore,
   fillMissingIsrcs,
@@ -147,6 +147,16 @@ describe("looking songs up on ReccoBeats", () => {
     expect(found.get("USABC0000002")).toEqual(feel(0.5));
   });
 
+  it("keeps a believable tempo and leaves out 0 or nonsense", async () => {
+    stubReccoBeats([
+      { isrc: "USABC0000001", ...feel(0.5), tempo: 165.99 },
+      { isrc: "USABC0000002", ...feel(0.5), tempo: 0 },
+    ]);
+    const found = await reccoBeatsLookup(["USABC0000001", "USABC0000002"]);
+    expect(found.get("USABC0000001")?.tempo).toBe(165.99);
+    expect(found.get("USABC0000002")?.tempo).toBeUndefined();
+  });
+
   it("remembers answers, including songs it doesn't know", async () => {
     const fetchMock = stubReccoBeats([{ isrc: "USABC0000001", ...feel(0.5) }]);
     await reccoBeatsLookup(["USABC0000001", "USABC0000002"]);
@@ -223,7 +233,7 @@ describe("titleWithFeeling", () => {
   });
 });
 
-describe("energiesFor", () => {
+describe("soundsFor", () => {
   afterEach(() => clearIsrcCache());
 
   it("gives each song's energy by its Deezer id, leaving out songs that couldn't be measured", async () => {
@@ -233,9 +243,9 @@ describe("energiesFor", () => {
     };
     const lookup = lookupOf({ USABC0000001: feel(0.9), USABC0000002: feel(0.1) });
 
-    const energies = await energiesFor([1, 2, 3, 4, 2], deezer, lookup);
+    const sounds = await soundsFor([1, 2, 3, 4, 2], deezer, lookup);
 
-    expect(Object.fromEntries(energies)).toEqual({ 1: 0.9, 2: 0.1 });
+    expect(Object.fromEntries([...sounds].map(([id, sound]) => [id, sound.energy]))).toEqual({ 1: 0.9, 2: 0.1 });
   });
 
   it("passes on a ReccoBeats failure, so nothing claims an order it didn't measure", async () => {
@@ -243,6 +253,6 @@ describe("energiesFor", () => {
     const down: FeelLookup = async () => {
       throw new Error("ReccoBeats answered 503");
     };
-    await expect(energiesFor([1], deezer, down)).rejects.toThrow("503");
+    await expect(soundsFor([1], deezer, down)).rejects.toThrow("503");
   });
 });
