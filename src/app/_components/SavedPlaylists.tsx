@@ -34,7 +34,8 @@ export default function SavedPlaylists() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<SavedPlaylist | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [copyFailed, setCopyFailed] = useState(false);
+  // The playlist whose song list couldn't be copied, so the message shows under that one only.
+  const [copyFailedId, setCopyFailedId] = useState<string | null>(null);
   // The playlist being renamed and the name typed so far.
   const [renaming, setRenaming] = useState<{ id: string; draft: string } | null>(null);
   // Said when the browser wouldn't keep a new name (a nearly full storage refuses a longer one).
@@ -75,7 +76,7 @@ export default function SavedPlaylists() {
     const copied = await copyText(formatSongList(playlist.title, playlist.songs));
     if (copied) track("export");
     setCopiedId(copied ? playlist.id : null);
-    setCopyFailed(!copied);
+    setCopyFailedId(copied ? null : playlist.id);
   }
 
   function keepSongs(playlist: SavedPlaylist, songs: SongInfo[], note: string) {
@@ -295,8 +296,10 @@ export default function SavedPlaylists() {
                             >
                               {copiedId === playlist.id ? "✓ Copied" : "📋 Copy song list"}
                             </button>
-                            {copyFailed && (
-                              <span className={styles.error}>Couldn&apos;t copy here; your browser blocked it.</span>
+                            {copyFailedId === playlist.id && (
+                              <span className={styles.error} role="alert">
+                                Couldn&apos;t copy here; your browser blocked it.
+                              </span>
                             )}
                             <DownloadCsv title={playlist.title} songs={playlist.songs} />
                             <DownloadM3u title={playlist.title} songs={playlist.songs} />

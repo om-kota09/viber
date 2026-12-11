@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { installMemoryStorage } from "@/test/memoryStorage";
 import type { SavedPlaylist } from "./library";
@@ -62,5 +62,24 @@ describe("SavedPlaylists", () => {
     fireEvent.change(screen.getByLabelText("New name for this playlist"), { target: { value: "Drive Mix" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rename Drive Mix" }));
+  });
+
+  it("shows “Couldn't copy” under the playlist it happened to, as an alert, and not under the next", async () => {
+    const gym: SavedPlaylist = { ...roadTrip, id: "gym", title: "gym hype" };
+    installMemoryStorage().setItem("voober.saved", JSON.stringify({ [roadTrip.id]: roadTrip, [gym.id]: gym }));
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new DOMException("denied", "NotAllowedError")) },
+      configurable: true,
+    });
+    render(<SavedPlaylists />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Road trip/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Share/ }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "📋 Copy song list" })));
+    expect(screen.getByRole("alert").textContent).toBe("Couldn't copy here; your browser blocked it.");
+
+    fireEvent.click(screen.getByRole("button", { name: /Gym hype/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Share/ }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

@@ -59,4 +59,19 @@ describe("ExportToMusicApp", () => {
     expect(screen.queryByText(/^Copied/)).toBeNull();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
+
+  it("announces the message each time, in a live area that's there before the first press", async () => {
+    stubClipboard(async () => {});
+    const { container } = render(<ExportToMusicApp songs={songs} />);
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live?.textContent).toBe("");
+
+    await pressExport();
+    const first = screen.getByText(/^Copied 2 songs/);
+    expect(live?.contains(first)).toBe(true);
+
+    await pressExport();
+    // Drawn afresh, so a screen reader reads it again even though the words are the same.
+    expect(screen.getByText(/^Copied 2 songs/)).not.toBe(first);
+  });
 });

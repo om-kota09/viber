@@ -19,6 +19,8 @@ export default function ExportToMusicApp({ songs }: { songs: { title: string; ar
     text: string;
     count: number;
     copied: boolean;
+    /** Counts presses, so pressing again redraws the message and screen readers read it again. */
+    press: number;
   } | null>(null);
   // Once the songs change (Trash, Add more, a refined playlist), the copied list is out of date.
   const exported = lastExport?.from === songs ? lastExport : null;
@@ -27,7 +29,7 @@ export default function ExportToMusicApp({ songs }: { songs: { title: string; ar
     const text = importList(songs);
     const copied = await copyText(text);
     if (copied) track("export");
-    setLastExport({ from: songs, text, count: songs.length, copied });
+    setLastExport({ from: songs, text, count: songs.length, copied, press: (lastExport?.press ?? 0) + 1 });
   }
 
   return (
@@ -35,39 +37,42 @@ export default function ExportToMusicApp({ songs }: { songs: { title: string; ar
       <button type="button" className={styles.secondaryButton} onClick={exportSongs}>
         🎵 Export to a music app
       </button>
-      {exported && (
-        <div className={styles.exportHelp} aria-live="polite">
-          <p className={styles.notice}>
-            {exported.copied
-              ? `Copied ${songCount(exported.count)}. Paste them on TuneMyMusic, a free site that makes the playlist in your music app (you sign in to your app there, not on Viber):`
-              : "Couldn't copy automatically. Copy these songs, then paste them on TuneMyMusic, a free site that makes the playlist in your music app (you sign in to your app there, not on Viber):"}
-          </p>
-          {!exported.copied && (
-            <textarea
-              className={styles.input}
-              readOnly
-              value={exported.text}
-              rows={Math.min(exported.count, 6)}
-              aria-label="Songs to copy"
-              onFocus={(event) => event.currentTarget.select()}
-            />
-          )}
-          <span className={styles.openInLinks}>
-            {EXPORT_PAGES.map((page) => (
-              <a
-                key={page.app}
-                href={page.url}
-                target="_blank"
-                rel="noreferrer"
-                className={styles.action}
-                aria-label={`Paste them on TuneMyMusic for ${page.app} (opens a new tab)`}
-              >
-                {page.app} ↗
-              </a>
-            ))}
-          </span>
-        </div>
-      )}
+      {/* Always there, so screen readers are listening before the message arrives. */}
+      <div aria-live="polite">
+        {exported && (
+          <div className={styles.exportHelp} key={exported.press}>
+            <p className={styles.notice}>
+              {exported.copied
+                ? `Copied ${songCount(exported.count)}. Paste them on TuneMyMusic, a free site that makes the playlist in your music app (you sign in to your app there, not on Viber):`
+                : "Couldn't copy automatically. Copy these songs, then paste them on TuneMyMusic, a free site that makes the playlist in your music app (you sign in to your app there, not on Viber):"}
+            </p>
+            {!exported.copied && (
+              <textarea
+                className={styles.input}
+                readOnly
+                value={exported.text}
+                rows={Math.min(exported.count, 6)}
+                aria-label="Songs to copy"
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            )}
+            <span className={styles.openInLinks}>
+              {EXPORT_PAGES.map((page) => (
+                <a
+                  key={page.app}
+                  href={page.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={styles.action}
+                  aria-label={`Paste them on TuneMyMusic for ${page.app} (opens a new tab)`}
+                >
+                  {page.app} ↗
+                </a>
+              ))}
+            </span>
+          </div>
+        )}
+      </div>
     </>
   );
 }
