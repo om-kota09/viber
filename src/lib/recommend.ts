@@ -55,6 +55,8 @@ export interface RecommendedTrack {
   artworkUrl: string | null;
   previewUrl: string | null;
   deezerUrl: string;
+  /** The standard song code when Deezer gave one, so "make it build" needn't ask Deezer for it again. */
+  isrc?: string;
   durationSeconds: number;
   explicit: boolean;
   /** How many independent sources (listener playlists, or songs picked) point to this song. */
@@ -469,6 +471,7 @@ export async function pickTracks(
       artworkUrl: track.album.cover_medium ?? null,
       previewUrl: track.preview || null,
       deezerUrl: track.link,
+      ...(track.isrc ? { isrc: track.isrc } : {}),
       durationSeconds: track.duration,
       explicit: track.explicit_lyrics ?? false,
       playlistHits: hits,

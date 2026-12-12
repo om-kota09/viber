@@ -444,6 +444,33 @@ describe("PlaylistResults Pin and New picks", () => {
     vi.unstubAllGlobals();
   });
 
+  it("sends the song codes the playlist already has, so the server needn't look them up", async () => {
+    installMemoryStorage();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        asked.push(url);
+        return Response.json({ energies: { 1: 0.9, 2: 0.1 }, tempos: {} });
+      }),
+    );
+    const playlist: VibePlaylist = {
+      vibe: "road trip",
+      sourcePlaylistCount: 1,
+      basedOn: "1 listener playlist",
+      tracks: [{ ...song(1), isrc: "USABC2600001" }, song(2)],
+      reserve: [],
+      tuned: false,
+    };
+    render(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} onRefine={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "start slow and build" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refine" })));
+
+    expect(asked).toEqual(["/api/energy?ids=1,2&isrcs=USABC2600001,"]);
+    vi.unstubAllGlobals();
+  });
+
   it("measures a playlist of more than 60 songs in turns, so the last ones are ordered too", async () => {
     installMemoryStorage();
     const asked: string[] = [];

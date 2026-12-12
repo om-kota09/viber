@@ -391,15 +391,20 @@ export default function PlaylistResults({
     const ticket = lookupRef.current; // After the "Checking…" note, which moves it on itself.
     // The server measures up to ENERGY_LOOKUP_LIMIT songs at a time, so a long playlist (after
     // Add more) is asked about in turns, the songs on screen first.
-    const ids = songs.slice(0, MEASURE_LIMIT).map((track) => track.id);
+    const asked = songs.slice(0, MEASURE_LIMIT);
     const measured = { energies: new Map<number, number>(), tempos: new Map<number, number>() };
     const addAll = (into: Map<number, number>, values: unknown) => {
       for (const [id, value] of Object.entries((values as Record<string, number>) ?? {})) into.set(Number(id), Number(value));
     };
     try {
-      for (let start = 0; start < ids.length; start += ENERGY_LOOKUP_LIMIT) {
-        const batch = ids.slice(start, start + ENERGY_LOOKUP_LIMIT);
-        const response = await fetch(`/api/energy?ids=${batch.join(",")}`);
+      for (let start = 0; start < asked.length; start += ENERGY_LOOKUP_LIMIT) {
+        const batch = asked.slice(start, start + ENERGY_LOOKUP_LIMIT);
+        const ids = batch.map((track) => track.id).join(",");
+        // Codes the playlist already has spare the server a Deezer lookup per song.
+        const isrcs = batch.some((track) => track.isrc)
+          ? `&isrcs=${batch.map((track) => track.isrc ?? "").join(",")}`
+          : "";
+        const response = await fetch(`/api/energy?ids=${ids}${isrcs}`);
         const body = await response.json().catch(() => ({}));
         if (lookupRef.current !== ticket) return null;
         if (!response.ok) {

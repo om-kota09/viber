@@ -220,6 +220,14 @@ describe("filling in missing song codes", () => {
     expect(again[0].track.isrc).toBe("CODE5");
     expect(asked.filter((path) => path === "/track/9")).toHaveLength(1);
   });
+
+  it("gives up on codes Deezer is too slow to send, so Feel can't hang on a struggling Deezer", async () => {
+    const hung: DeezerFetch = () => new Promise(() => {});
+    const started = Date.now();
+    const filled = await fillMissingIsrcs([song(11), song(12, "HAS12")], hung, 30, 50);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(filled.map(({ track }) => track.isrc)).toEqual([undefined, "HAS12"]);
+  });
 });
 
 describe("titleWithFeeling", () => {
@@ -254,5 +262,34 @@ describe("soundsFor", () => {
       throw new Error("ReccoBeats answered 503");
     };
     await expect(soundsFor([1], deezer, down)).rejects.toThrow("503");
+  });
+
+  it("uses the codes the playlist already has and asks Deezer only for the rest", async () => {
+    const asked: string[] = [];
+    const deezer: DeezerFetch = async (path) => {
+      asked.push(path);
+      return { isrc: "USABC0000002" };
+    };
+    const lookup = lookupOf({ USABC0000001: feel(0.9), USABC0000002: feel(0.1) });
+    const known = new Map([
+      [1, "USABC0000001"],
+      [3, "not a code"],
+    ]);
+
+    const sounds = await soundsFor([1, 2], deezer, lookup, { known });
+
+    expect(asked).toEqual(["/track/2"]);
+    expect(Object.fromEntries([...sounds].map(([id, sound]) => [id, sound.energy]))).toEqual({ 1: 0.9, 2: 0.1 });
+  });
+
+  it("measures the songs it has codes for when Deezer is too slow to send the rest", async () => {
+    const hung: DeezerFetch = () => new Promise(() => {});
+    const lookup = lookupOf({ USABC0000001: feel(0.7) });
+    const started = Date.now();
+
+    const sounds = await soundsFor([1, 20, 21], hung, lookup, { known: new Map([[1, "USABC0000001"]]), budgetMs: 50 });
+
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect([...sounds.keys()]).toEqual([1]);
   });
 });

@@ -206,6 +206,36 @@ function lookUpIsrc(deezer: DeezerFetch, songId: number): Promise<string | null>
 }
 
 /**
+ * How long finding songs' ISRCs may take in all before the rest count as unknown. Deezer answers
+ * six lookups in about half a second, so 60 songs normally take about 5 seconds; a struggling
+ * Deezer (each lookup near its 8-second timeout) would otherwise hold Feel or "make it build" up
+ * for a minute or more. Lookups still running carry on and are remembered for next time.
+ */
+export const ISRC_LOOKUP_BUDGET_MS = 6000;
+
+/** Each song's ISRC (null: unknown, or not found within `budgetMs`), a few songs at a time. */
+async function lookUpIsrcs(deezer: DeezerFetch, songIds: number[], budgetMs: number): Promise<(string | null)[]> {
+  const found: (string | null)[] = songIds.map(() => null);
+  const deadline = Date.now() + budgetMs;
+  for (let start = 0; start < songIds.length; start += ISRC_LOOKUPS_AT_ONCE) {
+    const left = deadline - Date.now();
+    if (left <= 0) break;
+    const batch = songIds.slice(start, start + ISRC_LOOKUPS_AT_ONCE);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const outOfTime = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), left);
+    });
+    const answers = await Promise.race([Promise.all(batch.map((id) => lookUpIsrc(deezer, id))), outOfTime]);
+    clearTimeout(timer);
+    if (!answers) break;
+    answers.forEach((isrc, index) => {
+      found[start + index] = isrc;
+    });
+  }
+  return found;
+}
+
+/**
  * Fills in the ISRC (the code feelings are looked up by) for the best `limit` songs that lack
  * one. Deezer's artist radio and genre charts leave it out, so Songs, Artists and Genres need
  * one lookup per song; listener playlists include it, so mood playlists cost nothing.
@@ -214,26 +244,34 @@ export async function fillMissingIsrcs<T extends { track: DeezerTrack }>(
   ranked: T[],
   deezer: DeezerFetch,
   limit = ISRC_LOOKUP_LIMIT,
+  budgetMs = ISRC_LOOKUP_BUDGET_MS,
 ): Promise<T[]> {
   const filled = [...ranked];
   const missing = ranked.slice(0, limit).flatMap((entry, index) => (entry.track.isrc ? [] : [index]));
-  for (let start = 0; start < missing.length; start += ISRC_LOOKUPS_AT_ONCE) {
-    const batch = missing.slice(start, start + ISRC_LOOKUPS_AT_ONCE);
-    const isrcs = await Promise.all(batch.map((index) => lookUpIsrc(deezer, ranked[index].track.id)));
-    batch.forEach((index, position) => {
-      const isrc = isrcs[position];
-      if (isrc) filled[index] = { ...ranked[index], track: { ...ranked[index].track, isrc } };
-    });
-  }
+  const isrcs = await lookUpIsrcs(
+    deezer,
+    missing.map((index) => ranked[index].track.id),
+    budgetMs,
+  );
+  missing.forEach((index, position) => {
+    const isrc = isrcs[position];
+    if (isrc) filled[index] = { ...ranked[index], track: { ...ranked[index].track, isrc } };
+  });
   return filled;
 }
 
 /** How many songs one energy request may ask about (a playlist after a few "Add 10 more"). */
 export const ENERGY_LOOKUP_LIMIT = 60;
 
+/** True for a well-formed ISRC, such as "USABC2600001". */
+export function isIsrc(text: string): boolean {
+  return ISRC_PATTERN.test(text);
+}
+
 /**
  * How each song sounds (energy, tempo… from ReccoBeats), by Deezer song id, for ordering a
- * playlist ("make it build") or matching a tempo ("160 bpm"). Songs whose code Deezer or
+ * playlist ("make it build") or matching a tempo ("160 bpm"). `known` gives ISRCs the playlist
+ * already carries, so only the others are looked up on Deezer. Songs whose code Deezer or
  * ReccoBeats doesn't know are left out. Throws if ReccoBeats can't be reached, so the caller can
  * say so instead of claiming an order.
  */
@@ -241,17 +279,23 @@ export async function soundsFor(
   songIds: number[],
   deezer: DeezerFetch,
   lookup: FeelLookup = reccoBeatsLookup,
+  {
+    known = new Map<number, string>(),
+    budgetMs = ISRC_LOOKUP_BUDGET_MS,
+  }: { known?: Map<number, string>; budgetMs?: number } = {},
 ): Promise<Map<number, SongFeel>> {
   const ids = [...new Set(songIds)].slice(0, ENERGY_LOOKUP_LIMIT);
   const isrcs = new Map<number, string>();
-  for (let start = 0; start < ids.length; start += ISRC_LOOKUPS_AT_ONCE) {
-    const batch = ids.slice(start, start + ISRC_LOOKUPS_AT_ONCE);
-    const found = await Promise.all(batch.map((id) => lookUpIsrc(deezer, id)));
-    batch.forEach((id, index) => {
-      const isrc = found[index];
-      if (isrc) isrcs.set(id, isrc);
-    });
+  for (const id of ids) {
+    const isrc = known.get(id);
+    if (isrc && isIsrc(isrc)) isrcs.set(id, isrc);
   }
+  const unknown = ids.filter((id) => !isrcs.has(id));
+  const found = await lookUpIsrcs(deezer, unknown, budgetMs);
+  unknown.forEach((id, index) => {
+    const isrc = found[index];
+    if (isrc) isrcs.set(id, isrc);
+  });
   const feels = await lookup([...isrcs.values()]);
   const sounds = new Map<number, SongFeel>();
   for (const [id, isrc] of isrcs) {

@@ -121,6 +121,16 @@ describe("buildVibePlaylist", () => {
     expect(byTitle("Midnight City")?.sourcePlaylists).toEqual([{ id: 13, title: "late night drive 2" }]);
   });
 
+  it("passes on each song's code from the listener playlists, so measuring it later skips Deezer", async () => {
+    const coded = { ...nightcall, isrc: "FRXYZ1100001" };
+    const deezer = fakeDeezer({ 10: [coded, midnightCity], 11: [coded, midnightCity] });
+
+    const playlist = await buildVibePlaylist("late night drive", deezer);
+
+    expect(playlist.tracks.find((t) => t.title === "Nightcall")?.isrc).toBe("FRXYZ1100001");
+    expect(playlist.tracks.find((t) => t.title === "Midnight City")).not.toHaveProperty("isrc");
+  });
+
   it("counts a remastered version as the same song and caps songs per artist", async () => {
     const deezer = fakeDeezer({
       10: [track(1, "Song A", "Same Artist"), track(2, "Song B", "Same Artist"), track(3, "Song C", "Same Artist")],
