@@ -145,6 +145,7 @@ export default function VibeBuilder() {
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}
+        onRetry={playlist.retry}
         refineNote={playlist.refineNote}
         emptyMessage={(result) =>
           `No listener playlists matched “${result.vibe}”. Try fewer or more common words, like “chill evening” or “road trip”.`

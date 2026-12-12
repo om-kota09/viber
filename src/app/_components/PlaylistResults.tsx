@@ -60,6 +60,7 @@ export default function PlaylistResults({
   shareable = true,
   onRefine,
   refineNote = "",
+  onRetry,
 }: {
   status: PlaylistStatus;
   onChange: (playlist: VibePlaylist) => void;
@@ -69,6 +70,8 @@ export default function PlaylistResults({
   /** "Refine it" under the playlist; left out where refining isn't offered. */
   onRefine?: (text: string) => void;
   refineNote?: string;
+  /** "Try again" under a failed request that might work the second time. */
+  onRetry?: () => void;
 }) {
   const preview = usePreview();
   // The header takes a soft tint of the playlist's album covers.
@@ -584,12 +587,32 @@ export default function PlaylistResults({
       {status.kind === "error" && (
         <p className={styles.error} data-tour-problem>
           {status.message}
+          {status.retryable && onRetry && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className={styles.linkButton}
+                onClick={() => {
+                  onRetry();
+                  // The button goes with the error; keep focus at the playlist as it loads.
+                  focusAfterRender(() => sectionRef.current);
+                }}
+              >
+                Try again
+              </button>
+            </>
+          )}
         </p>
       )}
       {status.kind === "done" && status.playlist.tracks.length === 0 && (
         <>
-          {/* After a refinement that left nothing, you can loosen it right here. */}
-          {onRefine && <RefineBox onRefine={onRefine} note={refineNote} />}
+          {/* After a refinement that left nothing, you can loosen it right here. When the search
+              itself matched nothing there's nothing to refine: only new words in the search help,
+              and a Refine it box beside "try other words" would invite them in the wrong place. */}
+          {onRefine && (removedEverySong || status.playlist.sourcePlaylistCount > 0) && (
+            <RefineBox onRefine={onRefine} note={refineNote} />
+          )}
           <p className={styles.notice} data-tour-problem>
             {emptyText}
           </p>

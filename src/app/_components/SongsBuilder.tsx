@@ -50,6 +50,7 @@ export default function SongsBuilder() {
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}
+        onRetry={playlist.retry}
         refineNote={playlist.refineNote}
         emptyMessage={() => "Couldn’t find songs that listeners connect with those picks. Try a better-known song."}
       />

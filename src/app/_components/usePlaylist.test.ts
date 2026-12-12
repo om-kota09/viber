@@ -120,7 +120,8 @@ describe("usePlaylist when the answer isn't Viber's own", () => {
     vi.stubGlobal("fetch", async () => new Response("<html>504 Gateway Timeout</html>", { status: 504 }));
     const { result } = renderHook(() => usePlaylist());
     await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
-    expect(result.current.status).toEqual({ kind: "error", message: "Something went wrong. Try again." });
+    // A timeout may well work next time, so the page offers Try again.
+    expect(result.current.status).toEqual({ kind: "error", message: "Something went wrong. Try again.", retryable: true });
   });
 });
 
@@ -158,5 +159,45 @@ describe("usePlaylist refining with two of a one-at-a-time setting", () => {
     );
     await waitFor(() => expect(result.current.status.kind).toBe("done"));
     expect(result.current.tuning.decade).toBe(1990);
+  });
+});
+
+describe("usePlaylist when a request fails", () => {
+  it("lets a dropped connection or a failing server be tried again, asking for the same playlist", async () => {
+    const answers = [
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      () => Promise.resolve(Response.json({ error: "Deezer is busy." }, { status: 503 })),
+      () => Promise.resolve(Response.json(playlistFor("late night drive"))),
+    ];
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        asked.push(String(input));
+        return answers.shift()!();
+      }),
+    );
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+    expect(result.current.status).toEqual({
+      kind: "error",
+      message: "Couldn't reach Viber. Check your connection and try again.",
+      retryable: true,
+    });
+
+    await act(async () => result.current.retry());
+    expect(result.current.status).toEqual({ kind: "error", message: "Deezer is busy.", retryable: true });
+
+    await act(async () => result.current.retry());
+    expect(result.current.status.kind).toBe("done");
+    expect(new Set(asked)).toEqual(new Set(["/api/playlist?vibe=late%20night%20drive"]));
+  });
+
+  it("doesn't offer to try again what the server turned down, like words it can't use", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "That vibe is too long." }, { status: 400 })));
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=x", "Loading…"));
+    expect(result.current.status).toEqual({ kind: "error", message: "That vibe is too long.", retryable: false });
   });
 });

@@ -16,7 +16,8 @@ const TUNE_PAUSE_MS = 600;
 export type PlaylistStatus =
   | { kind: "idle" }
   | { kind: "loading"; label: string }
-  | { kind: "error"; message: string }
+  /** `retryable`: the connection or the server failed, so the same request may work if tried again. */
+  | { kind: "error"; message: string; retryable?: boolean }
   /** `link`: the page address that makes this playlist, with its tuning, on pages that have one. */
   | { kind: "done"; playlist: VibePlaylist; link?: string };
 
@@ -76,7 +77,12 @@ export function usePlaylist(linkedTuning?: Tuning) {
         const body = await response.json().catch(() => ({}));
         if (mine !== latest.current) return;
         if (!response.ok) {
-          setStatus({ kind: "error", message: body.error ?? "Something went wrong. Try again." });
+          setStatus({
+            kind: "error",
+            message: body.error ?? "Something went wrong. Try again.",
+            // A busy or failing server (or a rate limit) may answer next time; bad words won't.
+            retryable: response.status >= 500 || response.status === 429,
+          });
           return;
         }
         // A page moving to `pagePath` has already sent the router there with this tuning; changing
@@ -88,7 +94,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
         track("playlist");
       } catch {
         if (mine !== latest.current) return;
-        setStatus({ kind: "error", message: "Couldn't reach Viber. Check your connection and try again." });
+        setStatus({ kind: "error", message: "Couldn't reach Viber. Check your connection and try again.", retryable: true });
       }
     },
     [keepsLink],
@@ -162,6 +168,12 @@ export function usePlaylist(linkedTuning?: Tuning) {
     }, TUNE_PAUSE_MS);
   }
 
+  /** "Try again" after a failed request: asks for the same playlist, with the same settings. */
+  function retry() {
+    const request = lastRequest.current;
+    if (request) fetchPlaylist(request.query, request.label, tuning);
+  }
+
   function showError(message: string) {
     setStatus({ kind: "error", message });
   }
@@ -175,6 +187,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
     load,
     refine,
     refineNote,
+    retry,
     showError,
     updatePlaylist,
     tuning,

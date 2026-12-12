@@ -106,6 +106,7 @@ export default function GenresBuilder() {
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}
+        onRetry={playlist.retry}
         refineNote={playlist.refineNote}
         emptyMessage={(result) => `Couldn’t find songs for ${result.vibe} right now. Try another genre.`}
       />

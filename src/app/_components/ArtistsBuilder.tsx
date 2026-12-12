@@ -57,6 +57,7 @@ export default function ArtistsBuilder() {
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}
+        onRetry={playlist.retry}
         refineNote={playlist.refineNote}
         emptyMessage={() => "Couldn’t find songs that listeners connect with those artists. Try a better-known artist."}
       />

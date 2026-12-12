@@ -47,6 +47,52 @@ describe("PlaylistResults when Tune it settings leave no songs", () => {
     );
     expect(screen.queryByRole("button", { name: "Clear all Tune it settings" })).toBeNull();
     expect(screen.getAllByText("No listener playlists matched.").length).toBeGreaterThan(0);
+    // Nothing to refine: new words go in the search, not in Refine it ("didn't understand").
+    expect(screen.queryByLabelText("Refine it")).toBeNull();
+  });
+
+  it("keeps Refine it when the settings emptied a playlist that had songs, to loosen them there", () => {
+    render(
+      <PlaylistResults
+        status={{ kind: "done", playlist: emptyTuned }}
+        onChange={() => {}}
+        emptyMessage={() => ""}
+        onRefine={() => {}}
+      />,
+    );
+    expect(screen.getByLabelText("Refine it")).toBeTruthy();
+  });
+});
+
+describe("PlaylistResults after a failed request", () => {
+  it("offers Try again when it might work, keeping focus at the playlist", () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(
+      <PlaylistResults
+        status={{ kind: "error", message: "Couldn't reach Viber.", retryable: true }}
+        onChange={() => {}}
+        emptyMessage={() => ""}
+        onRetry={onRetry}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    rerender(
+      <PlaylistResults status={{ kind: "loading", label: "Loading…" }} onChange={() => {}} emptyMessage={() => ""} onRetry={onRetry} />,
+    );
+    expect(document.activeElement?.tagName).toBe("SECTION");
+  });
+
+  it("doesn't offer it for a mistake trying again won't fix", () => {
+    render(
+      <PlaylistResults
+        status={{ kind: "error", message: "Describe a vibe first." }}
+        onChange={() => {}}
+        emptyMessage={() => ""}
+        onRetry={() => {}}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });
 
