@@ -1,5 +1,7 @@
 # Viber
 
+[![CI](https://github.com/om-kota09/viber/actions/workflows/ci.yml/badge.svg)](https://github.com/om-kota09/viber/actions/workflows/ci.yml)
+
 Type how you want to feel ("late night drive", "rainy sunday, kind of sad") and get a playlist of
 real songs that fit it, each with a score for how well it fits and why it was picked.
 
@@ -106,6 +108,9 @@ A few details that took some work:
 
 - Deezer rate-limits pretty aggressively, so the server caches its responses (10 minutes, or a day
   for album data). Repeat searches come back almost instantly.
+- Both outside services can be slow or down, so every request to them gives up after 8 seconds.
+  If Deezer is out, the page says so and offers Try again. If ReccoBeats is out, the playlist
+  still comes back, with a note that Feel couldn't be checked.
 - Voting is limited to 30 votes a minute per visitor, keyed by a hash of the IP address. The
   address itself is never stored.
 - Everything personal (likes, saves, history) stays in `localStorage`. If the browser blocks
