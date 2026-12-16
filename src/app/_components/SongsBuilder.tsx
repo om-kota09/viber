@@ -44,7 +44,7 @@ export default function SongsBuilder() {
         onMakePlaylist={findPlaylistLike}
       >
         <LeanVibeInput value={leanVibe} onChange={setLeanVibe} />
-        <TunePanel tuning={playlist.tuning} onChange={playlist.changeTuning} />
+        <TunePanel tuning={playlist.tuning} onChange={playlist.changeTuning} updating={playlist.updating} />
       </Picker>
       <PlaylistResults
         madeFrom="songs"
@@ -53,6 +53,7 @@ export default function SongsBuilder() {
         onRefine={playlist.refine}
         onRetry={playlist.retry}
         refineNote={playlist.refineNote}
+        onRefineUndo={playlist.undoRefine}
         emptyMessage={() => "Couldn’t find songs that listeners connect with those picks. Try a better-known song."}
       />
     </>

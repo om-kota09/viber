@@ -157,6 +157,7 @@ export default function LikedSongs() {
         onRefine={playlist.refine}
         onRetry={playlist.retry}
         refineNote={playlist.refineNote}
+        onRefineUndo={playlist.undoRefine}
         emptyMessage={() => "Couldn’t find songs like your likes right now. Try again in a moment."}
         shareable={false}
       />

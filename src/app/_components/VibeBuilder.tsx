@@ -140,7 +140,7 @@ export default function VibeBuilder() {
         </fieldset>
       </form>
       {/* Outside the form above: the panel has its own form for blocking artists. */}
-      <TunePanel tuning={playlist.tuning} onChange={playlist.changeTuning} />
+      <TunePanel tuning={playlist.tuning} onChange={playlist.changeTuning} updating={playlist.updating} />
       <PlaylistResults
         madeFrom="vibe"
         status={playlist.status}
@@ -148,6 +148,7 @@ export default function VibeBuilder() {
         onRefine={playlist.refine}
         onRetry={playlist.retry}
         refineNote={playlist.refineNote}
+        onRefineUndo={playlist.undoRefine}
         emptyMessage={(result) =>
           `No listener playlists matched “${result.vibe}”. Try fewer or more common words, like “chill evening” or “road trip”.`
         }

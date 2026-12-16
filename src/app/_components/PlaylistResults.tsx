@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Vote } from "@/lib/feedback";
 import { ENERGY_LOOKUP_LIMIT, FEELING_LABELS } from "@/lib/feelings";
 import { formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
+import { keepPins, keptPinsMessage } from "@/lib/keepPins";
 import { orderByEnergy, parseEnergyArc, type EnergyArc } from "@/lib/energyOrder";
 import { newPicks } from "@/lib/newPicks";
 import { matchesTempo, matchTempo, parseTempo } from "@/lib/tempoMatch";
@@ -79,6 +80,7 @@ export default function PlaylistResults({
   shareable = true,
   onRefine,
   refineNote = "",
+  onRefineUndo,
   onRetry,
   madeFrom,
 }: {
@@ -90,6 +92,8 @@ export default function PlaylistResults({
   /** "Refine it" under the playlist; left out where refining isn't offered. */
   onRefine?: (text: string) => void;
   refineNote?: string;
+  /** Undo for what Refine it last applied, while it can still be taken back. */
+  onRefineUndo?: () => void;
   /** "Try again" under a failed request that might work the second time. */
   onRetry?: () => void;
   /** What the page makes playlists from, named above the title; left out, it just says "Playlist". */
@@ -186,8 +190,35 @@ export default function PlaylistResults({
       setPinned(new Set());
       setSlotNote(null);
       setOpenMoreId(null);
+    } else if (status.kind === "done" && status.pending && !(seenStatus.kind === "done" && seenStatus.pending)) {
+      // A remake starting: what an older New picks or swap under Refine it would undo is going.
+      setSlotNote(null);
     }
   }
+
+  /**
+   * A remake by Tune it or Refine it has come: pins on songs it still has stay (moved on screen
+   * from its reserve if need be), and the message says how many. An older Trash or Swap's Undo
+   * goes, since it would bring back songs from before the remake.
+   */
+  const remakeArrived = useEffectEvent((playlist: VibePlaylist) => {
+    clearToast();
+    const pins = pinnedRef.current;
+    if (pins.size === 0) return;
+    const { playlist: withPins, kept } = keepPins(playlist, pins);
+    setPinned(kept);
+    showToast(keptPinsMessage(kept.size, pins.size));
+    if (withPins !== playlist) onChange(withPins);
+  });
+  const lastStatus = useRef(status);
+  // Before paint, so pinned songs brought on screen don't flash in after the rest.
+  useLayoutEffect(() => {
+    const before = lastStatus.current;
+    lastStatus.current = status;
+    const wasRemaking = before.kind === "done" && Boolean(before.pending);
+    const arrived = status.kind === "done" && !status.pending && !status.pendingError;
+    if (wasRemaking && arrived && status.playlist !== before.playlist) remakeArrived(status.playlist);
+  }, [status]);
   // ...and stops the preview, which lives outside React.
   const { stop } = preview;
   useEffect(() => {
@@ -366,6 +397,12 @@ export default function PlaylistResults({
     clearToast();
   }
 
+  /** Refine it's Undo removes itself, so keyboard focus goes back to the Refine it box. */
+  function undoRefine() {
+    onRefineUndo?.();
+    focusAfterRender(() => focusTarget("refine") ?? sectionRef.current);
+  }
+
   /** "New picks": swaps every unpinned song for the next-best ones, keeping pinned songs in place. */
   function swapForNewPicks(playlist: VibePlaylist) {
     const keptCount = playlist.tracks.filter((track) => pinned.has(track.id)).length;
@@ -508,9 +545,10 @@ export default function PlaylistResults({
     );
   }
 
-  // A new search makes any song lookup still running out of date.
+  // A new search, or a remake by Tune it or Refine it, makes any song lookup still running out
+  // of date.
   useEffect(() => {
-    if (status.kind !== "done") lookupRef.current += 1;
+    if (status.kind !== "done" || status.pending) lookupRef.current += 1;
   }, [status]);
 
   async function orderByArc(playlist: VibePlaylist, arc: EnergyArc) {
@@ -617,6 +655,8 @@ export default function PlaylistResults({
   let announcement = "";
   if (status.kind === "loading") announcement = status.label;
   else if (status.kind === "error") announcement = status.message;
+  else if (status.kind === "done" && status.pending) announcement = "Updating playlist…";
+  else if (status.kind === "done" && status.pendingError) announcement = status.pendingError.message;
   else if (status.kind === "done" && status.playlist.tracks.length === 0) announcement = emptyText;
   else if (status.kind === "done") announcement = `Playlist ready: ${recentTitle(status.playlist)}.`;
 
@@ -686,6 +726,12 @@ export default function PlaylistResults({
             className={styles.playlistHeader}
             style={tint ? ({ "--cover-tint": tint } as CSSProperties) : undefined}
           >
+            {status.pending && (
+              <p className={styles.updating}>
+                <span className={styles.updatingBar} aria-hidden="true" />
+                {status.pending.label}
+              </p>
+            )}
             <div className={styles.playlistHeading}>
               <PlaylistCover songs={status.playlist.tracks} size={HERO_COVER_SIZE} className={styles.heroCover} />
               <div className={styles.playlistHeadingText}>
@@ -823,6 +869,28 @@ export default function PlaylistResults({
               </ShareMenu>
             </div>
           </div>
+          {/* Read out by the status line above; Try again asks for the same change again. */}
+          {status.pendingError && (
+            <p className={`${styles.error} ${styles.remakeError}`}>
+              {status.pendingError.message}
+              {status.pendingError.retryable && onRetry && (
+                <>
+                  {" "}
+                  <button
+                    type="button"
+                    className={styles.linkButton}
+                    onClick={() => {
+                      onRetry();
+                      // The button goes with the message; keep focus at the playlist as it updates.
+                      focusAfterRender(() => sectionRef.current);
+                    }}
+                  >
+                    Try again
+                  </button>
+                </>
+              )}
+            </p>
+          )}
           {status.playlist.searchedInstead && (
             <p className={styles.notice}>
               No listener playlists are named after “{status.playlist.vibe}”, so these are songs for
@@ -839,7 +907,7 @@ export default function PlaylistResults({
             <RefineBox
               onRefine={refine}
               note={slotNote?.text ?? refineNote}
-              onUndo={slotNote?.undo ?? undefined}
+              onUndo={slotNote ? (slotNote.undo ?? undefined) : onRefineUndo && undoRefine}
             />
           )}
           {/* Twelve rows of buttons is a long way to Tab; this jumps past them to Add more. */}
@@ -853,7 +921,12 @@ export default function PlaylistResults({
           >
             Skip to end of playlist
           </a>
-          <ol className={styles.trackList}>
+          {/* While Tune it or Refine it remakes it, the old list stays, dimmed and out of reach. */}
+          <ol
+            className={status.pending ? `${styles.trackList} ${styles.trackListUpdating}` : styles.trackList}
+            aria-busy={Boolean(status.pending) || undefined}
+            inert={Boolean(status.pending)}
+          >
             {status.playlist.tracks.map((track, index) => (
               <TrackRow
                 key={track.id}

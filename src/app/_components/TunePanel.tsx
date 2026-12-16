@@ -35,6 +35,7 @@ export default function TunePanel({
   onChange,
   hideGenreId,
   offerOnlyGenre = true,
+  updating = false,
 }: {
   tuning: Tuning;
   onChange: (tuning: Tuning) => void;
@@ -42,6 +43,8 @@ export default function TunePanel({
   hideGenreId?: number | null;
   /** Whether to offer keeping just one genre (pointless on the Genres page, which already does). */
   offerOnlyGenre?: boolean;
+  /** Whether the playlist on screen is being remade with these settings. */
+  updating?: boolean;
 }) {
   const [genres, setGenres] = useState<GenreList>({ kind: "idle" });
   const [artistDraft, setArtistDraft] = useState("");
@@ -99,6 +102,7 @@ export default function TunePanel({
         Tune it
         {tuning.feeling !== null && ` · Feel: ${FEELING_LABELS[tuning.feeling]}`}
         {count > 0 && ` · ${count} setting${count === 1 ? "" : "s"} on`}
+        {updating && " · Updating…"}
       </summary>
 
       <div className={styles.tuneBody}>

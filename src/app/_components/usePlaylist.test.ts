@@ -201,3 +201,128 @@ describe("usePlaylist when a request fails", () => {
     expect(result.current.status).toEqual({ kind: "error", message: "That vibe is too long.", retryable: false });
   });
 });
+
+describe("usePlaylist remaking a playlist on screen with Tune it or Refine it", () => {
+  const song = (id: number) => ({
+    id,
+    title: `Song ${id}`,
+    artist: `Artist ${id}`,
+    album: "Album",
+    artworkUrl: null,
+    previewUrl: null,
+    deezerUrl: `https://www.deezer.com/track/${id}`,
+    durationSeconds: 200,
+    explicit: false,
+    playlistHits: 2,
+    fitScore: 0.75,
+    fitLabel: "Good fit" as const,
+    reason: "Found in 2 listener playlists",
+  });
+
+  /**
+   * A fake /api/playlist whose songs depend on the era asked for (Song 1-2 for any, Song 90-91
+   * for the 90s), after `delay` ms, answering `failWith` instead while it's set, and counting requests.
+   */
+  function songsServer() {
+    const server = { asked: [] as URLSearchParams[], failWith: null as number | null, delay: 0 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const query = new URLSearchParams(String(input).split("?")[1]);
+        server.asked.push(query);
+        if (server.delay > 0) await new Promise((resolve) => setTimeout(resolve, server.delay));
+        if (server.failWith) return Response.json({ error: "Deezer is busy." }, { status: server.failWith });
+        const first = query.get("decade") === "1990" ? 90 : 1;
+        return Response.json({ ...playlistFor("late night drive"), tracks: [song(first), song(first + 1)] });
+      }),
+    );
+    return server;
+  }
+
+  const shownIds = (status: ReturnType<typeof usePlaylist>["status"]) =>
+    status.kind === "done" ? status.playlist.tracks.map((track) => track.id) : [];
+
+  it("keeps the songs on screen with a note of what's changing, never the loading view", async () => {
+    vi.useFakeTimers();
+    const server = songsServer();
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+    server.delay = 10;
+    const kinds: string[] = [];
+
+    act(() => result.current.changeTuning({ ...NO_TUNING, decade: 1990 }));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    kinds.push(result.current.status.kind);
+    const pending = result.current.status;
+    expect(pending.kind === "done" && pending.pending).toEqual({ label: "Updating with 90s…" });
+    expect(shownIds(pending)).toEqual([1, 2]);
+    expect(result.current.updating).toBe(true);
+    expect(result.current.busy).toBe(false);
+
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    kinds.push(result.current.status.kind);
+    expect(kinds).toEqual(["done", "done"]);
+    expect(shownIds(result.current.status)).toEqual([90, 91]);
+    expect(result.current.updating).toBe(false);
+  });
+
+  it("keeps the old songs and settings when the remake fails, and Try again asks for it again", async () => {
+    vi.useFakeTimers();
+    const server = songsServer();
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+
+    server.failWith = 502;
+    act(() => result.current.changeTuning({ ...NO_TUNING, decade: 1990 }));
+    expect(result.current.tuning.decade).toBe(1990);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    const failed = result.current.status;
+    expect(failed.kind).toBe("done");
+    expect(shownIds(failed)).toEqual([1, 2]);
+    expect(failed.kind === "done" && failed.pendingError).toEqual({
+      message: "Couldn't apply 90s right now. Your playlist is unchanged.",
+      retryable: true,
+    });
+    // Tune it goes back to the settings that made the playlist on screen, and so does the address.
+    expect(result.current.tuning.decade).toBeNull();
+    expect(window.location.search).toBe("?v=late%20night%20drive");
+
+    server.failWith = null;
+    await act(async () => result.current.retry());
+    expect(server.asked.at(-1)?.get("decade")).toBe("1990");
+    expect(shownIds(result.current.status)).toEqual([90, 91]);
+    expect(result.current.tuning.decade).toBe(1990);
+  });
+
+  it("still shows the loading view for a brand-new search", async () => {
+    songsServer();
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+    act(() => void result.current.load("vibe=gym%20hype", "Reading listener playlists…"));
+    expect(result.current.status).toEqual({ kind: "loading", label: "Reading listener playlists…" });
+    expect(result.current.busy).toBe(true);
+    await waitFor(() => expect(result.current.status.kind).toBe("done"));
+  });
+
+  it("Undo after Refine it brings back the playlist and settings from before, without a request", async () => {
+    const server = songsServer();
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+    const before = result.current.status;
+
+    act(() => result.current.refine("only 90s"));
+    await waitFor(() => expect(shownIds(result.current.status)).toEqual([90, 91]));
+    expect(window.location.search).toBe("?v=late%20night%20drive&decade=1990");
+    const requests = server.asked.length;
+
+    act(() => result.current.undoRefine?.());
+    expect(server.asked.length).toBe(requests);
+    expect(result.current.status.kind === "done" && result.current.status.playlist).toBe(
+      before.kind === "done" && before.playlist,
+    );
+    expect(result.current.tuning).toEqual(NO_TUNING);
+    expect(window.location.search).toBe("?v=late%20night%20drive");
+    expect(result.current.refineNote).toBe("Brought back the playlist from before.");
+    expect(result.current.undoRefine).toBeUndefined();
+  });
+});

@@ -552,6 +552,59 @@ a.secondaryButton {
   border-radius: var(--radius-lg);
   background: linear-gradient(160deg, var(--hero-wash) 0%, var(--paper) var(--hero-fade));
   transition: --hero-wash 0.4s ease;
+  /* For the bar that runs along its top while Tune it or Refine it remakes the playlist. */
+  position: relative;
+}
+
+/* "Updating with 90s…" at the top of the header while the playlist is remade. */
+.updating {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--ink-soft);
+}
+
+/* A 3px bar along the header's top edge, clear of its rounded corners, with a stretch of accent
+   sliding across it. Without motion the whole bar stays filled instead. */
+.updatingBar {
+  position: absolute;
+  top: 0;
+  left: var(--radius-lg);
+  right: var(--radius-lg);
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--cover-tint, var(--accent)) 20%, transparent);
+}
+
+.updatingBar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: updatingSlide 1.2s ease-in-out infinite;
+}
+
+@keyframes updatingSlide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .updatingBar::after {
+    width: 100%;
+  }
+}
+
+/* Under the header when a remake failed and the playlist stayed as it was. */
+.remakeError {
+  margin: 0 0 var(--space-4);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -949,6 +1002,12 @@ a.secondaryButton {
   padding: 0;
   margin: 0;
   border-top: 1px solid var(--line);
+  transition: opacity 150ms ease;
+}
+
+/* The old songs while Tune it or Refine it remakes the playlist: still there, dimmed. */
+.trackListUpdating {
+  opacity: 0.55;
 }
 
 /* A song (TrackRow): number, cover, its words and buttons, play. Cover, title and play line up

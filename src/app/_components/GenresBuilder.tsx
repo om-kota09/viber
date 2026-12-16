@@ -69,7 +69,13 @@ export default function GenresBuilder() {
   return (
     <>
       <div className={styles.form}>
-        <TunePanel tuning={playlist.tuning} onChange={playlist.changeTuning} hideGenreId={chosenId} offerOnlyGenre={false} />
+        <TunePanel
+          tuning={playlist.tuning}
+          onChange={playlist.changeTuning}
+          updating={playlist.updating}
+          hideGenreId={chosenId}
+          offerOnlyGenre={false}
+        />
         <p className={styles.label} id="genre-label">
           Pick a genre
         </p>
@@ -109,6 +115,7 @@ export default function GenresBuilder() {
         onRefine={playlist.refine}
         onRetry={playlist.retry}
         refineNote={playlist.refineNote}
+        onRefineUndo={playlist.undoRefine}
         emptyMessage={(result) => `Couldn’t find songs for ${result.vibe} right now. Try another genre.`}
       />
     </>

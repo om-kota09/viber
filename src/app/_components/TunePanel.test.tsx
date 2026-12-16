@@ -30,6 +30,11 @@ describe("TunePanel", () => {
     expect(screen.getByText(/^Tune it/).textContent).toBe("Tune it · Feel: Calm · 2 settings on");
   });
 
+  it("says it's updating in its summary while the playlist is remade", () => {
+    render(<TunePanel tuning={{ ...NO_TUNING, decade: 1990 }} onChange={() => {}} updating />);
+    expect(screen.getByText(/^Tune it/).textContent).toBe("Tune it · 1 setting on · Updating…");
+  });
+
   it("says clean lyrics goes by Deezer's explicit tag rather than promising every song is clean", () => {
     const { container } = render(<TunePanel tuning={NO_TUNING} onChange={() => {}} />);
     expect(screen.getByRole("checkbox", { name: "Clean lyrics only (leave out songs marked explicit)" })).toBeTruthy();
