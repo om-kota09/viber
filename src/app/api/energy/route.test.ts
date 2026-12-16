@@ -31,7 +31,7 @@ describe("GET /api/energy", () => {
           return Response.json({
             content: [
               { isrc: "USABC2600001", energy: 0.8, valence: 0.5, danceability: 0.5, tempo: 120 },
-              { isrc: "USABC2600002", energy: 0.2, valence: 0.5, danceability: 0.5 },
+              { isrc: "USABC2600002", energy: 0.2, valence: 0.9, danceability: 0.5 },
             ],
           });
         }),
@@ -42,7 +42,11 @@ describe("GET /api/energy", () => {
     it("looks up on Deezer only the songs sent without a code", async () => {
       const asked = stubServices();
       const response = await ask("?ids=1,2&isrcs=USABC2600001,");
-      expect(await response.json()).toEqual({ energies: { 1: 0.8, 2: 0.2 }, tempos: { 1: 120 } });
+      expect(await response.json()).toEqual({
+        energies: { 1: 0.8, 2: 0.2 },
+        valences: { 1: 0.5, 2: 0.9 },
+        tempos: { 1: 120 },
+      });
       expect(asked.filter((url) => url.includes("/track/"))).toEqual([expect.stringMatching(/\/track\/2$/)]);
     });
 

@@ -60,6 +60,20 @@ test.describe("editing a playlist in place", () => {
     expect(energies).toEqual([...energies].sort((a, b) => a - b));
   });
 
+  test("the energy shape's Build orders the songs calmest first, with Undo", async ({ page }) => {
+    await makeVibePlaylist(page, "late night drive");
+    const before = await songIds(page);
+
+    await expect(page.getByRole("img", { name: / of \d+ measured$/ })).toBeVisible();
+    await page.getByRole("button", { name: "Build", exact: true }).click();
+
+    await expect(page.getByRole("img", { name: /^Builds / })).toBeVisible();
+    const energies = (await songIds(page)).map((id) => (Number(id) % 10) / 10);
+    expect(energies).toEqual([...energies].sort((a, b) => a - b));
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect.poll(() => songIds(page)).toEqual(before);
+  });
+
   test("Why these songs? says how the playlist was made", async ({ page }) => {
     await makeVibePlaylist(page, "late night drive");
 

@@ -269,8 +269,8 @@ export function isIsrc(text: string): boolean {
 }
 
 /**
- * How each song sounds (energy, tempo… from ReccoBeats), by Deezer song id, for ordering a
- * playlist ("make it build") or matching a tempo ("160 bpm"). `known` gives ISRCs the playlist
+ * How each song sounds (energy, valence, tempo… from ReccoBeats), by Deezer song id, for a
+ * playlist's energy shape, ordering it ("make it build") or matching a tempo ("160 bpm"). `known` gives ISRCs the playlist
  * already carries, so only the others are looked up on Deezer. Songs whose code Deezer or
  * ReccoBeats doesn't know are left out. Throws if ReccoBeats can't be reached, so the caller can
  * say so instead of claiming an order.

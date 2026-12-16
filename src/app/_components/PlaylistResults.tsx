@@ -20,6 +20,7 @@ import { track as trackEvent } from "./analytics";
 import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
 import DownloadM3u from "./DownloadM3u";
+import EnergyShape from "./EnergyShape";
 import ExportToMusicApp from "./ExportToMusicApp";
 import * as Icons from "./icons";
 import LoadingPlaylist from "./LoadingPlaylist";
@@ -42,6 +43,7 @@ import type { PlaylistStatus } from "./usePlaylist";
 import { useCoverTint } from "./useCoverTint";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
 import { usePreview } from "./usePreview";
+import { allMeasured, measureSongs, SoundsUnavailable, useSongSounds, type SoundAnswer } from "./useSongSounds";
 
 /** How long a song that just took another's place stays marked (data-new). */
 const FRESH_MS = 1200;
@@ -70,6 +72,11 @@ const HERO_COVER_SIZE = 128;
 
 /** At most this many songs are measured for "make it build" or "160 bpm" (two server requests). */
 const MEASURE_LIMIT = 2 * ENERGY_LOOKUP_LIMIT;
+
+/** Where a message about a change goes, with its Undo: under Refine it, or the toast. */
+type Report = (text: string, undoAction?: (() => void) | null) => void;
+
+const NO_SONGS: RecommendedTrack[] = [];
 
 /**
  * Shows a playlist's loading, error, empty and finished states, with previews, Like and Dislike
@@ -102,6 +109,11 @@ export default function PlaylistResults({
   madeFrom?: PlaylistSource;
 }) {
   const preview = usePreview();
+  // How each song sounds, for the energy shape in the header; measured after the songs show.
+  const sounds = useSongSounds(status.kind === "done" ? status.playlist.tracks : NO_SONGS);
+  // The order Build, Wind down or Peak last put these songs in, so its button shows pressed
+  // until the songs change.
+  const [arcOrder, setArcOrder] = useState<{ tracks: RecommendedTrack[]; arc: EnergyArc } | null>(null);
   // The header takes a soft tint of the playlist's album covers.
   const tint = useCoverTint(status.kind === "done" ? coverUrls(status.playlist.tracks) : []);
   const { votes, setVote } = useVotes();
@@ -453,52 +465,40 @@ export default function PlaylistResults({
   }
 
   /**
-   * "Make it build" / "wind down": asks how energetic each song is, then puts the playlist in that
-   * order. If the songs changed while it was asking (a Trash, Add more), it leaves them be.
-   */
-  /**
-   * Asks how the songs sound (energy and tempo, by song id). Says why and gives null when it
-   * couldn't, or when the songs changed while it was asking (a Trash, Add more).
+   * Asks how the songs sound (energy and tempo, by song id), from this tab's answers where it can.
+   * Says why and gives null when it couldn't, or when the songs changed while it was asking (a
+   * Trash, Add more).
    */
   async function measure(
     playlist: VibePlaylist,
     songs: RecommendedTrack[],
     checking: string,
+    report: Report,
   ): Promise<{ energies: Map<number, number>; tempos: Map<number, number> } | null> {
-    reportSwap(checking);
-    const ticket = lookupRef.current; // After the "Checking…" note, which moves it on itself.
-    // The server measures up to ENERGY_LOOKUP_LIMIT songs at a time, so a long playlist (after
-    // Add more) is asked about in turns, the songs on screen first.
+    // Up to two server requests' worth, the songs on screen first.
     const asked = songs.slice(0, MEASURE_LIMIT);
-    const measured = { energies: new Map<number, number>(), tempos: new Map<number, number>() };
-    const addAll = (into: Map<number, number>, values: unknown) => {
-      for (const [id, value] of Object.entries((values as Record<string, number>) ?? {})) into.set(Number(id), Number(value));
-    };
+    // Songs the energy shape has measured already need no request, so no "Checking…" either.
+    if (!allMeasured(asked)) report(checking);
+    const ticket = lookupRef.current; // After the "Checking…" note, which moves it on itself.
+    let answers: Map<number, SoundAnswer>;
     try {
-      for (let start = 0; start < asked.length; start += ENERGY_LOOKUP_LIMIT) {
-        const batch = asked.slice(start, start + ENERGY_LOOKUP_LIMIT);
-        const ids = batch.map((track) => track.id).join(",");
-        // Codes the playlist already has spare the server a Deezer lookup per song.
-        const isrcs = batch.some((track) => track.isrc)
-          ? `&isrcs=${batch.map((track) => track.isrc ?? "").join(",")}`
-          : "";
-        const response = await fetch(`/api/energy?ids=${ids}${isrcs}`);
-        const body = await response.json().catch(() => ({}));
-        if (lookupRef.current !== ticket) return null;
-        if (!response.ok) {
-          reportSwap(body.error ?? "Couldn't check how these songs sound right now. Try again in a minute.");
-          return null;
-        }
-        addAll(measured.energies, body.energies);
-        addAll(measured.tempos, body.tempos);
+      answers = await measureSongs(asked);
+    } catch (error) {
+      if (lookupRef.current === ticket) {
+        report(error instanceof SoundsUnavailable ? error.message : "Couldn't reach Viber. Check your connection and try again.");
       }
-    } catch {
-      if (lookupRef.current === ticket) reportSwap("Couldn't reach Viber. Check your connection and try again.");
       return null;
     }
+    if (lookupRef.current !== ticket) return null;
     if (tracksRef.current !== playlist.tracks) {
-      reportSwap("The songs changed while Viber was checking them, so nothing changed. Try again.");
+      report("The songs changed while Viber was checking them, so nothing changed. Try again.");
       return null;
+    }
+    const measured = { energies: new Map<number, number>(), tempos: new Map<number, number>() };
+    for (const [id, answer] of answers) {
+      if (answer === "unmeasured") continue;
+      measured.energies.set(id, answer.energy);
+      if (answer.tempo) measured.tempos.set(id, answer.tempo);
     }
     return measured;
   }
@@ -509,6 +509,7 @@ export default function PlaylistResults({
       playlist,
       [...playlist.tracks, ...playlist.reserve],
       `Checking which songs are near ${bpm} BPM…`,
+      reportSwap,
     );
     if (!measured) return;
     const { tempos } = measured;
@@ -553,26 +554,45 @@ export default function PlaylistResults({
     if (status.kind !== "done" || status.pending) lookupRef.current += 1;
   }, [status]);
 
-  async function orderByArc(playlist: VibePlaylist, arc: EnergyArc) {
-    const measured = await measure(playlist, playlist.tracks, "Checking how energetic each song is…");
+  /**
+   * "Make it build", "wind down" or "peak in the middle" in Refine it (reported under it), or
+   * Build, Wind down or Peak under the energy shape (reported in the toast, nearer the header).
+   */
+  async function orderByArc(playlist: VibePlaylist, arc: EnergyArc, report: Report = reportSwap) {
+    const measured = await measure(playlist, playlist.tracks, "Checking how energetic each song is…", report);
     if (!measured) return;
     const { energies } = measured;
     if (energies.size === 0) {
-      reportSwap("Couldn't find how any of these songs sound, so the order stayed.");
+      report("Couldn't find how any of these songs sound, so the order stayed.");
       return;
     }
     const { tracks, unmeasured } = orderByEnergy(playlist.tracks, energies, arc);
     onChange({ ...playlist, tracks });
+    setArcOrder({ tracks, arc });
     const order = {
       build: "Ordered from calmest to most energetic.",
       "wind down": "Ordered from most energetic to calmest.",
       peak: "Ordered to build to the most energetic songs in the middle, then wind down.",
     }[arc];
     const leftOver = unmeasured > 0 ? ` ${songCount(unmeasured)} couldn't be measured and went to the end.` : "";
-    reportSwap(`${order}${leftOver}`, () => {
+    report(`${order}${leftOver}`, () => {
       onChange(playlist);
-      reportSwap("Put the songs back in their old order.");
+      report("Put the songs back in their old order.");
     });
+  }
+
+  /** Build, Wind down or Peak under the energy shape; Undo puts focus back on the button. */
+  function orderFromShape(playlist: VibePlaylist, arc: EnergyArc) {
+    orderByArc(playlist, arc, (text, undoAction) =>
+      say(
+        text,
+        undoAction &&
+          (() => {
+            undoAction();
+            focusAfterRender(() => focusTarget(`arc-${arc}`));
+          }),
+      ),
+    );
   }
 
   /** Keeps the songs `edit` names (and pinned ones) and gives the rest new picks. */
@@ -789,6 +809,15 @@ export default function PlaylistResults({
                 )}
                 <WhyTheseSongs playlist={status.playlist} />
               </div>
+              <EnergyShape
+                songs={status.playlist.tracks}
+                sounds={sounds}
+                playingId={preview.playingId}
+                onPlay={(song) => preview.toggle(song)}
+                arc={arcOrder?.tracks === status.playlist.tracks ? arcOrder.arc : null}
+                onArc={(arc) => orderFromShape(status.playlist, arc)}
+                disabled={Boolean(status.pending)}
+              />
             </div>
             <div className={styles.playlistActions}>
               {/* The page's one hero action, so it alone wears the brand gradient. */}

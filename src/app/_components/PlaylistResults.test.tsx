@@ -7,6 +7,7 @@ import { installMemoryStorage } from "@/test/memoryStorage";
 import { track } from "./analytics";
 import { useSavedPlaylists } from "./library";
 import PlaylistResults from "./PlaylistResults";
+import { clearSongSounds } from "./useSongSounds";
 
 const emptyTuned: VibePlaylist = {
   vibe: "夜のドライブ",
@@ -17,7 +18,11 @@ const emptyTuned: VibePlaylist = {
   tuned: true,
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // The energy shape's answers last the tab; each test starts with none.
+  clearSongSounds();
+});
 
 /**
  * A song's row, found by its title link (each row's buttons also say the title, for screen
@@ -369,8 +374,9 @@ describe("PlaylistResults button names", () => {
     const controls = [...screen.getAllByRole("button"), ...screen.getAllByRole("link")];
     expect(controls.length).toBeGreaterThan(10);
     for (const control of controls) expect(control.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
-    // Every icon is decorative and kept out of the tab order.
-    const icons = container.querySelectorAll("svg");
+    // Every icon is decorative and kept out of the tab order (the energy shape is a picture with
+    // a name, tested in EnergyShape.test.tsx).
+    const icons = container.querySelectorAll("svg:not([role=img])");
     expect(icons.length).toBeGreaterThan(10);
     for (const icon of icons) {
       expect(icon.getAttribute("aria-hidden")).toBe("true");
@@ -520,6 +526,7 @@ describe("PlaylistResults Pin and New picks", () => {
     fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "start slow and build" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refine" })));
 
+    // One request: the energy shape's, made when the playlist showed, which "make it build" reuses.
     expect(asked).toEqual(["/api/energy?ids=1,2,3,4"]);
     expect(shownSongs()).toEqual(["Song 2", "Song 4", "Song 1", "Song 3"]);
     expect(
@@ -532,6 +539,50 @@ describe("PlaylistResults Pin and New picks", () => {
     vi.unstubAllGlobals();
   });
 
+  it("draws the energy shape after the songs, and its Build reorders them with Undo and no new request", async () => {
+    installMemoryStorage();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        asked.push(url);
+        const energies = { 1: 0.9, 2: 0.1, 3: 0.5, 4: 0.3 };
+        return Response.json({ energies, valences: { 1: 0.5, 2: 0.5, 3: 0.5, 4: 0.5 }, tempos: {} });
+      }),
+    );
+    function Shaped() {
+      const [playlist, setPlaylist] = useState<VibePlaylist>({
+        vibe: "road trip",
+        sourcePlaylistCount: 3,
+        basedOn: "3 listener playlists",
+        tracks: [song(1), song(2), song(3), song(4)],
+        reserve: [],
+        tuned: false,
+      });
+      return <PlaylistResults status={{ kind: "done", playlist }} onChange={setPlaylist} emptyMessage={() => ""} onRefine={() => {}} />;
+    }
+    render(<Shaped />);
+    // The songs are there before the measurements.
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3", "Song 4"]);
+    expect(screen.getByText("Measuring how these songs sound…")).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "Winds down from high-energy to calm · 4 of 4 measured" })).toBeTruthy();
+
+    const build = screen.getByRole("button", { name: "Build" });
+    await act(async () => fireEvent.click(build));
+    expect(shownSongs()).toEqual(["Song 2", "Song 4", "Song 3", "Song 1"]);
+    expect(screen.getByRole("img", { name: "Builds from calm to high-energy · 4 of 4 measured" })).toBeTruthy();
+    expect(build.getAttribute("aria-pressed")).toBe("true");
+    expect(asked).toEqual(["/api/energy?ids=1,2,3,4"]);
+
+    // Undo is in the message at the bottom of the screen, and puts focus back on Build.
+    const toast = screen.getByText("Ordered from calmest to most energetic.").closest("div")!;
+    fireEvent.click(within(toast).getByRole("button", { name: "Undo" }));
+    expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3", "Song 4"]);
+    expect(build.getAttribute("aria-pressed")).toBe("false");
+    expect(document.activeElement).toBe(build);
+    vi.unstubAllGlobals();
+  });
+
   it("Refine it “160 bpm” keeps songs near that tempo and swaps in ones that are, with Undo", async () => {
     installMemoryStorage();
     const asked: string[] = [];
@@ -540,7 +591,8 @@ describe("PlaylistResults Pin and New picks", () => {
       vi.fn(async (url: string) => {
         asked.push(url);
         // Songs 1 and 3 keep step (3 at half time); 2 is too slow; spare 5 is off, 6 fits.
-        return Response.json({ energies: {}, tempos: { 1: 162, 2: 118, 3: 79, 5: 100, 6: 157 } });
+        const energies = { 1: 0.5, 2: 0.5, 3: 0.5, 5: 0.5, 6: 0.5 };
+        return Response.json({ energies, tempos: { 1: 162, 2: 118, 3: 79, 5: 100, 6: 157 } });
       }),
     );
     const onRefine = vi.fn();
@@ -560,7 +612,8 @@ describe("PlaylistResults Pin and New picks", () => {
     fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "running at 160 bpm" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refine" })));
 
-    expect(asked).toEqual(["/api/energy?ids=1,2,3,5,6"]);
+    // The songs on screen were measured for the energy shape already; only the spares are asked about.
+    expect(asked).toEqual(["/api/energy?ids=1,2,3", "/api/energy?ids=5,6"]);
     expect(shownSongs()).toEqual(["Song 1", "Song 6", "Song 3"]);
     expect(screen.getByText(/^Near 160 BPM \(or half or double it\): kept 2 songs, swapped in 1 song\./)).toBeTruthy();
     expect(onRefine).not.toHaveBeenCalled();
@@ -657,20 +710,23 @@ describe("PlaylistResults Pin and New picks", () => {
   });
 
   describe("a song lookup that's still running", () => {
-    /** Answers /api/energy only when `answer` is called; everything else (votes) at once. */
+    /**
+     * Answers /api/energy (the energy shape's request, which Refine it shares) only when `answer`
+     * is called; everything else (votes) at once.
+     */
     function holdEnergy(body: object) {
-      let answer = () => {};
+      const held: (() => void)[] = [];
       vi.stubGlobal(
         "fetch",
         vi.fn((url: string) =>
           url.startsWith("/api/energy")
             ? new Promise<Response>((resolve) => {
-                answer = () => resolve(Response.json(body));
+                held.push(() => resolve(Response.json(body)));
               })
             : Promise.resolve(new Response("{}", { status: 200 })),
         ),
       );
-      return () => answer();
+      return () => held.splice(0).forEach((answer) => answer());
     }
     function Refinable() {
       const [playlist, setPlaylist] = useState<VibePlaylist>({
@@ -710,7 +766,7 @@ describe("PlaylistResults Pin and New picks", () => {
     it("keeps a song pinned while it ran", async () => {
       installMemoryStorage();
       // Only song 1 keeps step with 160; spare 6 does too.
-      const answer = holdEnergy({ energies: {}, tempos: { 1: 160, 6: 161 } });
+      const answer = holdEnergy({ energies: { 1: 0.5, 2: 0.5, 3: 0.5, 5: 0.5, 6: 0.5 }, tempos: { 1: 160, 6: 161 } });
       render(<Refinable />);
       await ask("160 bpm");
 

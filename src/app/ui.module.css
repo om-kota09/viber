@@ -792,6 +792,182 @@ a.secondaryButton {
   }
 }
 
+/* The energy shape: a column at the header's right on wide screens; under the title, the full
+   width, beside its buttons, on narrower ones. Its height is the same while it measures and once
+   it's drawn, so nothing under it moves when the line fills in. */
+.energyShape {
+  flex: none;
+  width: 216px;
+  margin-left: auto;
+  display: grid;
+  grid-template-areas:
+    "plot"
+    "caption"
+    "arcs";
+  gap: var(--space-1);
+}
+
+.energyPlot {
+  grid-area: plot;
+  position: relative;
+  height: 56px;
+}
+
+/* The line and dots sit inside the box by half a dot, so the end dots aren't cut off. */
+.energyLines,
+.energyDots {
+  position: absolute;
+  inset: var(--space-1) var(--space-2);
+}
+
+.energyLines {
+  width: calc(100% - 2 * var(--space-2));
+  height: calc(100% - 2 * var(--space-1));
+  overflow: visible;
+}
+
+.energyBaseline {
+  stroke: var(--line);
+  stroke-width: 1px;
+}
+
+.energyLine {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+}
+
+/* While measuring: a faint stand-in line, so the box isn't empty. */
+.energyPlaceholder {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 4;
+  opacity: 0.5;
+}
+
+/* Grey for tense or sad songs, green for happy ones, mixed in between. */
+.energyDot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--positive) var(--dot-happy, 0%), var(--ink-faint));
+  cursor: pointer;
+  transition:
+    left 0.2s ease,
+    top 0.2s ease;
+}
+
+/* A bigger area to point at than the dot itself. */
+.energyDot::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+/* Unmeasured: hollow, on the baseline. */
+.energyDot[data-unmeasured] {
+  background: var(--paper);
+  border: 1.5px solid var(--ink-faint);
+}
+
+/* The song playing now. */
+.energyDot[data-playing] {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--cover-tint, var(--accent));
+}
+
+/* "7 · Runaway · energy 0.62 · 85 BPM" above the dot under the pointer. */
+.energyTip {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  padding: 2px var(--space-2);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (hover: none) {
+  .energyTip {
+    display: none;
+  }
+}
+
+/* Two lines kept for it, so a longer description doesn't push the buttons down. */
+.energyCaption {
+  grid-area: caption;
+  margin: 0;
+  min-height: calc(2 * 1.4 * var(--text-xs));
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.energyMuted {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
+.energyArcs {
+  grid-area: arcs;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.energyArc {
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energyDot {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .playlistHeading {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  /* Still beside the cover; only the energy shape takes a line of its own. */
+  .playlistHeadingText {
+    flex: 1 1 0;
+  }
+
+  .energyShape {
+    width: 100%;
+    margin-left: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "plot arcs"
+      "caption caption";
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .energyPlot {
+    height: 40px;
+  }
+}
+
+@media (max-width: 520px) {
+  .energyArc {
+    min-height: 44px;
+  }
+}
+
 .cover {
   flex: none;
   border-radius: var(--radius-md);
