@@ -84,8 +84,10 @@ async function askServer(batch: MeasurableSong[]): Promise<Map<number, SoundAnsw
  */
 export async function measureSongs(songs: MeasurableSong[]): Promise<Map<number, SoundAnswer>> {
   const unique = [...new Map(songs.map((song) => [song.id, song])).values()];
-  const missing = unique.filter((song) => !remembered.has(song.id) && !asking.has(song.id));
-  if (remembered.size + missing.length > MAX_REMEMBERED) remembered.clear();
+  const unanswered = (song: MeasurableSong) => !remembered.has(song.id) && !asking.has(song.id);
+  // Forgetting comes first, so songs it forgets are asked about again rather than left unanswered.
+  if (remembered.size + unique.filter(unanswered).length > MAX_REMEMBERED) remembered.clear();
+  const missing = unique.filter(unanswered);
   for (let start = 0; start < missing.length; start += ENERGY_LOOKUP_LIMIT) {
     const batch = missing.slice(start, start + ENERGY_LOOKUP_LIMIT);
     const request = askServer(batch)

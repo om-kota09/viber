@@ -76,7 +76,14 @@ export default function Tutorial() {
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   // It starts by itself the first time this browser visits the home page.
-  if (hydrated && state === null && pathname === "/" && !hasFinishedTutorial(() => window.localStorage)) {
+  // Not after a shared link's offer was shown this visit, even when storage couldn't remember it.
+  if (
+    hydrated &&
+    state === null &&
+    pathname === "/" &&
+    !tourShownThisVisit &&
+    !hasFinishedTutorial(() => window.localStorage)
+  ) {
     setState({ step: 0, finished: false });
   }
 
@@ -211,6 +218,9 @@ export default function Tutorial() {
     for (const selector of candidates) {
       const control = document.querySelector<HTMLElement>(selector);
       if (control) {
+        // Brought to the middle of the screen, where it's clear of the now-playing bar the tour's
+        // Listen step may have started, since the last step may have scrolled it far away.
+        control.scrollIntoView({ block: "center" });
         control.focus({ preventScroll: true });
         return;
       }
@@ -221,6 +231,9 @@ export default function Tutorial() {
 
   const lit = target?.step === state.step ? target.box : null;
   const waiting = lit === null;
+  // A step waiting for a tap on buttons that are all turned off (Play all with no previews) gets
+  // a Next instead, so Skip tutorial isn't the only way on.
+  const stuck = step.waitForTap && !waiting && focusablesIn(step.target).length === 0;
   const problem = waiting && target?.step === state.step ? target.problem : null;
   const width = typeof window === "undefined" ? 0 : window.innerWidth;
   const height = typeof window === "undefined" ? 0 : window.innerHeight;
@@ -309,8 +322,8 @@ export default function Tutorial() {
                 Try another
               </button>
             )}
-            {!step.waitForTap && !waiting && (
-              <button type="button" className={styles.button} onClick={() => go("next")}>
+            {(!step.waitForTap || stuck) && !waiting && (
+              <button type="button" className={styles.button} onClick={() => go(stuck ? "tapped" : "next")}>
                 {state.step === TUTORIAL_STEPS.length - 1 ? "Done" : "Next"}
               </button>
             )}

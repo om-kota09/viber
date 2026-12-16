@@ -41,8 +41,14 @@ export interface PlaylistCard {
 
 const CARD_KEYS = new Set(["title", "songCount", "lengthSeconds", "feeling", "songs", "energy", "hue"]);
 const SONG_KEYS = new Set(["title", "artist", "fit"]);
-/** Anything that reads as a web address. The picture only ever shows names and numbers. */
-const LOOKS_LIKE_URL = /[a-z][a-z0-9+.-]*:\/\/|www\./i;
+/**
+ * Anything that reads as a web address: "scheme://", "www.", "mailto:x" and the like, or a bare
+ * domain on a common ending ("example.com"). The picture only ever shows names and numbers.
+ */
+const URL_PATTERN =
+  "[a-z][a-z0-9+.-]*:\\/\\/|www\\.|\\b(?:javascript|vbscript|mailto|data|tel):(?=\\S)|\\b[a-z0-9-]+\\.(?:com|net|org|io|app|ly|gg|xyz|ru)\\b";
+const LOOKS_LIKE_URL = new RegExp(URL_PATTERN, "i");
+const EVERY_URL_PART = new RegExp(URL_PATTERN, "gi");
 const MAX_PLAYLIST_SONGS = 1000;
 const MAX_LENGTH_SECONDS = 1000 * 60 * 60;
 
@@ -107,7 +113,20 @@ function clip(text: string, limit: number): string {
 }
 
 /**
- * The picture's request from what's on screen: long names are shortened to fit, and the energy
+ * Text cut to fit, with anything that reads as a web address broken up ("www.radio.com" becomes
+ * "www radio com"), so a vibe or song name like that can't make the server turn the picture down.
+ */
+function cardText(text: string, limit: number, fallback: string): string {
+  let shown = clip(text, limit);
+  while (LOOKS_LIKE_URL.test(shown)) {
+    shown = shown.replace(EVERY_URL_PART, (part) => part.replace(/[:./]+/g, " ")).replace(/\s+/g, " ");
+  }
+  return shown.trim() || fallback;
+}
+
+/**
+ * The picture's request from what's on screen: long names are shortened to fit, anything that
+ * reads as a web address is broken up (the server accepts none), and the energy
  * line is only sent when enough songs were measured to draw one.
  */
 export function makePlaylistCard({
@@ -126,12 +145,12 @@ export function makePlaylistCard({
   const measured = energy?.filter((value) => value !== null).length ?? 0;
   const drawEnergy = energy && measured >= MIN_MEASURED_FOR_SHAPE && energy.length <= CARD_MAX_ENERGIES;
   return {
-    title: clip(title, CARD_TITLE_LIMIT),
+    title: cardText(title, CARD_TITLE_LIMIT, "Playlist"),
     songCount: songs.length,
     lengthSeconds: songs.reduce((sum, song) => sum + song.durationSeconds, 0),
     songs: songs.slice(0, CARD_MAX_SONGS).map((song) => ({
-      title: clip(song.title, CARD_FIELD_LIMIT),
-      artist: clip(song.artist, CARD_FIELD_LIMIT),
+      title: cardText(song.title, CARD_FIELD_LIMIT, "Untitled"),
+      artist: cardText(song.artist, CARD_FIELD_LIMIT, "Unknown artist"),
       ...(song.fitScore !== undefined && { fit: song.fitScore }),
     })),
     ...(feeling && { feeling }),

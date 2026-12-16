@@ -48,6 +48,9 @@ describe("POST /api/card", () => {
       { ...playlist, songs: [{ ...song(0), fit: 1.5 }, ...playlist.songs.slice(1)] },
       { ...playlist, songs: [{ ...song(0), title: "https://example.com/win" }, ...playlist.songs.slice(1)] },
       { ...playlist, title: "see www.example.com" },
+      { ...playlist, title: "javascript:alert(1)" },
+      { ...playlist, songs: [{ ...song(0), artist: "mailto:x@y" }, ...playlist.songs.slice(1)] },
+      { ...playlist, songs: [{ ...song(0), title: "evil.com/x" }, ...playlist.songs.slice(1)] },
       { ...playlist, songs: [{ ...song(0), artworkUrl: "a.jpg" }, ...playlist.songs.slice(1)] },
       { ...playlist, songs: [{ ...song(0), artist: "y".repeat(101) }, ...playlist.songs.slice(1)] },
       { ...playlist, energy: [1.2, ...playlist.energy.slice(1)] },
@@ -63,5 +66,18 @@ describe("POST /api/card", () => {
       expect(response.status, JSON.stringify(body).slice(0, 120)).toBe(400);
       expect(response.headers.get("cache-control")).toBe("no-store");
     }
+  });
+
+  it("turns away a body bigger than the limit before reading it", async () => {
+    const request = new Request("http://localhost/api/card", {
+      method: "POST",
+      body: JSON.stringify(playlist),
+      headers: { "content-length": "999999" },
+    });
+    const read = vi.spyOn(request, "text");
+    const response = await POST(request);
+
+    expect(response.status).toBe(400);
+    expect(read).not.toHaveBeenCalled();
   });
 });

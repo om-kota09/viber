@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EvidenceSource, RecommendedTrack, VibePlaylist } from "@/lib/recommend";
 import WhyTheseSongs from "./WhyTheseSongs";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const SOURCE_COUNT = 15;
 
@@ -113,5 +116,57 @@ describe("Why these songs?'s evidence grid", () => {
 
     expect(screen.getByText(/Viber looked through 15 listener playlists/)).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
+  });
+});
+
+describe("Why these songs?'s evidence grid on a narrow screen", () => {
+  it("says there are more columns past the edge, and fades that edge until scrolled to the end", async () => {
+    // jsdom lays nothing out: the box is 300px wide and the grid 444px, reported once watched.
+    let report = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    await openWhy(lateNightDrive);
+    const box = screen.getByRole("region", { name: /Which listener playlists/ });
+    Object.defineProperty(box, "clientWidth", { value: 300 });
+    Object.defineProperty(box, "scrollWidth", { value: 444 });
+    act(() => report());
+
+    expect(screen.getByText("Scroll sideways to see all 15 columns.")).toBeTruthy();
+    expect(box.hasAttribute("data-more-right")).toBe(true);
+    box.scrollLeft = 144;
+    act(() => {
+      fireEvent.scroll(box);
+    });
+    expect(box.hasAttribute("data-more-right")).toBe(false);
+  });
+
+  it("says nothing more when every column fits", async () => {
+    let report = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    await openWhy(lateNightDrive);
+    const box = screen.getByRole("region", { name: /Which listener playlists/ });
+    Object.defineProperty(box, "clientWidth", { value: 728 });
+    Object.defineProperty(box, "scrollWidth", { value: 728 });
+    act(() => report());
+
+    expect(screen.queryByText(/Scroll sideways/)).toBeNull();
+    expect(box.hasAttribute("data-more-right")).toBe(false);
   });
 });

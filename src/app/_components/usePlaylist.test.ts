@@ -294,6 +294,48 @@ describe("usePlaylist remaking a playlist on screen with Tune it or Refine it", 
     expect(result.current.tuning.decade).toBe(1990);
   });
 
+  it("keeps a newer Tune it change in the panel when the remake before it fails", async () => {
+    vi.useFakeTimers();
+    const server = songsServer();
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+
+    server.failWith = 502;
+    server.delay = 300;
+    act(() => result.current.changeTuning({ ...NO_TUNING, feeling: "calm" }));
+    await act(() => vi.advanceTimersByTimeAsync(600)); // The calm remake is on its way...
+    act(() => result.current.changeTuning({ ...NO_TUNING, decade: 1990 })); // ...when 90s is picked.
+    await act(() => vi.advanceTimersByTimeAsync(300)); // The calm remake fails.
+    expect(result.current.tuning.decade).toBe(1990);
+
+    server.failWith = null;
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(shownIds(result.current.status)).toEqual([90, 91]);
+    expect(result.current.tuning).toEqual({ ...NO_TUNING, decade: 1990 });
+    expect(window.location.search).toBe("?v=late%20night%20drive&decade=1990");
+  });
+
+  it("drops a failed remake's Try again once the playlist is changed on screen", async () => {
+    vi.useFakeTimers();
+    const server = songsServer();
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+
+    server.failWith = 502;
+    act(() => result.current.changeTuning({ ...NO_TUNING, decade: 1990 }));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    const failed = result.current.status;
+    expect(failed.kind === "done" && failed.pendingError).toBeTruthy();
+
+    // A Trash: the playlist on screen loses a song.
+    if (failed.kind !== "done") throw new Error("expected a playlist");
+    act(() => result.current.updatePlaylist({ ...failed.playlist, tracks: failed.playlist.tracks.slice(1) }));
+    const edited = result.current.status;
+    expect(shownIds(edited)).toEqual([2]);
+    expect(edited.kind === "done" && edited.pendingError).toBeFalsy();
+    expect(edited.kind === "done" && edited.link).toBe(failed.link);
+  });
+
   it("still shows the loading view for a brand-new search", async () => {
     songsServer();
     const { result } = renderHook(() => usePlaylist(NO_TUNING));

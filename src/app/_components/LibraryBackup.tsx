@@ -13,7 +13,7 @@ import {
 import styles from "../ui.module.css";
 import * as Icons from "./icons";
 import { downloadFile } from "./downloadFile";
-import { readLibrary, restoreLibrary, useLibraryIsEmpty } from "./library";
+import { readLibrary, restoreLibrary, useHasHydrated, useLibraryIsEmpty } from "./library";
 
 function playlists(count: number, kind: string): string {
   return count === 1 ? `1 ${kind} playlist` : `${count} ${kind} playlists`;
@@ -49,6 +49,7 @@ function readFile(file: File): Promise<string> {
  * nothing here yet there's nothing to download, so it only offers to restore a file.
  */
 export default function LibraryBackup() {
+  const hydrated = useHasHydrated();
   const empty = useLibraryIsEmpty();
   const [message, setMessage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -93,6 +94,18 @@ export default function LibraryBackup() {
     setMessage(
       (summary ? `Added ${summary}.` : "Everything in that backup was already here.") +
         (kept ? "" : " This browser isn't letting Viber keep it (its storage may be full or blocked), so it'll be gone when you close this tab."),
+    );
+  }
+
+  // Whether the library is empty is only known in the browser. Until then an invisible stand-in
+  // of the same size holds its place, so the words and icon don't switch in front of the listener.
+  if (!hydrated) {
+    return (
+      <div className={`${styles.tune} ${styles.placeholderHidden}`} aria-hidden="true">
+        <div className={styles.tuneSummary}>
+          <Icons.Save /> Back up or move your library
+        </div>
+      </div>
     );
   }
 

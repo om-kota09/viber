@@ -31,7 +31,7 @@ export function songEvidence(
   const listenerHits = sources.filter((source, index) => !source.chart && inSource(bits, index)).length;
   const onChart = sources.some((source, index) => source.chart && inSource(bits, index));
   const parts = [
-    ...(listenerTotal > 0
+    ...(listenerTotal > 0 && (listenerHits > 0 || !onChart)
       ? [`in ${listenerHits} of ${listenerTotal} listener ${listenerTotal === 1 ? "playlist" : "playlists"}`]
       : []),
     ...(onChart ? ["on the chart"] : []),

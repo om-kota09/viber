@@ -36,15 +36,20 @@ function mostShared(tracks: RecommendedTrack[]): string | null {
   return `The most shared, “${top.title}” by ${top.artist}, turned up in ${top.playlistHits} of them.`;
 }
 
-function order(tracks: RecommendedTrack[], playlist: VibePlaylist): string {
+function order(tracks: RecommendedTrack[], playlist: VibePlaylist, changedHere: boolean): string {
   const inFitOrder = tracks.every((track, index) => index === 0 || track.fitScore <= tracks[index - 1].fitScore);
   if (inFitOrder) return "They're listed best fit first.";
   if (playlist.tunedToTaste) return "They're not strictly best fit first, because songs by artists you liked moved up, or you reordered them.";
-  return "They're not best fit first any more: the order changed since (a reorder, “make it build”, or a swap).";
+  if (changedHere) return "They're not best fit first any more: the order changed since (a reorder, “make it build”, or a swap).";
+  // The server's own order also weighs listeners' votes, a mix of artists and Tune it settings.
+  return "They're not strictly best fit first: listeners' votes, a mix of artists and your Tune it settings also shape the order.";
 }
 
-/** One sentence per step that shaped this playlist, in the order they happened. */
-export function whyTheseSongs(playlist: VibePlaylist): string[] {
+/**
+ * One sentence per step that shaped this playlist, in the order they happened. `changedHere`:
+ * songs were swapped, added or reordered on the page since the playlist was made.
+ */
+export function whyTheseSongs(playlist: VibePlaylist, { changedHere = false }: { changedHere?: boolean } = {}): string[] {
   const { tracks } = playlist;
   const lines: string[] = [];
   if (playlist.searchedInstead) {
@@ -70,6 +75,6 @@ export function whyTheseSongs(playlist: VibePlaylist): string[] {
   if (playlist.tunedToTaste) {
     lines.push(`${count(playlist.tunedToTaste, "song", "songs")} moved up because you liked their artists.`);
   }
-  if (tracks.length > 1) lines.push(order(tracks, playlist));
+  if (tracks.length > 1) lines.push(order(tracks, playlist, changedHere));
   return lines;
 }

@@ -54,6 +54,17 @@ describe("useSongSounds", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("still answers for every song when it has to forget older answers to make room", async () => {
+    stubEnergy();
+    const many = Array.from({ length: 4990 }, (_, index) => ({ id: 1000 + index }));
+    await measureSongs(many);
+    // 5 songs it remembers and 15 new ones go past the 5000 it keeps.
+    const next = [...many.slice(0, 5), ...Array.from({ length: 15 }, (_, index) => ({ id: 100 + index }))];
+    const answers = await measureSongs(next);
+    expect(next.every((song) => answers.get(song.id) !== undefined)).toBe(true);
+    expect(answers.get(1000)).toEqual({ energy: 100, valence: 0.5, tempo: 1100 });
+  });
+
   it("sends the codes the songs carry and asks in batches of 60", async () => {
     const asked = stubEnergy();
     await measureSongs([{ id: 1, isrc: "USABC2600001" }, { id: 2 }]);

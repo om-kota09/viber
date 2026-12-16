@@ -25,8 +25,12 @@ export type Toast = { id: number; text: string; undo: (() => void) | null };
  */
 export function useToast() {
   const [toast, setToast] = useState<Toast | null>(null);
+  // Counts every message, so a new one never takes the id (and the time left) of one cleared just before it.
+  const lastId = useRef(0);
   const show = useCallback((text: string, undo: (() => void) | null = null) => {
-    setToast((previous) => ({ id: (previous?.id ?? 0) + 1, text, undo }));
+    lastId.current += 1;
+    const id = lastId.current;
+    setToast({ id, text, undo });
   }, []);
   const clear = useCallback(() => setToast(null), []);
   return { toast, show, clear };

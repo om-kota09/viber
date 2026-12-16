@@ -15,6 +15,15 @@ function Page({ onUndo }: { onUndo: () => void }) {
       <button type="button" onClick={() => show("Liked “Debaser”.")}>
         Like
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          clear();
+          show("Kept 2 of your 3 pins.");
+        }}
+      >
+        Remake
+      </button>
       <ActionToast toast={toast} onDismiss={clear} name="test" />
     </>
   );
@@ -66,6 +75,15 @@ describe("ActionToast", () => {
 
     act(() => vi.advanceTimersByTime(TOAST_MS - 1000));
     expect(screen.getByText("Liked “Debaser”.")).toBeTruthy();
+  });
+
+  it("gives a message shown right after a clear its own 8 seconds", () => {
+    render(<Page onUndo={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    act(() => vi.advanceTimersByTime(TOAST_MS - 1000));
+    fireEvent.click(screen.getByRole("button", { name: "Remake" }));
+    act(() => vi.advanceTimersByTime(TOAST_MS - 1000));
+    expect(screen.getByText("Kept 2 of your 3 pins.")).toBeTruthy();
   });
 
   it("presses Undo on Ctrl+Z or Cmd+Z, but not while typing in a text box", () => {

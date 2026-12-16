@@ -55,9 +55,19 @@ export default function EnergyShape({
   const measuredCount = readings.filter(Boolean).length;
   const failed = sounds.status === "error" || (sounds.status === "done" && measuredCount < MIN_MEASURED_FOR_SHAPE);
   if (failed) {
+    // The same boxes as while measuring, with the buttons' room kept but empty, so the songs
+    // under it don't jump up when measuring fails.
     return (
-      <div className={styles.energyShape}>
-        <p className={styles.energyMuted}>Couldn&apos;t measure these songs right now</p>
+      <div className={styles.energyShape} data-failed>
+        <div className={styles.energyPlot} aria-hidden="true" />
+        <p className={styles.energyCaption}>Couldn&apos;t measure these songs right now</p>
+        <div className={styles.energyArcs} aria-hidden="true" data-placeholder>
+          {ARCS.map((option) => (
+            <span key={option.arc} className={`${styles.chip} ${styles.energyArc}`}>
+              {option.label}
+            </span>
+          ))}
+        </div>
       </div>
     );
   }

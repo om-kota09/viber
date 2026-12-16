@@ -33,6 +33,30 @@ describe("makePlaylistCard", () => {
     expect(parsePlaylistCard(JSON.parse(JSON.stringify(card)))).toEqual(card);
   });
 
+  it("breaks up names that read as web addresses, and fills in blank ones, so the server still draws the picture", () => {
+    const card = makePlaylistCard({
+      title: "songs like www.radio.com",
+      songs: [
+        { ...song(0), title: "Live at http://www.club.net/live", artist: "DJ mailto:me" },
+        { ...song(1), title: "   ", artist: "Band.io" },
+        { ...song(2), title: "Mr. Brightside", artist: "The Killers" },
+      ],
+    });
+
+    expect(card.title).toBe("songs like www radio com");
+    expect(card.songs[0]).toEqual({ title: "Live at http www club net/live", artist: "DJ mailto me", fit: 0.5 });
+    expect(card.songs[1]).toEqual({ title: "Untitled", artist: "Band io", fit: 0.5 });
+    expect(card.songs[2]).toEqual({ title: "Mr. Brightside", artist: "The Killers", fit: 0.5 });
+    expect(parsePlaylistCard(JSON.parse(JSON.stringify(card)))).toEqual(card);
+  });
+
+  it("doesn't take a colon or a dot in an ordinary name for a web address", () => {
+    const names = ["Data: The Remix", "Pt. 2", "St. Elsewhere", "Love.Me.Do", "Re: Stacks"];
+    const card = makePlaylistCard({ title: "x", songs: names.map((title) => ({ ...song(0), title })) });
+
+    expect(card.songs.map((entry) => entry.title)).toEqual(names);
+  });
+
   it("sends the energy line only when enough songs were measured to draw one", () => {
     const songs = Array.from({ length: 5 }, (_, i) => song(i));
 

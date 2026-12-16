@@ -155,6 +155,14 @@ export default function PlaylistResults({
    * messages or changing songs it no longer knows about.
    */
   const lookupRef = useRef(0);
+  // The playlist as this page last swapped, added to or reordered it, so "Why these songs?" can
+  // say the order changed here only when it did.
+  const [changedHere, setChangedHere] = useState<VibePlaylist | null>(null);
+  /** A swap, a song added or a new order, made here: passed up to the page like any change. */
+  function changeHere(playlist: VibePlaylist) {
+    setChangedHere(playlist);
+    onChange(playlist);
+  }
   /** Shows a message about the last action, with an Undo button when `undoAction` is given. */
   function say(message: string, undoAction: (() => void) | null = null) {
     lookupRef.current += 1; // A newer action: a lookup still running mustn't report over it.
@@ -211,19 +219,37 @@ export default function PlaylistResults({
     }
   }
 
+  // Pins the last remake dropped, for Refine it's Undo to bring back with the songs from before.
+  const pinsDroppedByRemake = useRef<ReadonlySet<number>>(new Set());
   /**
    * A remake by Tune it or Refine it has come: pins on songs it still has stay (moved on screen
    * from its reserve if need be), and the message says how many. An older Trash or Swap's Undo
-   * goes, since it would bring back songs from before the remake.
+   * goes, since it would bring back songs from before the remake. It's a new playlist, so Save
+   * makes a new save rather than replacing the old one. A song playing that the remake left out
+   * stops, or during Play all gives way to the new playlist, so it never plays on with no bar.
    */
-  const remakeArrived = useEffectEvent((playlist: VibePlaylist) => {
+  const remakeArrived = useEffectEvent((playlist: VibePlaylist, before: VibePlaylist) => {
     clearToast();
+    setSavedCopy(null);
+    setFreshIds(new Set());
     const pins = pinnedRef.current;
-    if (pins.size === 0) return;
-    const { playlist: withPins, kept } = keepPins(playlist, pins);
-    setPinned(kept);
-    showToast(keptPinsMessage(kept.size, pins.size));
-    if (withPins !== playlist) onChange(withPins);
+    let shown = playlist;
+    pinsDroppedByRemake.current = new Set();
+    if (pins.size > 0) {
+      const { playlist: withPins, kept } = keepPins(playlist, pins);
+      pinsDroppedByRemake.current = new Set([...pins].filter((id) => !kept.has(id)));
+      setPinned(kept);
+      showToast(keptPinsMessage(kept.size, pins.size));
+      if (withPins !== playlist) onChange(withPins);
+      shown = withPins;
+    }
+    // Play all moves on through the new songs.
+    tracksRef.current = shown.tracks;
+    const stays = new Set(shown.tracks.map((track) => track.id));
+    const gone = before.tracks.filter((track) => !stays.has(track.id));
+    // The song playing last, so a song lined up after it is let go first.
+    gone.sort((a, b) => Number(a.id === preview.playingId) - Number(b.id === preview.playingId));
+    for (const song of gone) preview.skip(song.id);
   });
   const lastStatus = useRef(status);
   // Before paint, so pinned songs brought on screen don't flash in after the rest.
@@ -232,7 +258,9 @@ export default function PlaylistResults({
     lastStatus.current = status;
     const wasRemaking = before.kind === "done" && Boolean(before.pending);
     const arrived = status.kind === "done" && !status.pending && !status.pendingError;
-    if (wasRemaking && arrived && status.playlist !== before.playlist) remakeArrived(status.playlist);
+    if (wasRemaking && arrived && status.playlist !== before.playlist) {
+      remakeArrived(status.playlist, before.playlist);
+    }
   }, [status]);
   // ...and stops the preview, which lives outside React.
   const { stop } = preview;
@@ -368,7 +396,7 @@ export default function PlaylistResults({
     const next = { ...status.playlist, tracks: nextTracks, reserve: rest };
     if (nextTracks.length === 0) setEmptiedHere(next);
     if (replacement) setFreshIds(new Set([replacement.id]));
-    onChange(next);
+    changeHere(next);
     setOpenMoreId(null);
     const nextInLine = nextTracks[Math.min(index, nextTracks.length - 1)];
     focusAfterRender(() => (nextInLine ? focusTarget(`more-${nextInLine.id}`) : sectionRef.current));
@@ -413,7 +441,7 @@ export default function PlaylistResults({
   function addMoreSongs(playlist: VibePlaylist) {
     const added = playlist.reserve.slice(0, MORE_SONGS_AT_ONCE);
     const rest = playlist.reserve.slice(added.length);
-    onChange({ ...playlist, tracks: [...playlist.tracks, ...added], reserve: rest });
+    changeHere({ ...playlist, tracks: [...playlist.tracks, ...added], reserve: rest });
     say(
       rest.length > 0
         ? `Added ${moreSongs(added.length)}. ${rest.length} more available.`
@@ -455,6 +483,10 @@ export default function PlaylistResults({
   /** Refine it's Undo removes itself, so keyboard focus goes back to the Refine it box. */
   function undoRefine() {
     onRefineUndo?.();
+    // The songs from before come back with the pins the remake had to drop.
+    const dropped = pinsDroppedByRemake.current;
+    if (dropped.size > 0) setPinned((current) => new Set([...current, ...dropped]));
+    pinsDroppedByRemake.current = new Set();
     focusAfterRender(() => focusTarget("refine") ?? sectionRef.current);
   }
 
@@ -471,7 +503,7 @@ export default function PlaylistResults({
       return;
     }
     for (const song of swappedOut) preview.skip(song.id);
-    onChange(next);
+    changeHere(next);
     const before = new Set(playlist.tracks.map((track) => track.id));
     setFreshIds(new Set(next.tracks.filter((track) => !before.has(track.id)).map((track) => track.id)));
     const kept = keptCount > 0 ? `, kept ${songCount(keptCount)} you pinned` : "";
@@ -577,7 +609,7 @@ export default function PlaylistResults({
       return;
     }
     for (const song of swappedOut) preview.skip(song.id);
-    onChange(next);
+    changeHere(next);
     reportSwap(
       `Near ${bpm} BPM (or half or double it): ${
         nearCount + pinnedOff > 0 ? `kept ${kept}, ` : ""
@@ -608,7 +640,7 @@ export default function PlaylistResults({
       return;
     }
     const { tracks, unmeasured } = orderByEnergy(playlist.tracks, energies, arc);
-    onChange({ ...playlist, tracks });
+    changeHere({ ...playlist, tracks });
     setArcOrder({ tracks, arc });
     const order = {
       build: "Ordered from calmest to most energetic.",
@@ -655,7 +687,7 @@ export default function PlaylistResults({
       return;
     }
     for (const song of swappedOut) preview.skip(song.id);
-    onChange(next);
+    changeHere(next);
     // Pinned songs stay even when the words didn't name them; say so, or it looks like a mistake.
     const pinnedKept = playlist.tracks.filter((track) => pinned.has(track.id) && !named.has(track.id)).length;
     const alsoPinned = pinnedKept > 0 ? `, including ${pinnedKept} you pinned` : "";
@@ -848,7 +880,6 @@ export default function PlaylistResults({
                     </p>
                   )
                 )}
-                <WhyTheseSongs playlist={status.playlist} />
               </div>
               <EnergyShape
                 songs={status.playlist.tracks}
@@ -860,6 +891,8 @@ export default function PlaylistResults({
                 disabled={Boolean(status.pending)}
               />
             </div>
+            {/* The header's full width, under the cover, so its evidence grid has room for every column. */}
+            <WhyTheseSongs playlist={status.playlist} changedHere={changedHere === status.playlist} />
             <div className={styles.playlistActions}>
               {/* The page's one hero action, so it alone wears the brand gradient. */}
               <button

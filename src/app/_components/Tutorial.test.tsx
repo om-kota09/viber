@@ -300,6 +300,78 @@ describe("Tutorial on a shared playlist link", () => {
     expect(offer()).toBeNull();
   });
 
+  it("doesn't start the tour on the home page after the offer was closed, even with storage blocked", async () => {
+    const { Tutorial, PlaylistResults } = await freshModules();
+    blockStorage();
+    const { rerender } = render(
+      <>
+        <PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />
+        <Tutorial />
+      </>,
+    );
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    });
+
+    navigation.pathname = "/";
+    window.history.replaceState(null, "", "/");
+    rerender(
+      <>
+        <HomeStart />
+        <Tutorial />
+      </>,
+    );
+    await screen.findByLabelText("What's the vibe?");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers Next on Listen when no song has a preview, so Play all can't be pressed", async () => {
+    const { Tutorial, PlaylistResults } = await freshModules();
+    const silent = { ...playlist, tracks: playlist.tracks.map((track) => ({ ...track, previewUrl: null })) };
+    render(
+      <>
+        <PageAround />
+        <PlaylistResults status={{ kind: "done", playlist: silent }} onChange={() => {}} emptyMessage={() => ""} />
+        <Tutorial />
+      </>,
+    );
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    });
+    expect(screen.getByRole("heading", { name: "Listen" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    });
+    expect(screen.getByRole("heading", { name: "Teach it your taste" })).toBeTruthy();
+  });
+
+  it("brings Play all into view as the tour closes, where its focus can be seen", async () => {
+    const { Tutorial, PlaylistResults } = await freshModules();
+    const scrolledTo: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledTo.push(this);
+    };
+    render(
+      <>
+        <PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />
+        <Tutorial />
+      </>,
+    );
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    });
+    scrolledTo.length = 0;
+    await act(async () => {
+      fireEvent.keyDown(document, { key: "Escape" });
+    });
+    const playAll = screen.getByRole("button", { name: "Play all" });
+    expect(document.activeElement).toBe(playAll);
+    expect(scrolledTo.at(-1)).toBe(playAll);
+  });
+
   it("isn't offered to someone who has seen the tutorial", async () => {
     const { Tutorial, PlaylistResults } = await freshModules();
     localStorage.setItem("voober.tutorial", "done");

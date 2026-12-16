@@ -26,8 +26,11 @@ function withinTime<T>(work: Promise<T>, milliseconds: number): Promise<T> {
  * parsePlaylistCard), so the picture can't be made to show a link or someone else's image.
  */
 export async function POST(request: Request) {
+  const tooMuch = "That's too much to put in one picture.";
+  // Turned away before it's read, when the request says how big it is.
+  if (Number(request.headers.get("content-length")) > CARD_BODY_LIMIT) return refuse(tooMuch, 400);
   const text = await request.text();
-  if (text.length > CARD_BODY_LIMIT) return refuse("That's too much to put in one picture.", 400);
+  if (text.length > CARD_BODY_LIMIT) return refuse(tooMuch, 400);
   let body: unknown;
   try {
     body = JSON.parse(text);

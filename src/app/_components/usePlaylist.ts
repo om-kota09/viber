@@ -118,8 +118,11 @@ export function usePlaylist(linkedTuning?: Tuning) {
         }
         // The playlist on screen stays, with the settings and the link that made it.
         failedRemake.current = { tuning: withTuning, change: change ?? "" };
-        setTuning(madeWith.current);
-        if (now.link) showLink(now.link, madeWith.current);
+        // A newer Tune it change still waiting to remake it keeps the panel and the link it set.
+        if (!pendingTune.current) {
+          setTuning(madeWith.current);
+          if (now.link) showLink(now.link, madeWith.current);
+        }
         setRefineNote({ text: "", before: null });
         setStatus({
           kind: "done",
@@ -275,7 +278,8 @@ export function usePlaylist(linkedTuning?: Tuning) {
   function updatePlaylist(playlist: VibePlaylist) {
     const now = statusRef.current;
     const shown: ShownPlaylist | null = now.kind === "done" ? now : null;
-    setStatus({ ...shown, kind: "done", playlist });
+    // A failed remake's message and Try again go: Try again would throw away this change.
+    setStatus({ kind: "done", playlist, link: shown?.link, pending: shown?.pending });
   }
 
   const before = refineNote.before;

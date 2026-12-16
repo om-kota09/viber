@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LibraryBackup from "./LibraryBackup";
 
@@ -101,5 +102,14 @@ describe("LibraryBackup", () => {
     expect(screen.getByText("Have a backup file? Restore it")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Download backup" })).toBeNull();
     expect(screen.getByRole("button", { name: "Restore from a backup" })).toBeTruthy();
+  });
+});
+
+describe("LibraryBackup before the page is running in the browser", () => {
+  it("holds its place with an invisible stand-in, not wording that switches once the library is read", () => {
+    const html = renderToString(<LibraryBackup />);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain("Restore it");
+    expect(html).not.toContain("<details");
   });
 });

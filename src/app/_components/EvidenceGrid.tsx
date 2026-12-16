@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { inSource } from "@/lib/evidence";
 import { shortPlaylistName } from "@/lib/format";
 import type { EvidenceSource, VibePlaylist } from "@/lib/recommend";
@@ -29,8 +29,36 @@ function SourceHeader({ source, number }: { source: EvidenceSource; number: numb
  * per listener playlist (and a genre's chart), darker for playlists named for the whole vibe.
  * Scrolls sideways in its own box when it is wider than the screen.
  */
+/**
+ * Whether a box scrolling sideways has more to show: at all, and past its right edge now.
+ * Checked when the box changes size and as it scrolls.
+ */
+function useSidewaysMore(box: RefObject<HTMLElement | null>) {
+  const [more, setMore] = useState({ overflows: false, toTheRight: false });
+  useEffect(() => {
+    const element = box.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const overflows = element.scrollWidth > element.clientWidth + 1;
+      const toTheRight = overflows && element.scrollLeft + element.clientWidth < element.scrollWidth - 1;
+      setMore((last) => (last.overflows === overflows && last.toTheRight === toTheRight ? last : { overflows, toTheRight }));
+    };
+    // It also reports once as soon as it starts watching.
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    element.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", update);
+    };
+  }, [box]);
+  return more;
+}
+
 export default function EvidenceGrid({ playlist }: { playlist: VibePlaylist }) {
   const captionId = useId();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const more = useSidewaysMore(scrollRef);
   const sources = playlist.evidenceSources ?? [];
   const hasChart = sources.some((source) => source.chart);
   const hasPartial = sources.some((source) => source.weight === "partial");
@@ -45,7 +73,14 @@ export default function EvidenceGrid({ playlist }: { playlist: VibePlaylist }) {
         {caption}
       </p>
       {/* Focusable, so it can be scrolled sideways from the keyboard. */}
-      <div className={styles.evidenceScroll} role="region" aria-labelledby={captionId} tabIndex={0}>
+      <div
+        ref={scrollRef}
+        className={styles.evidenceScroll}
+        role="region"
+        aria-labelledby={captionId}
+        tabIndex={0}
+        data-more-right={more.toTheRight || undefined}
+      >
         <table>
           <caption id={captionId} className={styles.srOnly}>
             {caption}
@@ -80,6 +115,12 @@ export default function EvidenceGrid({ playlist }: { playlist: VibePlaylist }) {
           </tbody>
         </table>
       </div>
+      {/* On a narrow screen, so the columns past the edge aren't missed (the table reads them all out). */}
+      {more.overflows && (
+        <p className={styles.evidenceScrollHint} aria-hidden="true">
+          Scroll sideways to see all {sources.length} columns.
+        </p>
+      )}
       {hasPartial && (
         <p>Darker squares: the playlist&apos;s name has every word of the vibe. Lighter: only some, so it counts less.</p>
       )}

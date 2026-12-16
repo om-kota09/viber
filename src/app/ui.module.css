@@ -540,6 +540,11 @@ a.secondaryButton {
   background: var(--accent);
 }
 
+/* Its border is there, unseen, before it's pressed, so pressing it doesn't make it grow. */
+.chip.skipChip {
+  border: 1.5px solid transparent;
+}
+
 /* A skipped genre is left out, not chosen: struck through in red rather than filled in purple. */
 .skipChip[aria-pressed="true"] {
   color: var(--negative);
@@ -727,11 +732,16 @@ a.secondaryButton {
   }
 }
 
-/* The cover stays beside the title, on phones too. */
+/* The cover stays beside the title, on phones too, level with its top. */
 .playlistHeading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
+}
+
+/* "Why these songs?" under the cover and title, across the header. */
+.playlistHeader > .whyPanel {
+  margin-top: var(--space-3);
 }
 
 /* The words beside the cover may shrink, so a long unbroken vibe wraps inside them. */
@@ -912,10 +922,9 @@ a.secondaryButton {
   color: var(--ink-soft);
 }
 
-.energyMuted {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--ink-soft);
+/* When measuring failed: room kept for the buttons, with nothing to press in it. */
+.energyArcs[data-placeholder] {
+  visibility: hidden;
 }
 
 .energyArcs {
@@ -963,6 +972,16 @@ a.secondaryButton {
 }
 
 @media (max-width: 520px) {
+  /* A phone's width is too narrow to share: the shape takes the whole of it, so its dots don't
+     crowd, with the description and the buttons under it. */
+  .energyShape {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "plot"
+      "caption"
+      "arcs";
+  }
+
   .energyArc {
     min-height: 44px;
   }
@@ -1561,6 +1580,13 @@ a.secondaryButton {
   text-decoration: none;
   /* A recent playlist named with one long word ("#latenightdrive…") breaks inside its pill. */
   overflow-wrap: anywhere;
+}
+
+/* The home page's Try chips are one of its main ways in, so on phones they're full-sized targets. */
+@media (max-width: 520px) {
+  .chipLink {
+    min-height: 44px;
+  }
 }
 
 .chipLink:hover {
@@ -2526,6 +2552,16 @@ a.secondaryButton {
   max-width: 100%;
   overflow-x: auto;
   border-radius: var(--radius-sm);
+}
+
+/* Fades at the right edge while there are columns past it (not while focused, as the fade would
+   hide its focus ring there). */
+.evidenceScroll[data-more-right]:not(:focus-visible) {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+
+.evidenceGrid .evidenceScrollHint {
+  margin-top: var(--space-1);
 }
 
 .evidenceScroll table {

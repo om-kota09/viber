@@ -265,12 +265,12 @@ export function Clock() {
   );
 }
 
-/** Left out on purpose (a skipped genre): a smaller X that sits inside a word-sized chip. */
+/** Left out on purpose (a skipped genre): an X a little smaller than Close's, big enough to read in a chip. */
 export function Cross() {
   return (
     <Icon>
-      <path d="M8 8l8 8" />
-      <path d="M16 8l-8 8" />
+      <path d="M7 7l10 10" />
+      <path d="M17 7L7 17" />
     </Icon>
   );
 }

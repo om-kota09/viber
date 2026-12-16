@@ -72,9 +72,18 @@ describe("whyTheseSongs", () => {
   it("says when the songs aren't in fit order any more, and skips 'most shared' when nothing repeats", () => {
     const shuffled = [song(3, 1), song(1, 1), song(2, 1)];
     shuffled[0] = { ...shuffled[0], fitScore: 0.1 };
-    const lines = whyTheseSongs(playlist(shuffled));
+    const lines = whyTheseSongs(playlist(shuffled), { changedHere: true });
     expect(lines.at(-1)).toBe("They're not best fit first any more: the order changed since (a reorder, “make it build”, or a swap).");
     expect(lines.join(" ")).not.toContain("most shared");
+  });
+
+  it("doesn't claim a reorder or swap when the playlist came out of order, as after a Tune it change", () => {
+    const fromServer = [song(3, 1), song(1, 1), song(2, 1)];
+    fromServer[0] = { ...fromServer[0], fitScore: 0.1 };
+    const lines = whyTheseSongs({ ...playlist(fromServer), tuned: true });
+    expect(lines.at(-1)).toBe(
+      "They're not strictly best fit first: listeners' votes, a mix of artists and your Tune it settings also shape the order.",
+    );
   });
 
   it("says a feeling that couldn't be checked didn't change anything", () => {
