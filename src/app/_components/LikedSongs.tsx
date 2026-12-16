@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { filterSongs } from "@/lib/format";
 import { SONG_ORDERS, sortSongs, type SongOrder } from "@/lib/librarySort";
 import { MAX_SEEDS } from "@/lib/seeds";
 import styles from "../ui.module.css";
 import ActionToast, { useToast } from "./ActionToast";
+import EmptyLibraryStart from "./EmptyLibraryStart";
 import * as Icons from "./icons";
 import { useHasHydrated, useLikedSongs, useVotes, type LikedSong } from "./library";
 import PlaylistResults from "./PlaylistResults";
@@ -74,10 +74,10 @@ export default function LikedSongs() {
     return (
       <>
         <p className={styles.notice} tabIndex={-1} data-focus="liked-empty">
-          No liked songs yet. Make a playlist from a <Link href="/vibe">vibe</Link>,{" "}
-          <Link href="/songs">songs</Link> or <Link href="/artists">artists</Link> and press Like on
-          the ones you love. They&apos;ll show up here.
+          No liked songs yet. Press Like on songs you love and they land here. Like a few and Viber
+          can make a playlist from your likes.
         </p>
+        <EmptyLibraryStart />
         {toastBar}
       </>
     );

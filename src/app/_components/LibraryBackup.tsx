@@ -13,7 +13,7 @@ import {
 import styles from "../ui.module.css";
 import * as Icons from "./icons";
 import { downloadFile } from "./downloadFile";
-import { readLibrary, restoreLibrary } from "./library";
+import { readLibrary, restoreLibrary, useLibraryIsEmpty } from "./library";
 
 function playlists(count: number, kind: string): string {
   return count === 1 ? `1 ${kind} playlist` : `${count} ${kind} playlists`;
@@ -45,19 +45,17 @@ function readFile(file: File): Promise<string> {
 
 /**
  * "Back up or move your library": everything Viber keeps lives in this browser only, so this
- * saves it as a file, and reads such a file back in here or in another browser or phone.
+ * saves it as a file, and reads such a file back in here or in another browser or phone. With
+ * nothing here yet there's nothing to download, so it only offers to restore a file.
  */
 export default function LibraryBackup() {
+  const empty = useLibraryIsEmpty();
   const [message, setMessage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
   function downloadBackup() {
     const library = readLibrary();
     const counts = countLibrary(library);
-    if (counts.liked + counts.saved + counts.disliked === 0) {
-      setMessage("Nothing to back up yet. Like a song or save a playlist first.");
-      return;
-    }
     const now = new Date();
     try {
       downloadFile(backupFileName(now), makeBackup(library, now), "application/json");
@@ -100,17 +98,29 @@ export default function LibraryBackup() {
 
   return (
     <details className={styles.tune}>
-      <summary className={styles.tuneSummary}><Icons.Save /> Back up or move your library</summary>
+      <summary className={styles.tuneSummary}>
+        {empty ? (
+          <>
+            <Icons.Upload /> Have a backup file? Restore it
+          </>
+        ) : (
+          <>
+            <Icons.Save /> Back up or move your library
+          </>
+        )}
+      </summary>
       <div className={styles.tuneBody}>
         <p className={styles.tuneNote}>
-          Your likes, dislikes and saved playlists live only in this browser. Download a backup to keep
-          them safe, then restore it here or in another browser or phone. Restoring adds to what&apos;s
-          here and never deletes anything.
+          {empty
+            ? "Moving from another browser or phone? Restore the Viber backup file you downloaded there to bring its likes, dislikes and saved playlists here."
+            : "Your likes, dislikes and saved playlists live only in this browser. Download a backup to keep them safe, then restore it here or in another browser or phone. Restoring adds to what's here and never deletes anything."}
         </p>
         <div className={styles.playlistActions}>
-          <button type="button" className={styles.secondaryButton} onClick={downloadBackup}>
-            <Icons.Download /> Download backup
-          </button>
+          {!empty && (
+            <button type="button" className={styles.secondaryButton} onClick={downloadBackup}>
+              <Icons.Download /> Download backup
+            </button>
+          )}
           <button type="button" className={styles.secondaryButton} onClick={() => fileInput.current?.click()}>
             <Icons.Upload /> Restore from a backup
           </button>

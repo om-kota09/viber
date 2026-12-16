@@ -7,7 +7,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Vote } from "@/lib/feedback";
-import { addRecent, type RecentPlaylist } from "@/lib/recent";
+import { addRecent, RECENT_STORAGE_KEY, type RecentPlaylist } from "@/lib/recent";
 import { likedArtistKeys } from "@/lib/taste";
 import {
   mergeLibrary,
@@ -103,7 +103,7 @@ const likedStore = createStore<Record<number, LikedSong>>("voober.liked", {});
 // Disliked songs' details, so they can be listed and taken back (votes only keep ids).
 const dislikedStore = createStore<Record<number, DislikedSong>>("voober.disliked", {});
 const savedStore = createStore<Record<string, SavedPlaylist>>("voober.saved", {});
-const recentStore = createStore<RecentPlaylist[]>("voober.recent", []);
+const recentStore = createStore<RecentPlaylist[]>(RECENT_STORAGE_KEY, []);
 // Set when the listener turns off "Tuned to your likes" (on by default).
 const tasteOffStore = createStore<boolean>("voober.taste-off", false);
 
@@ -323,6 +323,18 @@ export function useVotes() {
   }
 
   return { votes, setVote };
+}
+
+/**
+ * True once the browser's library is known to hold nothing a backup would keep: no liked,
+ * disliked or saved songs. False on the server and while hydrating, when it isn't known yet.
+ */
+export function useLibraryIsEmpty(): boolean {
+  const hydrated = useHasHydrated();
+  const liked = useStore(likedStore);
+  const disliked = useStore(dislikedStore);
+  const saved = useStore(savedStore);
+  return hydrated && [liked, disliked, saved].every((part) => Object.keys(part).length === 0);
 }
 
 /** Everything this browser keeps for Viber, for a backup file. */

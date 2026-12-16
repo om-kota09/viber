@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   cleanPlaylistTitle,
@@ -13,6 +12,7 @@ import { moveSong, withoutSong, withSongAt } from "@/lib/editPlaylist";
 import { PLAYLIST_ORDERS, sortPlaylists, type PlaylistOrder } from "@/lib/librarySort";
 import styles from "../ui.module.css";
 import ActionToast, { useToast } from "./ActionToast";
+import EmptyLibraryStart from "./EmptyLibraryStart";
 import * as Icons from "./icons";
 import { track } from "./analytics";
 import { copyText } from "./clipboard";
@@ -139,11 +139,10 @@ export default function SavedPlaylists() {
   return (
     <>
       {playlists.length === 0 ? (
-        <p className={styles.notice}>
-          No saved playlists yet. Make one from a <Link href="/vibe">vibe</Link>,{" "}
-          <Link href="/songs">songs</Link>, <Link href="/artists">artists</Link> or a{" "}
-          <Link href="/genres">genre</Link>, then press Save playlist.
-        </p>
+        <>
+          <p className={styles.notice}>No saved playlists yet. Press Save on any playlist to keep it here.</p>
+          <EmptyLibraryStart />
+        </>
       ) : (
         <>
           {playlists.length > 1 && (

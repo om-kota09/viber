@@ -8,6 +8,8 @@ import { ViberMark } from "./ViberMark";
 interface NavLink {
   href: string;
   label: string;
+  /** Words after the label that phones leave out to save room; screen readers still read them. */
+  labelEnd?: string;
   /** Shown on hover: what this page does, in one line. */
   hint: string;
 }
@@ -20,18 +22,19 @@ interface NavGroup {
 }
 
 // Every page of the site. The bottom row makes playlists; the top row holds your own
-// music. Add a page to a group when it exists.
+// music. Add a page to a group when it exists. On phones Explore moves up beside Liked and
+// Saved, so the menu takes three rows instead of four.
 const EXPLORE: NavGroup = {
   id: "explore",
   label: null,
-  links: [{ href: "/explore", label: "Explore", hint: "Tap a ready-made mood or genre, no typing" }],
+  links: [{ href: "/explore", label: "Explore", hint: "Tap a ready-made vibe or genre, no typing" }],
 };
 
 const MAKE_PLAYLIST: NavGroup = {
   id: "make",
   label: "Make a playlist from",
   links: [
-    { href: "/vibe", label: "A mood", hint: "Describe a feeling, get songs for it" },
+    { href: "/vibe", label: "A vibe", hint: "Describe a feeling, get songs for it" },
     { href: "/songs", label: "Songs", hint: "Pick songs you love, get more like them" },
     { href: "/artists", label: "Artists", hint: "Pick artists you love, get them and similar artists" },
     { href: "/genres", label: "A genre", hint: "Pick a genre, get what's big in it" },
@@ -42,18 +45,18 @@ const YOUR_MUSIC: NavGroup = {
   id: "yours",
   label: "Your music",
   links: [
-    { href: "/liked", label: "Liked songs", hint: "Every song you pressed Like on" },
-    { href: "/saved", label: "Saved playlists", hint: "Playlists you saved" },
+    { href: "/liked", label: "Liked", labelEnd: " songs", hint: "Every song you pressed Like on" },
+    { href: "/saved", label: "Saved", labelEnd: " playlists", hint: "Playlists you saved" },
   ],
 };
 
 export default function SiteNav() {
   const pathname = usePathname();
 
-  function renderGroup(group: NavGroup) {
+  function renderGroup(group: NavGroup, className?: string) {
     const labelId = group.label ? `nav-${group.id}` : undefined;
     return (
-      <div className={styles.navGroup}>
+      <div className={className ? `${styles.navGroup} ${className}` : styles.navGroup}>
         {group.label && (
           <span className={styles.navGroupLabel} id={labelId}>
             {group.label}:
@@ -68,7 +71,11 @@ export default function SiteNav() {
                 title={link.hint}
                 aria-current={pathname === link.href ? "page" : undefined}
               >
-                {link.label}
+                {/* One run of text, so the space before the phone-hidden words isn't dropped. */}
+                <span>
+                  {link.label}
+                  {link.labelEnd && <span className={styles.wideOnly}>{link.labelEnd}</span>}
+                </span>
               </Link>
             </li>
           ))}
@@ -87,10 +94,13 @@ export default function SiteNav() {
           </span>
           Viber
         </Link>
-        {renderGroup(YOUR_MUSIC)}
+        <div className={styles.navGroup}>
+          {renderGroup(EXPLORE, styles.phoneOnly)}
+          {renderGroup(YOUR_MUSIC)}
+        </div>
       </div>
       <div className={styles.navRow}>
-        {renderGroup(EXPLORE)}
+        {renderGroup(EXPLORE, styles.notOnPhones)}
         {renderGroup(MAKE_PLAYLIST)}
       </div>
     </nav>

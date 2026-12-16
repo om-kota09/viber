@@ -18,6 +18,17 @@ test.describe("making a playlist from a vibe", () => {
     await expect(first.getByRole("link", { name: /^“/ }).first()).toBeVisible();
   });
 
+  test("typing a vibe into the home page's box and pressing Enter makes its playlist", async ({ page }) => {
+    const vibe = "rainy sunday, kind of sad";
+    await page.goto("/");
+    await page.getByRole("textbox", { name: "What's the vibe?" }).fill(vibe);
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(/\/vibe\?v=rainy/);
+    await expect(page.getByText(`Playlist ready: ${vibe}.`)).toBeAttached();
+    await expect(playlistSongs(page)).toHaveCount(12);
+  });
+
   test("fits at least four songs on a phone screen", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "phone", "Measures the phone layout");
     await makeVibePlaylist(page, "late night drive");

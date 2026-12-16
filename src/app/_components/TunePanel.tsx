@@ -103,6 +103,10 @@ export default function TunePanel({
         {tuning.feeling !== null && ` · Feel: ${FEELING_LABELS[tuning.feeling]}`}
         {count > 0 && ` · ${count} setting${count === 1 ? "" : "s"} on`}
         {updating && " · Updating…"}
+        {/* What's inside, while nothing is set (phones leave it out to keep the line short). */}
+        {tuning.feeling === null && count === 0 && !updating && (
+          <span className={`${styles.tuneHint} ${styles.wideOnly}`}>era, feel, hits or deep cuts, clean</span>
+        )}
       </summary>
 
       <div className={styles.tuneBody}>

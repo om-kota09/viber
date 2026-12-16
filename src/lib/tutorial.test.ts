@@ -43,7 +43,7 @@ describe("tutorial steps", () => {
   it("shows the menu so visitors know every other page, without getting longer", () => {
     const menuStep = TUTORIAL_STEPS.find((step) => step.target === "nav");
     expect(menuStep).toBeDefined();
-    for (const page of ["mood", "songs", "artists", "genre", "Explore", "Liked songs", "Saved playlists"]) {
+    for (const page of ["vibe", "songs", "artists", "genre", "Explore", "Liked songs", "Saved playlists"]) {
       expect(menuStep?.text, page).toContain(page);
     }
     expect(TUTORIAL_STEPS.length).toBeLessThanOrEqual(8);

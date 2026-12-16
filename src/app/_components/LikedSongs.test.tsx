@@ -5,6 +5,10 @@ import { installMemoryStorage } from "@/test/memoryStorage";
 import DislikedSongs from "./DislikedSongs";
 import LikedSongs from "./LikedSongs";
 
+// The empty page's Surprise me goes through Next's router.
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 function song(id: number, title: string) {
   return {
     id,
@@ -61,6 +65,9 @@ describe("Liked songs", () => {
     await takeBack(unlikes()[0]);
     expect(screen.getByText(/^No liked songs yet/)).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+    // An empty page offers a way to make a first playlist.
+    expect(screen.getByRole("button", { name: "Surprise me" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Describe a vibe" }).getAttribute("href")).toBe("/vibe");
   });
 
   it("Unlike then Undo puts the song back in Liked songs, with focus on its Unlike", async () => {

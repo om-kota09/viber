@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addRecent, MAX_RECENT, recentChange, recentTitle, type RecentPlaylist } from "./recent";
+import {
+  addRecent,
+  HAS_RECENT_ATTRIBUTE,
+  MARK_RECENT_SCRIPT,
+  MAX_RECENT,
+  recentChange,
+  recentTitle,
+  type RecentPlaylist,
+} from "./recent";
 
 const made = (href: string, madeAt: number): RecentPlaylist => ({ href, title: href, madeAt });
 
@@ -49,5 +57,30 @@ describe("recentChange", () => {
 
   it("adds nothing when the same playlist shows again (after Trash or Add more)", () => {
     expect(recentChange(drive, { ...drive })).toEqual({ add: false });
+  });
+});
+
+describe("MARK_RECENT_SCRIPT", () => {
+  /** Runs the script against a stand-in storage and page, and gives the page's mark, if any. */
+  function mark(getItem: () => string | null): string | undefined {
+    const attributes = new Map<string, string>();
+    const page = { documentElement: { setAttribute: (name: string, value: string) => attributes.set(name, value) } };
+    new Function("localStorage", "document", MARK_RECENT_SCRIPT)({ getItem }, page);
+    return attributes.get(HAS_RECENT_ATTRIBUTE);
+  }
+
+  it("marks the page with how many recent playlists the browser has, and only then", () => {
+    expect(mark(() => JSON.stringify([made("/vibe?v=a", 2), made("/vibe?v=b", 1)]))).toBe("2");
+    expect(mark(() => "[]")).toBeUndefined();
+    expect(mark(() => null)).toBeUndefined();
+  });
+
+  it("leaves the page alone when storage is blocked or the list is unreadable", () => {
+    expect(mark(() => "not json")).toBeUndefined();
+    expect(
+      mark(() => {
+        throw new Error("blocked");
+      }),
+    ).toBeUndefined();
   });
 });

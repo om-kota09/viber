@@ -31,9 +31,21 @@ describe("RecentPlaylists", () => {
     expect(screen.queryByText(/Cleared your recent playlists/)).toBeNull();
   });
 
-  it("shows nothing on a first visit", () => {
+  it("shows nothing on a first visit, and unmarks the page so no room is kept for it", () => {
     storage.removeItem("voober.recent");
+    document.documentElement.setAttribute("data-has-recent", "");
     const { container } = render(<RecentPlaylists />);
-    expect(container.innerHTML).toBe("");
+    expect(container.textContent).toBe("");
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(document.documentElement.hasAttribute("data-has-recent")).toBe(false);
+  });
+
+  it("keeps the page's mark in step with the list through Clear and Undo", () => {
+    render(<RecentPlaylists />);
+    expect(document.documentElement.getAttribute("data-has-recent")).toBe("2");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(document.documentElement.hasAttribute("data-has-recent")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(document.documentElement.getAttribute("data-has-recent")).toBe("2");
   });
 });

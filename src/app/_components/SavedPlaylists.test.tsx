@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installMemoryStorage } from "@/test/memoryStorage";
 import type { SavedPlaylist } from "./library";
 import SavedPlaylists from "./SavedPlaylists";
+
+// The empty page's Surprise me goes through Next's router.
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const roadTrip: SavedPlaylist = {
   id: "road-trip",
@@ -40,6 +44,11 @@ describe("SavedPlaylists", () => {
   it("keeps keyboard focus nearby when Delete and Undo make its button disappear", () => {
     render(<SavedPlaylists />);
     fireEvent.click(screen.getByRole("button", { name: "Delete road trip · Calm" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+    // With nothing saved, the page says how playlists get here and offers a way to make one.
+    expect(screen.getByText("No saved playlists yet. Press Save on any playlist to keep it here.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Surprise me" }));
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/vibe\?v=/));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));

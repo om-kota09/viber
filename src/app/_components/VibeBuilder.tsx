@@ -2,14 +2,13 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { EXAMPLE_VIBES } from "@/lib/moods";
 import { MAX_VIBE_LENGTH } from "@/lib/recommend";
 import { ACTIVITIES, composeVibe, FEELINGS, type HelperChoice } from "@/lib/vibeHelper";
 import styles from "../ui.module.css";
 import PlaylistResults from "./PlaylistResults";
 import TunePanel from "./TunePanel";
 import { useLinkedPlaylist } from "./usePlaylist";
-
-const EXAMPLE_VIBES = ["late night drive", "rainy sunday morning", "gym hype", "chill study"];
 
 export default function VibeBuilder() {
   // A link like /vibe?v=road%20trip (from Explore, or shared) starts with that vibe.

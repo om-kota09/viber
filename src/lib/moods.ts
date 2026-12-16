@@ -13,6 +13,9 @@ export const MOODS: { heading: string; vibes: string[] }[] = [
   { heading: "Seasons & places", vibes: ["summer nights", "cozy fall", "beach day", "christmas"] },
 ];
 
+/** Four vibes to try in one tap, under the vibe box on the home page and the Vibe page. */
+export const EXAMPLE_VIBES = ["late night drive", "rainy sunday morning", "gym hype", "chill study"];
+
 const ALL_VIBES = MOODS.flatMap((group) => group.vibes);
 
 /** A random ready-made vibe, never the same as `previous` (so pressing again always changes it). */

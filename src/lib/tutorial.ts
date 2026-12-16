@@ -20,14 +20,14 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "home",
     target: "surprise",
     title: "Make your first playlist",
-    text: "Tap Surprise me and Viber picks a mood and makes a playlist of real songs for it.",
+    text: "Tap Surprise me and Viber picks a vibe and makes a playlist of real songs for it.",
     waitForTap: true,
   },
   {
     page: "playlist",
     target: "fit",
     title: "The fit score",
-    text: "Each song says how sure Viber is that it fits the vibe. More listeners filing it under this mood means a higher fit.",
+    text: "Each song says how sure Viber is that it fits the vibe. More listeners filing it under this vibe means a higher fit.",
     waitForTap: false,
   },
   {
@@ -62,7 +62,7 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "playlist",
     target: "nav",
     title: "Everything else",
-    text: "Make a playlist from a mood you type, songs, artists or a genre, or tap a ready-made one in Explore. Liked songs and Saved playlists keep your music.",
+    text: "Make a playlist from a vibe you type, songs, artists or a genre, or tap a ready-made one in Explore. Liked songs and Saved playlists keep your music.",
     waitForTap: false,
   },
   {

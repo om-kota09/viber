@@ -11,6 +11,22 @@ export interface RecentPlaylist {
 
 export const MAX_RECENT = 6;
 
+/** Where the list is kept in the browser (the app's earlier name, VooBer, so old lists survive). */
+export const RECENT_STORAGE_KEY = "voober.recent";
+
+/** Set on <html> to how many recent playlists this browser has, so the home page keeps room for them. */
+export const HAS_RECENT_ATTRIBUTE = "data-has-recent";
+
+/**
+ * Run in <head> before the page is drawn: marks <html> with how many recent playlists the browser
+ * has, so their room is kept before the list is read. Storage may be blocked, hence the try.
+ */
+export const MARK_RECENT_SCRIPT = `(function(){try{var r=JSON.parse(localStorage.getItem(${JSON.stringify(
+  RECENT_STORAGE_KEY,
+)})||"[]");if(Array.isArray(r)&&r.length)document.documentElement.setAttribute(${JSON.stringify(
+  HAS_RECENT_ATTRIBUTE,
+)},String(r.length))}catch(e){}})()`;
+
 /**
  * Adds a playlist to the front of the list, dropping an older copy of it and anything past
  * MAX_RECENT. `replaces` is the link of the version it was refined from, which it takes the place of.

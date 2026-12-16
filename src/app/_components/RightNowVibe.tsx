@@ -11,8 +11,15 @@ export default function RightNowVibe() {
   const hydrated = useHasHydrated();
 
   // The server doesn't know the listener's time zone (and Next won't let a page read the clock
-  // while it's built ahead of time), so the clock is read only in the listener's browser.
-  if (!hydrated) return null;
+  // while it's built ahead of time), so the clock is read only in the listener's browser. Until
+  // then an invisible stand-in of the same size holds its place, so nothing below it moves.
+  if (!hydrated) {
+    return (
+      <a className={`${styles.secondaryButton} ${styles.placeholderHidden}`} aria-hidden="true">
+        <Icons.Clock />A vibe for right now
+      </a>
+    );
+  }
 
   const { vibe, when } = vibeForTime(new Date());
   return (

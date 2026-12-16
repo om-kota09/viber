@@ -24,7 +24,7 @@ const GENRES = [
 export default function ExplorePage() {
   return (
     <main className={styles.page}>
-      <PageHeader title="Explore">Not sure what you want? Tap a mood or a genre to get a playlist.</PageHeader>
+      <PageHeader title="Explore">Not sure what you want? Tap a vibe or a genre to get a playlist.</PageHeader>
       <div className={styles.surprise}>
         <SurpriseMe />
       </div>

@@ -95,13 +95,11 @@ describe("LibraryBackup", () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem("voober.liked") ?? "{}")[1]?.title).toBe("No Surprises"));
   });
 
-  it("doesn't download an empty library", () => {
-    const createUrl = vi.spyOn(URL, "createObjectURL");
+  it("with nothing to back up, only offers to restore a file", () => {
     render(<LibraryBackup />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Download backup" }));
-
-    expect(screen.getByText(/^Nothing to back up yet/)).toBeTruthy();
-    expect(createUrl).not.toHaveBeenCalled();
+    expect(screen.getByText("Have a backup file? Restore it")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Download backup" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Restore from a backup" })).toBeTruthy();
   });
 });

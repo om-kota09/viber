@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import type { RecentPlaylist } from "@/lib/recent";
+import { useEffect, useState } from "react";
+import { HAS_RECENT_ATTRIBUTE, type RecentPlaylist } from "@/lib/recent";
 import styles from "../ui.module.css";
 import { useHasHydrated, useRecentPlaylists } from "./library";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
@@ -15,8 +15,19 @@ export default function RecentPlaylists() {
   const [cleared, setCleared] = useState<RecentPlaylist[] | null>(null);
   const focusAfterRender = useFocusAfterRender();
 
-  // Nothing to show on a first visit, or before the browser's list has been read.
-  if (!hydrated || (recent.length === 0 && !cleared)) return null;
+  // The script in layout.tsx marks the page with how many recent playlists this browser has
+  // before it's drawn, so the empty slot below keeps their room until the list is read (no jump).
+  // Kept in step here, so Clear and Undo (or a list changed in another tab) update the mark.
+  const hasRecent = recent.length > 0;
+  useEffect(() => {
+    if (!hydrated) return;
+    if (hasRecent) document.documentElement.setAttribute(HAS_RECENT_ATTRIBUTE, String(recent.length));
+    else document.documentElement.removeAttribute(HAS_RECENT_ATTRIBUTE);
+  }, [hydrated, hasRecent, recent.length]);
+
+  if (!hydrated) return <div className={styles.recentSlot} />;
+  // Nothing to show on a first visit.
+  if (!hasRecent && !cleared) return null;
 
   function clearList() {
     setCleared(recent);
@@ -37,7 +48,7 @@ export default function RecentPlaylists() {
       <h2 className={styles.exploreHeading} id="recent-heading">
         Pick up where you left off
       </h2>
-      {recent.length > 0 && (
+      {hasRecent && (
         <div className={styles.examples}>
           {recent.map((playlist, index) => (
             <Link
