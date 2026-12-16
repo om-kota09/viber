@@ -9,6 +9,7 @@ import {
   songCount,
 } from "@/lib/format";
 import { moveSong, withoutSong, withSongAt } from "@/lib/editPlaylist";
+import { makePlaylistCard } from "@/lib/playlistCard";
 import { PLAYLIST_ORDERS, sortPlaylists, type PlaylistOrder } from "@/lib/librarySort";
 import styles from "../ui.module.css";
 import ActionToast, { useToast } from "./ActionToast";
@@ -267,7 +268,15 @@ export default function SavedPlaylists() {
                         );
                       }}
                       toolbar={
-                        <ShareMenu>
+                        <ShareMenu
+                          // No link makes a saved playlist, so Send to… sends its songs as text.
+                          send={() => ({
+                            title: playlist.title,
+                            text: formatSongList(playlist.title, playlist.songs),
+                            onFallback: () => copySongList(playlist),
+                          })}
+                          card={() => makePlaylistCard({ title: playlist.title, songs: playlist.songs })}
+                        >
                           <button
                             type="button"
                             className={styles.secondaryButton}

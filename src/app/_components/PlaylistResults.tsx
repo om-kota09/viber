@@ -9,7 +9,8 @@ import { orderByEnergy, parseEnergyArc, type EnergyArc } from "@/lib/energyOrder
 import { songEvidence } from "@/lib/evidence";
 import { newPicks } from "@/lib/newPicks";
 import { matchesTempo, matchTempo, parseTempo } from "@/lib/tempoMatch";
-import { playlistName } from "@/lib/playlistName";
+import { hueOfTint, makePlaylistCard, type PlaylistCard } from "@/lib/playlistCard";
+import { playlistName, titleCase } from "@/lib/playlistName";
 import { parseSlotEdit, type SlotEdit } from "@/lib/refineSlots";
 import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
 import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
@@ -24,7 +25,7 @@ import EnergyShape from "./EnergyShape";
 import ExportToMusicApp from "./ExportToMusicApp";
 import * as Icons from "./icons";
 import LoadingPlaylist from "./LoadingPlaylist";
-import ShareMenu from "./ShareMenu";
+import ShareMenu, { type ShareSend } from "./ShareMenu";
 import MoreLikeThis from "./MoreLikeThis";
 import NowPlayingBar from "./NowPlayingBar";
 import OpenIn from "./OpenIn";
@@ -260,9 +261,14 @@ export default function PlaylistResults({
     else say(savedCopy ? `Updated “${name}” in Saved.` : `Saved “${name}”. Find it under Saved.`);
   }
 
+  /** This page's address, which makes the same playlist for whoever opens it. */
+  function playlistLink(): string {
+    return madeLink ? window.location.origin + madeLink : window.location.href;
+  }
+
   /** Copies this page's address, which makes the same playlist for whoever opens it. */
   async function copyLink() {
-    const link = madeLink ? window.location.origin + madeLink : window.location.href;
+    const link = playlistLink();
     const copied = await copyText(link);
     if (copied) trackEvent("share");
     setShareNote(
@@ -281,6 +287,41 @@ export default function PlaylistResults({
         ? `Copied ${songCount(playlist.tracks.length)} as text. Paste them into a message, notes or a music app.`
         : "Couldn't copy here (your browser blocked it). Try another browser or a normal window.",
     );
+  }
+
+  /**
+   * What Send to… shares: the link with a line about it, or, where there's no link to share, the
+   * songs as text. If the share sheet fails, it copies the same thing instead.
+   */
+  function sendDetails(playlist: VibePlaylist): ShareSend {
+    const title = recentTitle(playlist);
+    if (!shareable) {
+      return { title, text: formatSongList(title, playlist.tracks), onFallback: () => copySongList(playlist) };
+    }
+    return {
+      title,
+      text: `${songCount(playlist.tracks.length)} for “${playlist.vibe}”, picked by Viber`,
+      url: playlistLink(),
+      onFallback: copyLink,
+    };
+  }
+
+  /** Share as image's picture of the playlist: its title, Feel, energy line and cover colour. */
+  function cardFor(playlist: VibePlaylist): PlaylistCard {
+    const energy =
+      sounds.status === "done"
+        ? playlist.tracks.map((track) => {
+            const sound = sounds.sounds.get(track.id);
+            return sound && sound !== "unmeasured" ? sound.energy : null;
+          })
+        : undefined;
+    return makePlaylistCard({
+      title: titleCase(playlist.vibe),
+      songs: playlist.tracks,
+      feeling: playlist.feeling,
+      energy,
+      hue: hueOfTint(tint),
+    });
   }
 
   async function sendVote(track: RecommendedTrack, to: Vote | null): Promise<boolean> {
@@ -882,7 +923,13 @@ export default function PlaylistResults({
                 )}
               </button>
               {/* Last, so its panel opens under the whole row of buttons. */}
-              <ShareMenu tourTarget="keep">
+              <ShareMenu
+                tourTarget="keep"
+                send={() => sendDetails(status.playlist)}
+                card={() => cardFor(status.playlist)}
+                note={shareNote}
+                onNote={setShareNote}
+              >
                 {shareable && (
                   <button type="button" className={styles.secondaryButton} onClick={copyLink}>
                     <Icons.Link /> Copy link
@@ -899,9 +946,6 @@ export default function PlaylistResults({
                 <DownloadM3u title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
                 {/* Last, so what it shows after a press sits under the other buttons. */}
                 <ExportToMusicApp songs={status.playlist.tracks} />
-                <p className={styles.shareNote} aria-live="polite">
-                  {shareNote}
-                </p>
               </ShareMenu>
             </div>
           </div>

@@ -171,6 +171,66 @@ describe("PlaylistResults with songs, while the address is still catching up", (
     expect(track).toHaveBeenCalledWith("share");
     expect(screen.getByText("Feel: Sad")).toBeTruthy();
   });
+
+  it("sends the playlist's own link to the share sheet, copying it instead if that fails", async () => {
+    window.history.replaceState(null, "", "/vibe?v=late%20night%20drive");
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => void (copied = text) },
+      configurable: true,
+    });
+    const share = vi.fn(() => Promise.reject(new DOMException("Not allowed", "NotAllowedError")));
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    render(
+      <PlaylistResults
+        status={{ kind: "done", playlist: gymHype, link: "/vibe?v=gym%20hype&feel=sad" }}
+        onChange={() => {}}
+        emptyMessage={() => ""}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Share & export/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Send to…" }));
+
+    expect(share).toHaveBeenCalledWith({
+      title: "gym hype · Sad",
+      text: "1 song for “gym hype”, picked by Viber",
+      url: `${window.location.origin}/vibe?v=gym%20hype&feel=sad`,
+    });
+    expect(await screen.findByText(/Link copied/)).toBeTruthy();
+    expect(copied).toBe(`${window.location.origin}/vibe?v=gym%20hype&feel=sad`);
+    delete (navigator as Partial<Navigator>).share;
+  });
+
+  it("asks for a picture of the playlist with its title, Feel and fits, and no covers", async () => {
+    const asked: { url: string; body?: string }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        asked.push({ url, body: init?.body as string | undefined });
+        return url === "/api/card" ? new Response("{}", { status: 500 }) : Response.json({ energies: {} });
+      }),
+    );
+    render(
+      <PlaylistResults
+        status={{ kind: "done", playlist: gymHype, link: "/vibe?v=gym%20hype&feel=sad" }}
+        onChange={() => {}}
+        emptyMessage={() => ""}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Share & export/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Share as image" }));
+
+    expect(await screen.findByText("Couldn't make the image. Try again.")).toBeTruthy();
+    const card = JSON.parse(asked.find(({ url }) => url === "/api/card")!.body!);
+    expect(card).toEqual({
+      title: "Gym Hype",
+      songCount: 1,
+      lengthSeconds: song.durationSeconds,
+      feeling: "sad",
+      songs: [{ title: song.title, artist: song.artist, fit: 0.88 }],
+    });
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("PlaylistResults when Add more uses up the last songs", () => {

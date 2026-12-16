@@ -312,3 +312,24 @@ export function Compass() {
     </Icon>
   );
 }
+
+/** Send to…: a paper plane, for the phone's own share sheet. */
+export function Send() {
+  return (
+    <Icon>
+      <path d="M21 3L10 14" />
+      <path d="M21 3l-6.5 18-4.5-7-7-4.5z" />
+    </Icon>
+  );
+}
+
+/** Share as image: a picture with a hill and a sun. */
+export function Picture() {
+  return (
+    <Icon>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <circle cx="9" cy="10" r="1.75" />
+      <path d="M20.5 16l-5-5-9.5 8.5" />
+    </Icon>
+  );
+}
