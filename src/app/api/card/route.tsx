@@ -2,8 +2,12 @@ import { ImageResponse } from "next/og";
 import PlaylistCardImage from "@/app/_components/PlaylistCardImage";
 import { CARD_BODY_LIMIT, CARD_HEIGHT, CARD_WIDTH, parsePlaylistCard } from "@/lib/playlistCard";
 
-/** A picture that takes longer than this to draw is given up on, so a request can't hold the server. */
-const RENDER_LIMIT_MS = 2000;
+/**
+ * A picture that takes longer than this to draw is given up on, so a request can't hold the server.
+ * The first picture after a cold start loads the drawing engine and fonts, which took over 2 s on a
+ * busy laptop, so the limit leaves room for that.
+ */
+const RENDER_LIMIT_MS = 8000;
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
