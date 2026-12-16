@@ -682,6 +682,153 @@ a.secondaryButton {
   font-size: var(--text-xs);
 }
 
+/* The last action's message and Undo (ActionToast): fixed at the bottom of the screen, so it's in
+   reach without scrolling, and 8px above the now-playing bar while that shows (the bar is 66px
+   tall: 48px buttons, 8px padding and a 1px border, top and bottom; 62px on phones). */
+.toastDock {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  z-index: 10;
+  width: min(728px, calc(100% - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+:global(body):has(.nowPlayingBar) .toastDock {
+  bottom: calc(12px + 66px + var(--space-2));
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  pointer-events: auto;
+  background: var(--paper-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2), var(--raised-highlight);
+  animation: toastIn 150ms ease-out;
+}
+
+.toastText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.toastUndo {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--accent);
+  background: none;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.toastUndo:hover {
+  background: var(--accent-soft);
+}
+
+.toastDismiss {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.toastDismiss:hover {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.toastUndo:focus-visible,
+.toastDismiss:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Keyboard focus moved to a song (after Undo, say) scrolls it clear of the message and the bar. */
+:global(html):has(.nowPlayingBar) {
+  scroll-padding-bottom: 96px;
+}
+
+:global(html):has(.toast) {
+  scroll-padding-bottom: 120px;
+}
+
+:global(html):has(.toast):has(.nowPlayingBar) {
+  scroll-padding-bottom: 200px;
+}
+
+/* Keeps the end of the list (and Add more) clear of the message; ActionToast sets its height. */
+.toastSpacer {
+  height: 72px;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* A song that just took another's place (Trash, Swap, New picks) glows for a moment. */
+.track[data-new] {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  animation: freshTrack 1.2s ease-out;
+}
+
+@keyframes freshTrack {
+  from {
+    outline-color: var(--accent);
+  }
+}
+
+/* Without motion the outline stays still while it's marked, then goes. */
+@media (prefers-reduced-motion: reduce) {
+  .track[data-new] {
+    outline-color: var(--accent);
+  }
+}
+
+@media (max-width: 520px) {
+  :global(body):has(.nowPlayingBar) .toastDock {
+    bottom: calc(12px + 62px + var(--space-2));
+  }
+
+  .toast {
+    padding-left: var(--space-3);
+  }
+
+  .toastUndo,
+  .toastDismiss {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .toastDismiss {
+    height: 44px;
+  }
+}
+
 .openInLinks {
   display: inline-flex;
   flex-wrap: wrap;

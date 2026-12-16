@@ -77,11 +77,12 @@ describe("editing a saved playlist", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove Hey from this playlist" }));
   });
 
-  it("puts focus on the note with Undo when only one song is left", () => {
+  it("puts focus on Undo when only one song is left", () => {
     storage.setItem("voober.saved", JSON.stringify({ doolittle: { ...doolittle, songs: doolittle.songs.slice(0, 2) } }));
     openPlaylist();
     fireEvent.click(screen.getByRole("button", { name: "Remove Hey from this playlist" }));
-    expect(document.activeElement?.textContent).toContain("Removed “Hey”");
+    expect(screen.getByText("Removed “Hey”.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
   });
 
   it("keeps the last song: there's no Remove when only one is left", () => {

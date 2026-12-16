@@ -6,6 +6,7 @@ import { filterSongs } from "@/lib/format";
 import { SONG_ORDERS, sortSongs, type SongOrder } from "@/lib/librarySort";
 import { MAX_SEEDS } from "@/lib/seeds";
 import styles from "../ui.module.css";
+import ActionToast, { useToast } from "./ActionToast";
 import * as Icons from "./icons";
 import { useHasHydrated, useLikedSongs, useVotes, type LikedSong } from "./library";
 import PlaylistResults from "./PlaylistResults";
@@ -19,7 +20,8 @@ export default function LikedSongs() {
   const liked = useLikedSongs();
   const { setVote } = useVotes();
   const playlist = usePlaylist();
-  const [message, setMessage] = useState("");
+  // What Unlike did, with Undo, in a message at the bottom of the screen.
+  const { toast, show, clear } = useToast();
   const [search, setSearch] = useState("");
   const [order, setOrder] = useState<SongOrder>("newest");
   const shown = sortSongs(filterSongs(liked, search), order);
@@ -27,14 +29,28 @@ export default function LikedSongs() {
 
   async function unlike(song: LikedSong) {
     // The song's row goes, Unlike and all: focus the next song's Unlike (or the last one), or the
-    // message under the list when a search shows none, or the note that there are no likes left.
+    // search box when a search shows none, or the note that there are no likes left.
     const index = shown.findIndex((shownSong) => shownSong.id === song.id);
+    const lastShown = shown.length === 1;
     focusAfterRender(() => {
       const unlikes = [...document.querySelectorAll<HTMLElement>("[data-unlike]")];
-      return unlikes[Math.min(index, unlikes.length - 1)] ?? focusTarget("liked-message") ?? focusTarget("liked-empty");
+      return unlikes[Math.min(index, unlikes.length - 1)] ?? focusTarget("liked-empty") ?? focusTarget("liked-search");
     });
     const problem = await setVote(song, null);
-    setMessage(problem ?? `Removed “${song.title}” from Liked songs.`);
+    if (problem) {
+      show(problem);
+      return;
+    }
+    show(`Removed “${song.title}” from Liked songs.`, () => likeAgain(song));
+    // With no song left to move on to, Undo is the nearest thing to press.
+    if (lastShown) focusAfterRender(() => focusTarget("liked-undo"));
+  }
+
+  /** Undo for Unlike: likes the song again from what was kept about it, and focuses its Unlike. */
+  async function likeAgain(song: LikedSong) {
+    focusAfterRender(() => focusTarget(`unlike-${song.id}`) ?? focusTarget("liked-search"));
+    const problem = await setVote(song, "like");
+    show(problem ?? `Put “${song.title}” back in Liked songs.`);
   }
 
   function playlistFromLikes() {
@@ -50,20 +66,19 @@ export default function LikedSongs() {
   // Likes live in this browser, so the server can't know them; wait for the browser.
   if (!hydrated) return <p className={styles.notice}>Loading your liked songs…</p>;
 
+  // Kept in the same place whether or not any likes are left, so unliking the last song is still
+  // announced, with its Undo (the key keeps it the same element in both layouts below).
+  const toastBar = <ActionToast key="toast" toast={toast} onDismiss={clear} name="liked" />;
+
   if (liked.length === 0) {
     return (
       <>
-        {/* Unliking the last song still says it worked. */}
-        {message && (
-          <p className={styles.feedbackMessage} aria-live="polite">
-            {message}
-          </p>
-        )}
         <p className={styles.notice} tabIndex={-1} data-focus="liked-empty">
           No liked songs yet. Make a playlist from a <Link href="/vibe">vibe</Link>,{" "}
           <Link href="/songs">songs</Link> or <Link href="/artists">artists</Link> and press Like on
           the ones you love. They&apos;ll show up here.
         </p>
+        {toastBar}
       </>
     );
   }
@@ -116,6 +131,7 @@ export default function LikedSongs() {
               type="button"
               className={styles.action}
               data-unlike
+              data-focus={`unlike-${song.id}`}
               onClick={() => {
                 leaving();
                 unlike(song);
@@ -126,10 +142,6 @@ export default function LikedSongs() {
           )}
         />
       )}
-      <p className={styles.feedbackMessage} aria-live="polite" tabIndex={-1} data-focus="liked-message">
-        {message}
-      </p>
-
       <div className={styles.likedPlaylist}>
         <button type="button" className={styles.button} onClick={playlistFromLikes} aria-disabled={playlist.busy || undefined}>
           {playlist.busy ? "Finding songs…" : "Make a playlist from my likes"}
@@ -147,6 +159,7 @@ export default function LikedSongs() {
         emptyMessage={() => "Couldn’t find songs like your likes right now. Try again in a moment."}
         shareable={false}
       />
+      {toastBar}
     </>
   );
 }

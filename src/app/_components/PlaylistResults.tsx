@@ -13,6 +13,7 @@ import { recentChange, recentTitle, type Remembered } from "@/lib/recent";
 import type { RecommendedTrack, VibePlaylist } from "@/lib/recommend";
 import { hasLikedArtists, tuneToTaste, untuneFromTaste } from "@/lib/taste";
 import styles from "../ui.module.css";
+import ActionToast, { useToast } from "./ActionToast";
 import { track as trackEvent } from "./analytics";
 import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
@@ -38,6 +39,9 @@ import type { PlaylistStatus } from "./usePlaylist";
 import { useCoverTint } from "./useCoverTint";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
 import { usePreview } from "./usePreview";
+
+/** How long a song that just took another's place stays marked (data-new). */
+const FRESH_MS = 1200;
 
 /** How many songs "Add more songs" adds per tap. */
 const MORE_SONGS_AT_ONCE = 10;
@@ -81,15 +85,15 @@ export default function PlaylistResults({
   const { save, titleOf } = useSavedPlaylists();
   // The playlist as last saved, and the id it was saved under, so saving again updates it.
   const [savedCopy, setSavedCopy] = useState<{ id: string; playlist: VibePlaylist } | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState("");
+  // The last action's message, with Undo when it can be undone. Only the latest Trash or Swap can
+  // be undone; any newer action replaces it.
+  const { toast, show: showToast, clear: clearToast } = useToast();
   const taste = useTaste();
   // Copy link and Copy song list answer inside the Share & export panel, next to the button
-  // pressed, rather than in the message line under the songs, which is off screen up here.
+  // pressed, rather than in the message at the bottom of the screen.
   const [shareNote, setShareNote] = useState("");
   // The song whose More panel is open; one at a time, so the list doesn't fill with panels.
   const [openMoreId, setOpenMoreId] = useState<number | null>(null);
-  // Only the latest Trash or Swap can be undone; any newer action replaces it.
-  const [undo, setUndo] = useState<(() => void) | null>(null);
   // The playlist left empty by trashing or swapping out its last song, so its empty state says so.
   const [emptiedHere, setEmptiedHere] = useState<VibePlaylist | null>(null);
   // Songs pinned to stay when "New picks" swaps the rest; a new playlist starts with none.
@@ -99,20 +103,26 @@ export default function PlaylistResults({
   useEffect(() => {
     pinnedRef.current = pinned;
   }, [pinned]);
+  // Songs that just took others' places, marked for a moment so the eye finds them.
+  const [freshIds, setFreshIds] = useState<ReadonlySet<number>>(new Set());
+  useEffect(() => {
+    if (freshIds.size === 0) return;
+    const timer = setTimeout(() => setFreshIds(new Set()), FRESH_MS);
+    return () => clearTimeout(timer);
+  }, [freshIds]);
   // What Refine it did with "keep the first 5" or "swap songs 4-6", shown under the box with Undo.
   const [slotNote, setSlotNote] = useState<{ text: string; undo: (() => void) | null } | null>(null);
 
-  /** Shows a message about the last action, with an Undo button when `undoAction` is given. */
   /**
    * Numbers each song lookup ("make it build", "160 bpm"). Any later action or a new search moves
    * it on, so a lookup that finishes after that drops its answer instead of reporting over newer
    * messages or changing songs it no longer knows about.
    */
   const lookupRef = useRef(0);
+  /** Shows a message about the last action, with an Undo button when `undoAction` is given. */
   function say(message: string, undoAction: (() => void) | null = null) {
     lookupRef.current += 1; // A newer action: a lookup still running mustn't report over it.
-    setFeedbackMessage(message);
-    setUndo(() => undoAction);
+    showToast(message, undoAction);
     // Only the latest change can be undone, so an older swap's Undo under Refine it goes.
     setSlotNote(null);
   }
@@ -152,9 +162,9 @@ export default function PlaylistResults({
   if (status !== seenStatus) {
     setSeenStatus(status);
     if (status.kind === "loading") {
-      setFeedbackMessage("");
+      clearToast();
       setShareNote("");
-      setUndo(null);
+      setFreshIds(new Set());
       setSavedCopy(null);
       setPinned(new Set());
       setSlotNote(null);
@@ -254,6 +264,7 @@ export default function PlaylistResults({
     preview.skip(track.id);
     const next = { ...status.playlist, tracks: nextTracks, reserve: rest };
     if (nextTracks.length === 0) setEmptiedHere(next);
+    if (replacement) setFreshIds(new Set([replacement.id]));
     onChange(next);
     setOpenMoreId(null);
     const nextInLine = nextTracks[Math.min(index, nextTracks.length - 1)];
@@ -318,8 +329,8 @@ export default function PlaylistResults({
 
   /**
    * Says what a swap near the top of the playlist did (New picks, or Refine it keeping songs):
-   * under Refine it, right below the buttons, or in the line under the songs where there's no
-   * Refine it. The line under 12 songs is off screen from the buttons at the top.
+   * under Refine it, right below the buttons, or in the message at the bottom of the screen where
+   * there's no Refine it.
    */
   function reportSwap(text: string, undoAction: (() => void) | null = null) {
     lookupRef.current += 1;
@@ -335,8 +346,7 @@ export default function PlaylistResults({
     }
     setSlotNote({ text, undo: undoAndRefocus });
     // ...and an older Trash or Swap can't be undone after this either.
-    setFeedbackMessage("");
-    setUndo(null);
+    clearToast();
   }
 
   /** "New picks": swaps every unpinned song for the next-best ones, keeping pinned songs in place. */
@@ -353,6 +363,8 @@ export default function PlaylistResults({
     }
     for (const song of swappedOut) preview.skip(song.id);
     onChange(next);
+    const before = new Set(playlist.tracks.map((track) => track.id));
+    setFreshIds(new Set(next.tracks.filter((track) => !before.has(track.id)).map((track) => track.id)));
     const kept = keptCount > 0 ? `, kept ${songCount(keptCount)} you pinned` : "";
     reportSwap(`New picks: swapped ${songCount(swappedOut.length)}${kept}.`, () => {
       onChange(playlist);
@@ -567,14 +579,15 @@ export default function PlaylistResults({
         ? emptyMessage(status.playlist)
         : "";
 
-  // The last action's message, with Undo when it can be undone.
-  const feedbackLine = (
+  // With every song gone there's nothing to cover, so the message and Undo sit under the empty
+  // playlist's note (which mentions Undo) rather than at the bottom of the screen.
+  const emptiedLine = (
     <p className={styles.feedbackMessage} aria-live="polite">
-      {feedbackMessage}
-      {undo && (
+      {toast?.text}
+      {toast?.undo && (
         <>
           {" "}
-          <button type="button" className={styles.linkButton} onClick={undo}>
+          <button type="button" className={styles.linkButton} onClick={toast.undo}>
             Undo
           </button>
         </>
@@ -583,7 +596,7 @@ export default function PlaylistResults({
   );
 
   // What a screen reader announces as a playlist loads: one short line, not every song. Changes
-  // to a finished playlist (Add more, Trash…) are announced by the message line under it instead.
+  // to a finished playlist (Add more, Trash…) are announced by the message at the bottom instead.
   let announcement = "";
   if (status.kind === "loading") announcement = status.label;
   else if (status.kind === "error") announcement = status.message;
@@ -645,7 +658,7 @@ export default function PlaylistResults({
               Clear all Tune it settings
             </button>
           )}
-          {removedEverySong && feedbackLine}
+          {removedEverySong && emptiedLine}
         </>
       )}
       {status.kind === "done" && status.playlist.tracks.length > 0 && (
@@ -835,6 +848,7 @@ export default function PlaylistResults({
                 paused={preview.paused}
                 onPlay={() => preview.toggle(track)}
                 tutorialTarget={index === 0}
+                fresh={freshIds.has(track.id)}
                 moreOpen={openMoreId === track.id}
                 onMoreOpenChange={(open) => setOpenMoreId(open ? track.id : null)}
                 actions={
@@ -910,10 +924,16 @@ export default function PlaylistResults({
                 ＋ Add {moreSongs(Math.min(MORE_SONGS_AT_ONCE, status.playlist.reserve.length))}
               </button>
             )}
-            {feedbackLine}
           </div>
         </>
       )}
+      {/* After the list in reading order, but fixed at the bottom of the screen. */}
+      <ActionToast
+        toast={removedEverySong ? null : toast}
+        onDismiss={clearToast}
+        name="playlist"
+        reserveSpace
+      />
       <NowPlayingBar
         song={status.kind === "done" ? (status.playlist.tracks.find((t) => t.id === preview.playingId) ?? null) : null}
         audio={preview.audio}

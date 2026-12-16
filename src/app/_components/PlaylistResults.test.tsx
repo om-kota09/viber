@@ -269,6 +269,29 @@ describe("PlaylistResults keyboard focus after Trash, Swap for another and Undo"
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
     expect(document.activeElement).toBe(moreOf("Song 3"));
   });
+
+  it("says what Trash did once, at the bottom with one Undo, marks the new song, and Undo brings the old one back", async () => {
+    installMemoryStorage();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    const { container } = render(<RoadTrip />);
+
+    const trash = inMore("Song 2", /^Trash/);
+    await act(async () => fireEvent.click(trash));
+    const message = "Trashed “Song 2” and added “Song 3”.";
+    const live = [...container.querySelectorAll('[aria-live="polite"]')].filter((region) =>
+      region.textContent?.includes(message),
+    );
+    expect(live).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+    expect(rowOf("Song 3").hasAttribute("data-new")).toBe(true);
+    expect(rowOf("Song 1").hasAttribute("data-new")).toBe(false);
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
+    expect(rowOf("Song 2")).toBeTruthy();
+    expect(screen.queryByText("Song 3")).toBeNull();
+    expect(screen.getByText("Brought back “Song 2”.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
 });
 
 describe("PlaylistResults button names", () => {

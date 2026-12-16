@@ -33,6 +33,7 @@ export default function TrackRow({
   reason,
   note,
   pinned = false,
+  fresh = false,
   playing,
   paused,
   onPlay,
@@ -51,6 +52,8 @@ export default function TrackRow({
   /** A short extra line under the reason, such as "Moved up: you've liked …". */
   note?: ReactNode;
   pinned?: boolean;
+  /** Marks a song that just took another's place (Trash, Swap, New picks), which glows for a moment. */
+  fresh?: boolean;
   /** Whether this row's song is the one loaded in the preview player, and whether it's paused. */
   playing: boolean;
   paused: boolean;
@@ -77,7 +80,10 @@ export default function TrackRow({
   const sounding = playing && !paused;
 
   return (
-    <li className={`${styles.track} ${playing ? styles.nowPlaying : ""} ${pinned ? styles.pinnedTrack : ""}`}>
+    <li
+      className={`${styles.track} ${playing ? styles.nowPlaying : ""} ${pinned ? styles.pinnedTrack : ""}`}
+      data-new={fresh || undefined}
+    >
       <span className={styles.position}>{position}</span>
       {song.artworkUrl ? (
         <Image src={song.artworkUrl} alt="" width={56} height={56} className={styles.artwork} />

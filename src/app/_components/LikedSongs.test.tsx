@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 describe("Liked songs", () => {
-  it("keeps keyboard focus on the next song's Unlike, then on the note once none are left", async () => {
+  it("keeps keyboard focus on the next song's Unlike, then on Undo once none are left", async () => {
     storeVotes("like");
     render(<LikedSongs />);
     const unlikes = () => screen.getAllByRole("button", { name: /^Unlike/ });
@@ -59,7 +59,24 @@ describe("Liked songs", () => {
     expect(document.activeElement).toBe(unlikes()[0]); // Debaser's
 
     await takeBack(unlikes()[0]);
-    expect(document.activeElement?.textContent).toMatch(/^No liked songs yet/);
+    expect(screen.getByText(/^No liked songs yet/)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+  });
+
+  it("Unlike then Undo puts the song back in Liked songs, with focus on its Unlike", async () => {
+    storeVotes("like");
+    render(<LikedSongs />);
+
+    await takeBack(screen.getByRole("button", { name: "Unlike Hey" }));
+    expect(screen.queryByText("Hey")).toBeNull();
+    expect(screen.getByText("Removed “Hey” from Liked songs.")).toBeTruthy();
+
+    await takeBack(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getAllByText("Hey").length).toBeGreaterThan(0);
+    expect(JSON.parse(localStorage.getItem("voober.votes")!)[2]).toBe("like");
+    expect(screen.getByText("Put “Hey” back in Liked songs.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Unlike Hey" }));
   });
 });
 
