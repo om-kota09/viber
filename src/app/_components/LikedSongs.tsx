@@ -151,6 +151,7 @@ export default function LikedSongs() {
         </p>
       </div>
       <PlaylistResults
+        madeFrom="likes"
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}

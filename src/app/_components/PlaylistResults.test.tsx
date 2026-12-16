@@ -913,3 +913,52 @@ describe("PlaylistResults bringing a new playlist into view", () => {
     expect(loadBelowTheFold(true)).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
   });
 });
+
+describe("PlaylistResults header", () => {
+  const song = {
+    id: 1,
+    title: "Nightcall",
+    artist: "Kavinsky",
+    album: "OutRun",
+    artworkUrl: null,
+    previewUrl: "https://cdn.example/nightcall.mp3",
+    deezerUrl: "https://www.deezer.com/track/1",
+    durationSeconds: 258,
+    explicit: false,
+    playlistHits: 5,
+    fitScore: 0.97,
+    fitLabel: "Strong fit" as const,
+    reason: "5 different listeners filed this under “late night drive”.",
+  };
+  const lateNightDrive: VibePlaylist = {
+    vibe: "late night drive",
+    sourcePlaylistCount: 15,
+    basedOn: "15 listener playlists",
+    tracks: [song],
+    reserve: [],
+    tuned: false,
+  };
+
+  it("names what the playlist was made from above its title", () => {
+    render(
+      <PlaylistResults status={{ kind: "done", playlist: lateNightDrive }} onChange={() => {}} emptyMessage={() => ""} madeFrom="vibe" />,
+    );
+    const title = screen.getByRole("heading", { name: "late night drive" });
+    expect(title.previousElementSibling?.textContent).toBe("Playlist · from a vibe");
+  });
+
+  it("just says Playlist when the page doesn't say what it's made from", () => {
+    render(<PlaylistResults status={{ kind: "done", playlist: lateNightDrive }} onChange={() => {}} emptyMessage={() => ""} />);
+    expect(screen.getByRole("heading", { name: "late night drive" }).previousElementSibling?.textContent).toBe("Playlist");
+  });
+
+  it("keeps Play all and Save in the header, still marked for the tutorial", () => {
+    render(<PlaylistResults status={{ kind: "done", playlist: lateNightDrive }} onChange={() => {}} emptyMessage={() => ""} />);
+    const header = screen.getByRole("heading", { name: "late night drive" }).closest<HTMLElement>("section > div")!;
+    const playAll = within(header).getByRole("button", { name: "Play all" });
+    expect(playAll.getAttribute("data-tour")).toBe("play");
+    expect(within(header).getByRole("button", { name: /^Save/ }).getAttribute("data-tour")).toBe("save");
+    // The songs come after the header, not inside it.
+    expect(header.contains(screen.getByRole("list"))).toBe(false);
+  });
+});

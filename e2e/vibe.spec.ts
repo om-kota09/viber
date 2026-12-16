@@ -29,6 +29,34 @@ test.describe("making a playlist from a vibe", () => {
     expect(tops.filter((top) => top >= 0 && top < height).length).toBeGreaterThanOrEqual(4);
   });
 
+  // Both themes: a button that was wider in dark mode once wrapped Refine it onto two lines there.
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`on a phone in ${colorScheme} mode, the songs land where the loading rows were, which have their cover on the left`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "phone", "Measures the phone layout");
+      await page.emulateMedia({ colorScheme });
+      // "slowly" makes the stand-in Deezer hold its answer; the number keeps the server's cache out
+      // of it on a second try, and is short so the title stays on one line.
+      const vibe = `slowly ${colorScheme[0]}${Date.now() % 1000}`;
+      await page.goto("/vibe");
+      await page.getByLabel("What's the vibe?").fill(vibe);
+      await page.getByRole("button", { name: "Make playlist" }).click();
+
+      const placeholder = page.locator("ol[aria-hidden='true'] li").first();
+      await expect(placeholder).toBeVisible();
+      const [cover, firstBar] = await Promise.all([
+        placeholder.locator(":scope > span").first().boundingBox(),
+        placeholder.locator(":scope > span span").first().boundingBox(),
+      ]);
+      expect(cover!.x + cover!.width).toBeLessThanOrEqual(firstBar!.x);
+      const pageTop = (row: typeof placeholder) => row.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+      const placeholderTop = await pageTop(placeholder);
+
+      await expect(page.getByText(`Playlist ready: ${vibe}.`)).toBeAttached();
+      const songTop = await pageTop(playlistSongs(page).first());
+      expect(Math.abs(songTop - placeholderTop)).toBeLessThanOrEqual(40);
+    });
+  }
+
   test("a vibe nobody has made a playlist for says so instead of showing an empty list", async ({ page }) => {
     await page.goto("/vibe");
     await page.getByLabel("What's the vibe?").fill("zzz");

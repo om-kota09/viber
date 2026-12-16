@@ -5,7 +5,8 @@
 // 15 listener playlists, each holding 30 songs in a row from the 60 (wrapping
 // around), so neighbouring playlists overlap and some songs get more evidence
 // than others, as with real listener playlists. A search containing "zzz"
-// finds nothing, for the empty states.
+// finds nothing, for the empty states, and a playlist search containing
+// "slowly" waits HOLD_MS before answering, so tests can see the loading view.
 //
 // Run on its own with: node e2e/fakeApis.mjs [port]
 
@@ -15,6 +16,7 @@ const ARTIST_COUNT = 12;
 const SONG_COUNT = 60;
 const PLAYLISTS_PER_SEARCH = 15;
 const SONGS_PER_PLAYLIST = 30;
+const HOLD_MS = 3000;
 const GENRES = [
   { id: 0, name: "All" },
   { id: 132, name: "Pop" },
@@ -155,8 +157,11 @@ export function startFakeApis(port) {
       ? reccoBeatsAnswer(url.searchParams)
       : deezerAnswer(url.pathname, url.searchParams);
     const text = JSON.stringify(body).replaceAll("PREVIEW_BASE", `http://localhost:${port}`);
-    response.writeHead(200, { "Content-Type": "application/json" });
-    response.end(text);
+    const held = url.pathname === "/search/playlist" && (url.searchParams.get("q") ?? "").toLowerCase().includes("slowly");
+    setTimeout(() => {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(text);
+    }, held ? HOLD_MS : 0);
   });
   return new Promise((resolve) => server.listen(port, () => resolve(server)));
 }

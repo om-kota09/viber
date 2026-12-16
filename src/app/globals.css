@@ -32,9 +32,12 @@
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
   --text-display: clamp(2.25rem, 6vw, 3.25rem);
+  /* A playlist's title in its header: big, but a step under the page's own heading. */
+  --text-hero: clamp(1.8rem, 5vw, 2.5rem);
   --weight-regular: 400;
   --weight-medium: 550;
   --weight-bold: 750;
+  --weight-heavy: 800;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

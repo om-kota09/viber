@@ -221,16 +221,17 @@
   cursor: pointer;
 }
 
-/* In dark mode the soft purple fill read as a hole in the page; a raised surface reads as a button. */
+/* In dark mode the soft purple fill read as a hole in the page; a raised surface reads as a button.
+   Its edge is an inset ring rather than a border, so the button is the same width in both themes
+   and rows like Refine it wrap the same way (the loading placeholders depend on that). */
 @media (prefers-color-scheme: dark) {
   .secondaryButton {
     background: var(--paper-raised);
-    border: 1px solid var(--line);
-    box-shadow: var(--raised-highlight), var(--shadow-1);
+    box-shadow: inset 0 0 0 1px var(--line), var(--raised-highlight), var(--shadow-1);
   }
 
   .secondaryButton:hover {
-    border-color: var(--ink-faint);
+    box-shadow: inset 0 0 0 1px var(--ink-faint), var(--raised-highlight), var(--shadow-1);
   }
 }
 
@@ -531,28 +532,98 @@ a.secondaryButton {
   font-weight: var(--weight-medium);
 }
 
-.playlistHeader {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  /* Padded into the gutter, so the tint has room without shifting anything when it arrives. */
-  margin: 0 -12px 16px;
-  padding: 12px;
-  border-radius: var(--radius-lg);
-  /* --cover-tint is set from the album covers once they're read; until then, no tint. */
-  background: color-mix(in srgb, var(--cover-tint, transparent) 18%, transparent);
-  transition: background-color 0.4s ease;
+/* Registered as a colour so the wash can fade from one tint to the next (a gradient can't). */
+@property --hero-wash {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
 }
 
-/* The title and meta line beside the cover may shrink, so a long unbroken vibe wraps inside them. */
-.playlistHeader > div {
+/* A playlist's header: its cover, title and main buttons on a wash of the covers' colour. */
+.playlistHeader {
+  /* --cover-tint is set from the album covers once they're read; until then (and for grey
+     covers) the wash is Viber's own accent. 25% in dark mode, where colour glows more, and
+     fading out later there, so a dark wash reads as colour rather than a dim corner. */
+  --hero-wash: color-mix(in srgb, var(--cover-tint, var(--accent)) 30%, var(--paper));
+  --hero-fade: 85%;
+  /* Padded into the gutter, so the wash has room without pushing the page sideways on phones. */
+  margin: 0 calc(-1 * var(--space-3)) var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, var(--hero-wash) 0%, var(--paper) var(--hero-fade));
+  transition: --hero-wash 0.4s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  .playlistHeader {
+    --hero-wash: color-mix(in srgb, var(--cover-tint, var(--accent)) 25%, var(--paper));
+    --hero-fade: 100%;
+  }
+}
+
+/* The cover stays beside the title, on phones too. */
+.playlistHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* The words beside the cover may shrink, so a long unbroken vibe wraps inside them. */
+.playlistHeadingText {
   min-width: 0;
+}
+
+.heroCover {
+  width: 128px;
+  height: 128px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+
+/* "Playlist · from a vibe", above the title. */
+.playlistEyebrow {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 
 .playlistHeader .playlistMeta {
   margin-bottom: 0;
-  /* One step darker than elsewhere, so it stays readable on the cover tint. */
+  /* One step darker than elsewhere, so it stays readable on the wash. */
   color: var(--ink-soft);
+}
+
+.playlistHeader .playlistActions {
+  margin: var(--space-4) 0 0;
+}
+
+/* Links on the wash are ink, underlined: the accent can fall under 4.5:1 on some tints. */
+.playlistHeader .linkButton,
+.playlistHeader .whyPanel summary {
+  color: var(--ink);
+}
+
+/* Share & export opens as a card on the wash, so its notes read on plain paper. */
+.playlistHeader .shareMenu {
+  background: var(--paper-raised);
+}
+
+/* Play all: the one action on the page that wears the brand gradient. Its words are large text
+   (20px bold), which needs 3:1, as white has on even the gradient's lightest end. */
+.heroButton {
+  background: var(--brand-gradient);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+@media (max-width: 520px) {
+  .heroCover {
+    width: 88px;
+    height: 88px;
+  }
 }
 
 .cover {
@@ -575,8 +646,11 @@ a.secondaryButton {
 }
 
 .playlistTitle {
-  font-size: var(--text-xl);
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-hero);
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
   text-transform: capitalize;
 }
 
@@ -1669,26 +1743,19 @@ a.secondaryButton {
   justify-content: center;
 }
 
-/* While a playlist loads: grey rows shaped like songs, gently pulsing (still with reduced motion). */
-.loadingPlaylist {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* While a playlist loads: grey shapes laid out like the playlist to come, gently pulsing (still
+   with reduced motion). What it's doing sits in the header where the meta line will be. */
+.placeholderHeader .notice {
+  margin: var(--space-2) 0 0;
 }
 
-.loadingPlaylist .notice {
-  margin: 0;
-}
-
-/* The same columns as a song's row (.track), so nothing shifts when the songs arrive. */
+/* The shapes pulse; the words about what it's doing stay still. */
+.placeholderHeader .cover,
+.placeholderHeader .placeholderText,
+.placeholderWhy,
+.placeholderHeader .playlistActions,
+.placeholderRefine,
 .placeholderTrack {
-  display: grid;
-  grid-template-columns: 24px 56px minmax(0, 1fr) 44px;
-  grid-template-areas: "num art main play";
-  align-items: center;
-  column-gap: var(--space-3);
-  padding: var(--space-3) var(--space-2);
-  border-bottom: 1px solid var(--line);
   animation: placeholderPulse 1.6s ease-in-out infinite;
 }
 
@@ -1696,7 +1763,7 @@ a.secondaryButton {
   grid-area: main;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .placeholderText > span {
@@ -1705,11 +1772,120 @@ a.secondaryButton {
   background: var(--line);
 }
 
+.placeholderText > .placeholderEyebrow {
+  width: 9em;
+  height: 10px;
+}
+
+.placeholderText > .placeholderTitle {
+  width: 12em;
+  max-width: 100%;
+  height: 32px;
+}
+
+.placeholderWhy {
+  display: block;
+  width: 8em;
+  height: 12px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--line);
+}
+
+/* Play all, Shuffle, Save and Share & export: pills as tall as a button (48px, like .button) and
+   about as wide as each of those four, so the widths below mirror their labels. */
+.placeholderPill {
+  width: 140px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--line);
+}
+
+.placeholderPill:nth-child(2) {
+  width: 116px;
+}
+
+.placeholderPill:nth-child(3) {
+  width: 156px;
+}
+
+.placeholderPill:nth-child(4) {
+  width: 188px;
+}
+
+/* Refine it: its label, then its box. */
+.placeholderRefine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.placeholderLabel {
+  width: 5em;
+  height: 16px;
+  margin: var(--space-1) 0;
+  border-radius: var(--radius-sm);
+  background: var(--line);
+}
+
+.placeholderInput {
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--line);
+}
+
+/* A song's row (.track): the same columns and named areas, so the cover sits on the left on every
+   screen size and nothing shifts when the songs arrive. */
+.placeholderTrack {
+  display: grid;
+  grid-template-columns: 24px 56px minmax(0, 1fr) 44px;
+  grid-template-areas: "num art main play";
+  align-items: start;
+  column-gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+/* The bars fill the height of a song's three lines of words. */
+.placeholderTrack .placeholderText {
+  padding: var(--space-1) 0;
+}
+
+/* A song's Like, Dislike and More: beside its words on wide screens, so only phones show them. */
+.placeholderText > .placeholderButtons {
+  display: none;
+}
+
+.placeholderPlay {
+  grid-area: play;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%; /* A circle, like the play button it stands for. */
+  background: var(--line);
+}
+
 @media (max-width: 520px) {
   .placeholderTrack {
     grid-template-columns: 16px 48px minmax(0, 1fr) 44px;
     column-gap: var(--space-2);
     padding: var(--space-2) var(--space-1);
+  }
+
+  .placeholderText > .placeholderButtons {
+    display: block;
+    width: 140px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+  }
+
+  .placeholderTrack .placeholderText {
+    padding-bottom: 0;
+  }
+
+  /* Two to a line, as the real buttons wrap there. */
+  .placeholderPill:nth-child(n) {
+    width: 132px;
   }
 }
 

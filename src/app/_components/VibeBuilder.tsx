@@ -142,6 +142,7 @@ export default function VibeBuilder() {
       {/* Outside the form above: the panel has its own form for blocking artists. */}
       <TunePanel tuning={playlist.tuning} onChange={playlist.changeTuning} />
       <PlaylistResults
+        madeFrom="vibe"
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}

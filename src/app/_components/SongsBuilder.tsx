@@ -47,6 +47,7 @@ export default function SongsBuilder() {
         <TunePanel tuning={playlist.tuning} onChange={playlist.changeTuning} />
       </Picker>
       <PlaylistResults
+        madeFrom="songs"
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}

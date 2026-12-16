@@ -54,6 +54,7 @@ export default function ArtistsBuilder() {
         <TunePanel tuning={playlist.tuning} onChange={playlist.changeTuning} />
       </Picker>
       <PlaylistResults
+        madeFrom="artists"
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}

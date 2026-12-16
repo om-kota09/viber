@@ -51,6 +51,20 @@ function moreSongs(count: number): string {
   return count === 1 ? "1 more song" : `${count} more songs`;
 }
 
+/** What a playlist can be made from, for the line above its title ("Playlist · from a vibe"). */
+export type PlaylistSource = "vibe" | "songs" | "artists" | "genre" | "likes";
+
+const SOURCE_LABELS: Record<PlaylistSource, string> = {
+  vibe: "from a vibe",
+  songs: "from songs",
+  artists: "from artists",
+  genre: "from a genre",
+  likes: "from your likes",
+};
+
+/** The header's cover at its largest (desktop); phones show it smaller with CSS. */
+const HERO_COVER_SIZE = 128;
+
 /** At most this many songs are measured for "make it build" or "160 bpm" (two server requests). */
 const MEASURE_LIMIT = 2 * ENERGY_LOOKUP_LIMIT;
 
@@ -66,6 +80,7 @@ export default function PlaylistResults({
   onRefine,
   refineNote = "",
   onRetry,
+  madeFrom,
 }: {
   status: PlaylistStatus;
   onChange: (playlist: VibePlaylist) => void;
@@ -77,6 +92,8 @@ export default function PlaylistResults({
   refineNote?: string;
   /** "Try again" under a failed request that might work the second time. */
   onRetry?: () => void;
+  /** What the page makes playlists from, named above the title; left out, it just says "Playlist". */
+  madeFrom?: PlaylistSource;
 }) {
   const preview = usePreview();
   // The header takes a soft tint of the playlist's album covers.
@@ -610,7 +627,9 @@ export default function PlaylistResults({
         {announcement}
       </p>
       {/* Keyed by label, so a new search while one loads starts its "still looking" wait over. */}
-      {status.kind === "loading" && <LoadingPlaylist key={status.label} label={status.label} />}
+      {status.kind === "loading" && (
+        <LoadingPlaylist key={status.label} label={status.label} refinable={Boolean(onRefine)} />
+      )}
       {/* data-tour-problem tells the tutorial there's no playlist to walk through. */}
       {status.kind === "error" && (
         <p className={styles.error} data-tour-problem>
@@ -667,51 +686,141 @@ export default function PlaylistResults({
             className={styles.playlistHeader}
             style={tint ? ({ "--cover-tint": tint } as CSSProperties) : undefined}
           >
-            <PlaylistCover songs={status.playlist.tracks} />
-            <div>
-              <h2 className={styles.playlistTitle}>{status.playlist.vibe}</h2>
-              <p className={styles.playlistMeta}>
-                {songCount(status.playlist.tracks.length)} · from {status.playlist.basedOn} ·{" "}
-                {formatPlaylistLength(
-                  status.playlist.tracks.reduce((sum, track) => sum + track.durationSeconds, 0),
-                )}
-                {!!status.playlist.leftOutDisliked &&
-                  ` · left out ${status.playlist.leftOutDisliked} ${
-                    status.playlist.leftOutDisliked === 1 ? "song" : "songs"
-                  } you disliked`}
-              </p>
-              {status.playlist.feeling && (
-                <p className={styles.playlistFeeling}>Feel: {FEELING_LABELS[status.playlist.feeling]}</p>
-              )}
-              {status.playlist.tunedToTaste ? (
-                <p className={styles.tasteNote}>
-                  <Icons.Heart /> Tuned to your likes: {status.playlist.tunedToTaste === 1 ? "1 song" : `${status.playlist.tunedToTaste} songs`}{" "}
-                  moved up.{" "}
-                  <button
-                    type="button"
-                    className={styles.linkButton}
-                    data-focus="taste-switch"
-                    onClick={() => switchTaste(status.playlist, false)}
-                  >
-                    Turn off
-                  </button>
+            <div className={styles.playlistHeading}>
+              <PlaylistCover songs={status.playlist.tracks} size={HERO_COVER_SIZE} className={styles.heroCover} />
+              <div className={styles.playlistHeadingText}>
+                <p className={styles.playlistEyebrow}>
+                  Playlist{madeFrom && ` · ${SOURCE_LABELS[madeFrom]}`}
                 </p>
-              ) : (
-                !taste.on &&
-                hasLikedArtists(status.playlist, taste.artists) && (
+                <h2 className={styles.playlistTitle}>{status.playlist.vibe}</h2>
+                <p className={styles.playlistMeta}>
+                  {songCount(status.playlist.tracks.length)} · from {status.playlist.basedOn} ·{" "}
+                  {formatPlaylistLength(
+                    status.playlist.tracks.reduce((sum, track) => sum + track.durationSeconds, 0),
+                  )}
+                  {!!status.playlist.leftOutDisliked &&
+                    ` · left out ${status.playlist.leftOutDisliked} ${
+                      status.playlist.leftOutDisliked === 1 ? "song" : "songs"
+                    } you disliked`}
+                </p>
+                {status.playlist.feeling && (
+                  <p className={styles.playlistFeeling}>Feel: {FEELING_LABELS[status.playlist.feeling]}</p>
+                )}
+                {status.playlist.tunedToTaste ? (
                   <p className={styles.tasteNote}>
+                    <Icons.Heart /> Tuned to your likes: {status.playlist.tunedToTaste === 1 ? "1 song" : `${status.playlist.tunedToTaste} songs`}{" "}
+                    moved up.{" "}
                     <button
                       type="button"
                       className={styles.linkButton}
                       data-focus="taste-switch"
-                      onClick={() => switchTaste(status.playlist, true)}
+                      onClick={() => switchTaste(status.playlist, false)}
                     >
-                      <Icons.Heart /> Tune to your likes
+                      Turn off
                     </button>
                   </p>
-                )
+                ) : (
+                  !taste.on &&
+                  hasLikedArtists(status.playlist, taste.artists) && (
+                    <p className={styles.tasteNote}>
+                      <button
+                        type="button"
+                        className={styles.linkButton}
+                        data-focus="taste-switch"
+                        onClick={() => switchTaste(status.playlist, true)}
+                      >
+                        <Icons.Heart /> Tune to your likes
+                      </button>
+                    </p>
+                  )
+                )}
+                <WhyTheseSongs playlist={status.playlist} />
+              </div>
+            </div>
+            <div className={styles.playlistActions}>
+              {/* The page's one hero action, so it alone wears the brand gradient. */}
+              <button
+                type="button"
+                className={`${styles.button} ${styles.heroButton}`}
+                data-tour="play"
+                onClick={() => (preview.playingAll ? preview.stop() : preview.playAll(() => tracksRef.current))}
+                disabled={!status.playlist.tracks.some((track) => track.previewUrl)}
+              >
+                {preview.playingAll ? (
+                  <>
+                    <Icons.Stop /> Stop
+                  </>
+                ) : (
+                  <>
+                    <Icons.Play /> Play all
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                data-tour="play"
+                onClick={() => preview.playAll(() => tracksRef.current, { shuffle: true })}
+                disabled={!status.playlist.tracks.some((track) => track.previewUrl)}
+              >
+                <Icons.Shuffle /> Shuffle
+              </button>
+              {/* Shown once a song is pinned, so the main row stays two lines on phones until it's wanted. */}
+              {status.playlist.reserve.length > 0 && status.playlist.tracks.some((track) => pinned.has(track.id)) && (
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  data-focus="new-picks"
+                  onClick={() => swapForNewPicks(status.playlist)}
+                  title="Swap every song you haven't pinned for different ones"
+                >
+                  <Icons.Dice /> New picks
+                </button>
               )}
-              <WhyTheseSongs playlist={status.playlist} />
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                data-tour="save"
+                onClick={() => savePlaylist(status.playlist)}
+                // Marked unavailable once saved, not disabled, so it keeps keyboard focus as it
+                // turns into "Saved".
+                aria-disabled={savedCopy?.playlist === status.playlist || undefined}
+              >
+                {/* Phones show just "Save" / "Update", so the main buttons fit on two lines. */}
+                {savedCopy?.playlist === status.playlist ? (
+                  "✓ Saved"
+                ) : savedCopy ? (
+                  <>
+                    <Icons.Save /> Update<span className={styles.wideOnly}> saved playlist</span>
+                  </>
+                ) : (
+                  <>
+                    <Icons.Save /> Save<span className={styles.wideOnly}> playlist</span>
+                  </>
+                )}
+              </button>
+              {/* Last, so its panel opens under the whole row of buttons. */}
+              <ShareMenu>
+                {shareable && (
+                  <button type="button" className={styles.secondaryButton} onClick={copyLink}>
+                    <Icons.Link /> Copy link
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => copySongList(status.playlist)}
+                >
+                  <Icons.Clipboard /> Copy song list
+                </button>
+                <DownloadCsv title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
+                <DownloadM3u title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
+                {/* Last, so what it shows after a press sits under the other buttons. */}
+                <ExportToMusicApp songs={status.playlist.tracks} />
+                <p className={styles.shareNote} aria-live="polite">
+                  {shareNote}
+                </p>
+              </ShareMenu>
             </div>
           </div>
           {status.playlist.searchedInstead && (
@@ -726,90 +835,6 @@ export default function PlaylistResults({
               applied. Try again in a minute.
             </p>
           )}
-          <div className={styles.playlistActions}>
-            <button
-              type="button"
-              className={styles.button}
-              data-tour="play"
-              onClick={() => (preview.playingAll ? preview.stop() : preview.playAll(() => tracksRef.current))}
-              disabled={!status.playlist.tracks.some((track) => track.previewUrl)}
-            >
-              {preview.playingAll ? (
-                <>
-                  <Icons.Stop /> Stop
-                </>
-              ) : (
-                <>
-                  <Icons.Play /> Play all
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              data-tour="play"
-              onClick={() => preview.playAll(() => tracksRef.current, { shuffle: true })}
-              disabled={!status.playlist.tracks.some((track) => track.previewUrl)}
-            >
-              <Icons.Shuffle /> Shuffle
-            </button>
-            {/* Shown once a song is pinned, so the main row stays two lines on phones until it's wanted. */}
-            {status.playlist.reserve.length > 0 && status.playlist.tracks.some((track) => pinned.has(track.id)) && (
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                data-focus="new-picks"
-                onClick={() => swapForNewPicks(status.playlist)}
-                title="Swap every song you haven't pinned for different ones"
-              >
-                <Icons.Dice /> New picks
-              </button>
-            )}
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              data-tour="save"
-              onClick={() => savePlaylist(status.playlist)}
-              // Marked unavailable once saved, not disabled, so it keeps keyboard focus as it
-              // turns into "Saved".
-              aria-disabled={savedCopy?.playlist === status.playlist || undefined}
-            >
-              {/* Phones show just "Save" / "Update", so the main buttons fit on two lines. */}
-              {savedCopy?.playlist === status.playlist ? (
-                "✓ Saved"
-              ) : savedCopy ? (
-                <>
-                  <Icons.Save /> Update<span className={styles.wideOnly}> saved playlist</span>
-                </>
-              ) : (
-                <>
-                  <Icons.Save /> Save<span className={styles.wideOnly}> playlist</span>
-                </>
-              )}
-            </button>
-            {/* Last, so its panel opens under the whole row of buttons. */}
-            <ShareMenu>
-              {shareable && (
-                <button type="button" className={styles.secondaryButton} onClick={copyLink}>
-                  <Icons.Link /> Copy link
-                </button>
-              )}
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={() => copySongList(status.playlist)}
-              >
-                <Icons.Clipboard /> Copy song list
-              </button>
-              <DownloadCsv title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
-              <DownloadM3u title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
-              {/* Last, so what it shows after a press sits under the other buttons. */}
-              <ExportToMusicApp songs={status.playlist.tracks} />
-              <p className={styles.shareNote} aria-live="polite">
-                {shareNote}
-              </p>
-            </ShareMenu>
-          </div>
           {onRefine && (
             <RefineBox
               onRefine={refine}

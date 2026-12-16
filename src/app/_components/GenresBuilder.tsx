@@ -103,6 +103,7 @@ export default function GenresBuilder() {
         )}
       </div>
       <PlaylistResults
+        madeFrom="genre"
         status={playlist.status}
         onChange={playlist.updatePlaylist}
         onRefine={playlist.refine}
