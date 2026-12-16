@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { Vote } from "@/lib/feedback";
 import { ENERGY_LOOKUP_LIMIT, FEELING_LABELS } from "@/lib/feelings";
-import { formatDuration, formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
+import { formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
 import { orderByEnergy, parseEnergyArc, type EnergyArc } from "@/lib/energyOrder";
 import { newPicks } from "@/lib/newPicks";
 import { matchesTempo, matchTempo, parseTempo } from "@/lib/tempoMatch";
@@ -28,6 +27,7 @@ import OpenIn from "./OpenIn";
 import PlaylistCover, { coverUrls } from "./PlaylistCover";
 import RefineBox from "./RefineBox";
 import SourcePlaylists from "./SourcePlaylists";
+import TrackRow from "./TrackRow";
 import WhyTheseSongs from "./WhyTheseSongs";
 import { browserKeepsSaves, rememberRecent, useSavedPlaylists, useTaste, useVotes } from "./library";
 
@@ -51,8 +51,8 @@ function moreSongs(count: number): string {
 const MEASURE_LIMIT = 2 * ENERGY_LOOKUP_LIMIT;
 
 /**
- * Shows a playlist's loading, error, empty and finished states, with previews
- * and Like / Dislike / Trash / Redo on every song.
+ * Shows a playlist's loading, error, empty and finished states, with previews, Like and Dislike
+ * on every song, and Swap, Trash and Pin under each song's More.
  */
 export default function PlaylistResults({
   status,
@@ -86,9 +86,11 @@ export default function PlaylistResults({
   // Copy link and Copy song list answer inside the Share & export panel, next to the button
   // pressed, rather than in the message line under the songs, which is off screen up here.
   const [shareNote, setShareNote] = useState("");
-  // Only the latest Trash or Redo can be undone; any newer action replaces it.
+  // The song whose More panel is open; one at a time, so the list doesn't fill with panels.
+  const [openMoreId, setOpenMoreId] = useState<number | null>(null);
+  // Only the latest Trash or Swap can be undone; any newer action replaces it.
   const [undo, setUndo] = useState<(() => void) | null>(null);
-  // The playlist left empty by trashing or redoing its last song, so its empty state says so.
+  // The playlist left empty by trashing or swapping out its last song, so its empty state says so.
   const [emptiedHere, setEmptiedHere] = useState<VibePlaylist | null>(null);
   // Songs pinned to stay when "New picks" swaps the rest; a new playlist starts with none.
   const [pinned, setPinned] = useState<ReadonlySet<number>>(new Set());
@@ -115,6 +117,8 @@ export default function PlaylistResults({
     setSlotNote(null);
   }
   const sectionRef = useRef<HTMLElement | null>(null);
+  const playlistEndId = useId();
+  const playlistEndRef = useRef<HTMLDivElement>(null);
   const focusAfterRender = useFocusAfterRender();
   // "Play all" reads the songs through this, so it follows songs added, trashed or swapped while playing.
   const tracksRef = useRef<RecommendedTrack[]>([]);
@@ -154,6 +158,7 @@ export default function PlaylistResults({
       setSavedCopy(null);
       setPinned(new Set());
       setSlotNote(null);
+      setOpenMoreId(null);
     }
   }
   // ...and stops the preview, which lives outside React.
@@ -235,10 +240,10 @@ export default function PlaylistResults({
 
   /**
    * Swaps a song for the next-best one from this playlist, or drops it if none are left. The
-   * song's row goes with the `action` button just pressed (Trash or Redo), so keyboard focus moves
-   * to that button on the song taking its place (or the next one, or the playlist).
+   * song's row goes with its open More panel, so keyboard focus moves to More on the song taking
+   * its place (or the next one, or the playlist), with that song's panel left closed.
    */
-  function replaceTrack(track: RecommendedTrack, action: "trash" | "redo"): RecommendedTrack | null {
+  function replaceTrack(track: RecommendedTrack): RecommendedTrack | null {
     if (status.kind !== "done") return null;
     const { tracks, reserve } = status.playlist;
     const [replacement, ...rest] = reserve;
@@ -250,28 +255,30 @@ export default function PlaylistResults({
     const next = { ...status.playlist, tracks: nextTracks, reserve: rest };
     if (nextTracks.length === 0) setEmptiedHere(next);
     onChange(next);
+    setOpenMoreId(null);
     const nextInLine = nextTracks[Math.min(index, nextTracks.length - 1)];
-    focusAfterRender(() => (nextInLine ? focusTarget(`${action}-${nextInLine.id}`) : sectionRef.current));
+    focusAfterRender(() => (nextInLine ? focusTarget(`more-${nextInLine.id}`) : sectionRef.current));
     return replacement ?? null;
   }
 
-  /** Undo for Trash and Redo: puts the playlist back and focus on the song's `action` button. */
-  function bringBack(before: VibePlaylist, track: RecommendedTrack, action: "trash" | "redo") {
+  /** Undo for Trash and Swap: puts the playlist back and focus on the song's More button. */
+  function bringBack(before: VibePlaylist, track: RecommendedTrack) {
     onChange(before);
-    focusAfterRender(() => focusTarget(`${action}-${track.id}`));
+    setOpenMoreId(null);
+    focusAfterRender(() => focusTarget(`more-${track.id}`));
   }
 
   function trashTrack(track: RecommendedTrack) {
     if (status.kind !== "done") return;
     const before = status.playlist;
     const voteBefore = votes[track.id] ?? null;
-    const replacement = replaceTrack(track, "trash");
+    const replacement = replaceTrack(track);
     say(
       replacement
         ? `Trashed “${track.title}” and added “${replacement.title}”.`
         : `Trashed “${track.title}”. No more songs left for this playlist.`,
       () => {
-        bringBack(before, track, "trash");
+        bringBack(before, track);
         // Take back the dislike that trashing added (if it wasn't already disliked).
         if (voteBefore !== "dislike") sendVote(track, voteBefore);
         say(`Brought back “${track.title}”.`);
@@ -327,7 +334,7 @@ export default function PlaylistResults({
       return;
     }
     setSlotNote({ text, undo: undoAndRefocus });
-    // ...and an older Trash or Redo can't be undone after this either.
+    // ...and an older Trash or Swap can't be undone after this either.
     setFeedbackMessage("");
     setUndo(null);
   }
@@ -533,16 +540,16 @@ export default function PlaylistResults({
     );
   }
 
-  function redoTrack(track: RecommendedTrack) {
+  function swapTrack(track: RecommendedTrack) {
     if (status.kind !== "done") return;
     const before = status.playlist;
-    const replacement = replaceTrack(track, "redo");
+    const replacement = replaceTrack(track);
     say(
       replacement
         ? `Swapped “${track.title}” for “${replacement.title}”.`
         : `No more songs left for this playlist, so “${track.title}” was removed.`,
       () => {
-        bringBack(before, track, "redo");
+        bringBack(before, track);
         say(`Brought back “${track.title}”.`);
       },
     );
@@ -797,83 +804,82 @@ export default function PlaylistResults({
               onUndo={slotNote?.undo ?? undefined}
             />
           )}
+          {/* Twelve rows of buttons is a long way to Tab; this jumps past them to Add more. */}
+          <a
+            href={`#${playlistEndId}`}
+            className={styles.skipLink}
+            onClick={(event) => {
+              event.preventDefault();
+              playlistEndRef.current?.focus();
+            }}
+          >
+            Skip to end of playlist
+          </a>
           <ol className={styles.trackList}>
             {status.playlist.tracks.map((track, index) => (
-              <li
+              <TrackRow
                 key={track.id}
-                className={`${styles.track} ${preview.playingId === track.id ? styles.nowPlaying : ""}`}
-              >
-                <span className={styles.position}>{index + 1}</span>
-                {track.artworkUrl ? (
-                  <Image
-                    src={track.artworkUrl}
-                    alt=""
-                    width={56}
-                    height={56}
-                    className={styles.artwork}
-                  />
-                ) : (
-                  <span className={styles.artwork} />
-                )}
-                <div className={styles.trackInfo}>
-                  <a href={track.deezerUrl} target="_blank" rel="noreferrer" className={styles.trackTitle}>
-                    <span className={styles.trackName}>{track.title}</span>
-                    {track.explicit && (
-                      <span className={styles.explicit} title="Explicit lyrics">
-                        E
-                      </span>
-                    )}
-                  </a>
-                  <span className={styles.trackArtist}>
-                    {track.artist} · {track.album} · {formatDuration(track.durationSeconds)}
-                  </span>
-                  <span className={styles.reason}>{track.reason}</span>
-                  {track.likedArtistLift && (
+                song={track}
+                position={index + 1}
+                fit={{ label: track.fitLabel, score: track.fitScore }}
+                reason={track.reason}
+                note={
+                  track.likedArtistLift && (
                     <span className={styles.tasteTag}>
                       <Icons.Heart /> Moved up: you&apos;ve liked {track.artist}
                     </span>
-                  )}
-                  <SourcePlaylists playlists={track.sourcePlaylists} />
-                  <div className={styles.actions}>
+                  )
+                }
+                pinned={pinned.has(track.id)}
+                playing={preview.playingId === track.id}
+                paused={preview.paused}
+                onPlay={() => preview.toggle(track)}
+                tutorialTarget={index === 0}
+                moreOpen={openMoreId === track.id}
+                onMoreOpenChange={(open) => setOpenMoreId(open ? track.id : null)}
+                actions={
+                  <>
                     <button
                       type="button"
-                      className={styles.action}
+                      className={styles.rowAction}
                       aria-pressed={votes[track.id] === "like"}
                       data-tour={index === 0 ? "votes" : undefined}
                       onClick={() => toggleVote(track, "like")}
-                      title="Rank this song higher for everyone"
+                      title="Like: rank this song higher for everyone"
                     >
-                      <Icons.ThumbUp /> Like<span className={styles.srOnly}> {track.title}</span>
+                      <Icons.ThumbUp />
+                      <span className={styles.srOnly}>Like {track.title}</span>
                     </button>
                     <button
                       type="button"
-                      className={styles.action}
+                      className={styles.rowAction}
                       aria-pressed={votes[track.id] === "dislike"}
                       data-tour={index === 0 ? "votes" : undefined}
                       onClick={() => toggleVote(track, "dislike")}
-                      title="Rank this song lower for everyone"
+                      title="Dislike: rank this song lower for everyone"
                     >
-                      <Icons.ThumbDown /> Dislike<span className={styles.srOnly}> {track.title}</span>
+                      <Icons.ThumbDown />
+                      <span className={styles.srOnly}>Dislike {track.title}</span>
                     </button>
+                  </>
+                }
+                moreActions={
+                  <>
                     <button
                       type="button"
                       className={styles.action}
-                      data-tour={index === 0 ? "votes" : undefined}
-                      data-focus={`trash-${track.id}`}
-                      onClick={() => trashTrack(track)}
-                      title="Remove this song and count it as a dislike"
-                    >
-                      <Icons.Trash /> Trash<span className={styles.srOnly}> {track.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.action}
-                      data-tour={index === 0 ? "votes" : undefined}
-                      data-focus={`redo-${track.id}`}
-                      onClick={() => redoTrack(track)}
+                      onClick={() => swapTrack(track)}
                       title="Swap in a different song, without voting"
                     >
-                      <Icons.Redo /> Redo<span className={styles.srOnly}> {track.title}</span>
+                      <Icons.Redo /> Swap for another<span className={styles.srOnly}> {track.title}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      onClick={() => trashTrack(track)}
+                      title="Swaps it for another song and counts as a dislike"
+                    >
+                      <Icons.Trash /> Trash<span className={styles.srOnly}> {track.title}</span>
                     </button>
                     <button
                       type="button"
@@ -887,43 +893,25 @@ export default function PlaylistResults({
                     </button>
                     <MoreLikeThis songId={track.id} title={track.title} />
                     <OpenIn title={track.title} artist={track.artist} />
-                  </div>
-                </div>
-                <span
-                  data-tour={index === 0 ? "fit" : undefined}
-                  className={`${styles.fit} ${styles[`fit${track.fitLabel.split(" ")[0]}`]}`}
-                  title={`Fit score ${Math.round(track.fitScore * 100)}%`}
-                >
-                  {track.fitLabel}
-                  <span className={styles.fitScore}>{Math.round(track.fitScore * 100)}%</span>
-                </span>
-                <button
-                  type="button"
-                  className={styles.play}
-                  data-play={track.id}
-                  onClick={() => preview.toggle(track)}
-                  disabled={!track.previewUrl}
-                  aria-label={
-                    track.previewUrl
-                      ? `${preview.playingId === track.id && !preview.paused ? "Pause" : "Play"} preview of ${track.title}`
-                      : `No preview available for ${track.title}`
-                  }
-                >
-                  {preview.playingId === track.id && !preview.paused ? <Icons.Pause /> : <Icons.Play />}
-                </button>
-              </li>
+                    <SourcePlaylists playlists={track.sourcePlaylists} />
+                  </>
+                }
+              />
             ))}
           </ol>
-          {status.playlist.reserve.length > 0 && (
-            <button
-              type="button"
-              className={`${styles.secondaryButton} ${styles.moreSongs}`}
-              onClick={() => addMoreSongs(status.playlist)}
-            >
-              ＋ Add {moreSongs(Math.min(MORE_SONGS_AT_ONCE, status.playlist.reserve.length))}
-            </button>
-          )}
-          {feedbackLine}
+          {/* Where "Skip to end of playlist" lands; Tab goes on to Add more from here. */}
+          <div id={playlistEndId} ref={playlistEndRef} tabIndex={-1} className={styles.playlistEnd}>
+            {status.playlist.reserve.length > 0 && (
+              <button
+                type="button"
+                className={`${styles.secondaryButton} ${styles.moreSongs}`}
+                onClick={() => addMoreSongs(status.playlist)}
+              >
+                ＋ Add {moreSongs(Math.min(MORE_SONGS_AT_ONCE, status.playlist.reserve.length))}
+              </button>
+            )}
+            {feedbackLine}
+          </div>
         </>
       )}
       <NowPlayingBar

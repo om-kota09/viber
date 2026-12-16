@@ -77,12 +77,12 @@ export default function HowItWorksPage() {
           </table>
         </div>
         <p>
-          Each song also says why it was picked, right under its title, and names up to three of the
-          listener playlists it was found in. Tap a name to open that playlist on Deezer and check
-          for yourself.
+          Each song also says why it was picked, right under its title. Its <strong>More</strong>{" "}
+          button names up to three of the listener playlists it was found in, under Found in. Tap a
+          name to open that playlist on Deezer and check for yourself.
         </p>
 
-        <h2>Like, Dislike, Trash and Redo</h2>
+        <h2>Like, Dislike, Trash and Swap</h2>
         <ul>
           <li>
             <strong>Like / Dislike</strong> are shared by everyone using this Viber. They move a song
@@ -91,11 +91,11 @@ export default function HowItWorksPage() {
             never the fit score.
           </li>
           <li>
-            <strong>Trash</strong> swaps in the next-best song and counts as a dislike.{" "}
-            <strong>Redo</strong> swaps without voting.
+            Under a song&apos;s <strong>More</strong>, <strong>Trash</strong> swaps in the next-best
+            song and counts as a dislike, and <strong>Swap for another</strong> swaps without voting.
           </li>
           <li>
-            <strong>Pin</strong> the songs you want to keep, and a <strong>New picks</strong> button
+            <strong>Pin</strong> (also under More) the songs you want to keep, and a <strong>New picks</strong> button
             appears beside Shuffle. It swaps every other song for the next-best ones, leaving pinned songs where they are. Songs swapped
             out go to the back of the line, so pressing again keeps finding songs. Pins last until you
             make a new playlist or change its settings.
@@ -130,7 +130,7 @@ export default function HowItWorksPage() {
             shows on the lock screen, so headphone buttons work too.
           </li>
           <li>
-            <strong>Open in…</strong> opens a song&apos;s search page on Spotify, Apple Music or
+            <strong>Open in</strong>, under a song&apos;s More, opens its search page on Spotify, Apple Music or
             YouTube Music, where you can add it to your library.
           </li>
           <li>

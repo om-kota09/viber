@@ -35,7 +35,7 @@ describe("tutorial steps", () => {
   it("explains each main button, on the playlist it made", () => {
     const playlistSteps = TUTORIAL_STEPS.filter((step) => step.page === "playlist");
     const words = playlistSteps.map((step) => `${step.title} ${step.text}`).join(" ");
-    for (const button of ["fit", "Play all", "Shuffle", "Like", "Dislike", "Trash", "Redo", "Tune it", "Refine it", "Save"]) {
+    for (const button of ["fit", "Play all", "Shuffle", "Like", "Dislike", "More", "Swap", "Trash", "Pin", "Tune it", "Refine it", "Save"]) {
       expect(words, button).toContain(button);
     }
   });

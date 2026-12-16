@@ -19,8 +19,22 @@ const emptyTuned: VibePlaylist = {
 
 afterEach(cleanup);
 
-/** A song's row, found by its title link (each row's buttons also say the title, for screen readers). */
-const rowOf = (title: string) => screen.getByRole("link", { name: title }).closest("li")!;
+/**
+ * A song's row, found by its title link (each row's buttons also say the title, for screen
+ * readers). The link's name goes on to say it opens on Deezer.
+ */
+const rowOf = (title: string) =>
+  screen.getByRole("link", { name: (name) => name.startsWith(`${title} (`) || name.startsWith(`${title}, `) }).closest("li")!;
+
+/** A song's More button. */
+const moreOf = (title: string) => within(rowOf(title)).getByRole("button", { name: `More for ${title}` });
+
+/** A button under a song's More (Swap for another, Trash, Pin), opening the panel first if it's closed. */
+function inMore(title: string, name: RegExp) {
+  const more = moreOf(title);
+  if (more.getAttribute("aria-expanded") !== "true") fireEvent.click(more);
+  return within(rowOf(title)).getByRole("button", { name });
+}
 
 describe("PlaylistResults when Tune it settings leave no songs", () => {
   it("offers one tap to clear them, and keeps focus at the playlist", () => {
@@ -202,7 +216,7 @@ describe("PlaylistResults when Add more uses up the last songs", () => {
   });
 });
 
-describe("PlaylistResults keyboard focus after Trash, Redo and Undo", () => {
+describe("PlaylistResults keyboard focus after Trash, Swap for another and Undo", () => {
   const track = (id: number) => ({
     id,
     title: `Song ${id}`,
@@ -219,7 +233,7 @@ describe("PlaylistResults keyboard focus after Trash, Redo and Undo", () => {
     reason: "2 different listeners filed this under “road trip”.",
   });
 
-  /** The results, keeping the playlist changes Trash, Redo and Undo make, like a page does. */
+  /** The results, keeping the playlist changes Trash, Swap and Undo make, like a page does. */
   function RoadTrip() {
     const [playlist, setPlaylist] = useState<VibePlaylist>({
       vibe: "road trip",
@@ -234,24 +248,26 @@ describe("PlaylistResults keyboard focus after Trash, Redo and Undo", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it("moves to the same button on the song taking the old one's place, and back after Undo", async () => {
+  it("moves to More on the song taking the old one's place, with its panel closed, and back after Undo", async () => {
     installMemoryStorage();
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
     render(<RoadTrip />);
-    const buttonOf = (song: string, action: RegExp) =>
-      within(rowOf(song)).getByRole("button", { name: action });
 
-    await act(async () => fireEvent.click(buttonOf("Song 1", /^Trash/)));
+    const trash = inMore("Song 1", /^Trash/);
+    await act(async () => fireEvent.click(trash));
     expect(screen.queryByText("Song 1")).toBeNull();
-    expect(document.activeElement).toBe(buttonOf("Song 3", /^Trash/));
+    expect(document.activeElement).toBe(moreOf("Song 3"));
+    expect(moreOf("Song 3").getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("group", { name: /^More for/ })).toBeNull();
 
-    // No songs left to swap in, so Song 3 just goes: focus moves on to the last song's Redo.
-    await act(async () => fireEvent.click(buttonOf("Song 3", /^Redo/)));
+    // No songs left to swap in, so Song 3 just goes: focus moves on to the last song's More.
+    const swap = inMore("Song 3", /^Swap for another/);
+    await act(async () => fireEvent.click(swap));
     expect(screen.queryByText("Song 3")).toBeNull();
-    expect(document.activeElement).toBe(buttonOf("Song 2", /^Redo/));
+    expect(document.activeElement).toBe(moreOf("Song 2"));
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
-    expect(document.activeElement).toBe(buttonOf("Song 3", /^Redo/));
+    expect(document.activeElement).toBe(moreOf("Song 3"));
   });
 });
 
@@ -289,8 +305,10 @@ describe("PlaylistResults button names", () => {
     const like = screen.getByRole("button", { name: "Like Save Your Tears (Remix)" });
     expect(screen.getByRole("button", { name: "Like Kids" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Dislike Kids" })).toBeTruthy();
+    // The rest wait under More, still named for the song.
+    fireEvent.click(screen.getByRole("button", { name: "More for Kids" }));
     expect(screen.getByRole("button", { name: "Trash Kids" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Redo Kids" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Swap for another Kids" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pin Kids" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "More like this Kids" })).toBeTruthy();
     // The play button keeps its own wording.
@@ -352,13 +370,12 @@ describe("PlaylistResults Pin and New picks", () => {
   const shownSongs = () =>
     within(screen.getByRole("list"))
       .getAllByRole("listitem")
-      .map((row) => row.querySelector("a")?.textContent);
+      .map((row) => row.querySelector("bdi")?.textContent);
 
   it("keeps pinned songs in their places, swaps the rest, and Undo brings them back", () => {
     installMemoryStorage();
     render(<RoadTrip />);
-    const pinOf = (title: string) =>
-      within(rowOf(title)).getByRole("button", { name: /^Pin/ });
+    const pinOf = (title: string) => inMore(title, /^Pin/);
 
     // New picks only shows up once something is pinned.
     expect(screen.queryByRole("button", { name: "New picks" })).toBeNull();
@@ -401,7 +418,7 @@ describe("PlaylistResults Pin and New picks", () => {
     }
     render(<Refinable />);
     // A pinned song lower down stays too.
-    fireEvent.click(within(rowOf("Song 4")).getByRole("button", { name: /^Pin\b/ }));
+    fireEvent.click(inMore("Song 4", /^Pin\b/));
 
     fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "keep the first two, swap the rest" } });
     fireEvent.click(screen.getByRole("button", { name: "Refine" }));
@@ -421,7 +438,7 @@ describe("PlaylistResults Pin and New picks", () => {
 
     // A later Trash takes over Undo: the swap's Undo can't quietly take the Trash back too.
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
-    fireEvent.click(within(rowOf("Song 4")).getByRole("button", { name: /^Trash/ }));
+    fireEvent.click(inMore("Song 4", /^Trash/));
     expect(within(refineForm).queryByRole("button", { name: "Undo" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
     vi.unstubAllGlobals();
@@ -636,8 +653,9 @@ describe("PlaylistResults Pin and New picks", () => {
       await ask("make it build");
       expect(screen.getByText("Checking how energetic each song is…")).toBeTruthy();
 
+      const trash = inMore("Song 3", /^Trash/);
       await act(async () => {
-        fireEvent.click(within(rowOf("Song 3")).getByRole("button", { name: /^Trash/ }));
+        fireEvent.click(trash);
       });
       await act(async () => answer());
 
@@ -654,7 +672,7 @@ describe("PlaylistResults Pin and New picks", () => {
       render(<Refinable />);
       await ask("160 bpm");
 
-      fireEvent.click(within(rowOf("Song 2")).getByRole("button", { name: /^Pin\b/ }));
+      fireEvent.click(inMore("Song 2", /^Pin\b/));
       await act(async () => answer());
 
       expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 6"]);
@@ -734,7 +752,7 @@ describe("PlaylistResults Pin and New picks", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Save playlist/ }));
     act(() => library.result.current.rename(library.result.current.playlists[0].id, "Drive Mix"));
-    fireEvent.click(within(rowOf("Song 2")).getByRole("button", { name: /^Trash/ }));
+    fireEvent.click(inMore("Song 2", /^Trash/));
     fireEvent.click(screen.getByRole("button", { name: /Update/ }));
 
     expect(screen.getByText("Updated “Drive Mix” in Saved.")).toBeTruthy();
@@ -745,7 +763,7 @@ describe("PlaylistResults Pin and New picks", () => {
     installMemoryStorage();
     render(<RoadTrip />);
     for (const title of ["Song 1", "Song 2", "Song 3"]) {
-      fireEvent.click(within(rowOf(title)).getByRole("button", { name: /^Pin\b/ }));
+      fireEvent.click(inMore(title, /^Pin\b/));
     }
 
     fireEvent.click(screen.getByRole("button", { name: "New picks" }));
@@ -793,14 +811,15 @@ describe("PlaylistResults after the last song is trashed", () => {
       );
     }
     render(<LastSong />);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Trash/ })));
+    const trash = inMore("Song 7", /^Trash/);
+    await act(async () => fireEvent.click(trash));
     expect(screen.getAllByText(/You've removed every song in this playlist/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/No listener playlists matched/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear all Tune it settings" })).toBeNull();
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
     expect(rowOf("Song 7")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Trash/ }));
+    expect(document.activeElement).toBe(moreOf("Song 7"));
   });
 });
 

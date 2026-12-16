@@ -1,14 +1,13 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, type ReactNode } from "react";
-import { formatDuration } from "@/lib/format";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import styles from "../ui.module.css";
 import * as Icons from "./icons";
 import type { SongInfo } from "./library";
 import MoreLikeThis from "./MoreLikeThis";
 import NowPlayingBar from "./NowPlayingBar";
 import OpenIn from "./OpenIn";
+import TrackRow from "./TrackRow";
 import { useFocusAfterRender } from "./useFocusAfterRender";
 import { usePreview } from "./usePreview";
 
@@ -20,7 +19,7 @@ export default function SongList<T extends SongInfo>({
 }: {
   songs: T[];
   /**
-   * Buttons shown under each song, such as Unlike. Call `leaving` before the song leaves the
+   * Buttons always shown on each song, before its More button, such as Unlike. Call `leaving` before the song leaves the
    * list: it stops that song, or during Play all moves on to the next one.
    */
   actions?: (song: T, leaving: () => void) => ReactNode;
@@ -30,6 +29,8 @@ export default function SongList<T extends SongInfo>({
   const preview = usePreview();
   const listRef = useRef<HTMLOListElement>(null);
   const focusAfterRender = useFocusAfterRender();
+  // The song whose More panel (More like this, Open in) is open; one at a time.
+  const [openMoreId, setOpenMoreId] = useState<number | null>(null);
   // Play all reads the list through this, so it follows songs removed while playing.
   const songsRef = useRef(songs);
   useEffect(() => {
@@ -72,49 +73,24 @@ export default function SongList<T extends SongInfo>({
         {toolbar}
       </div>
       <ol className={styles.trackList} ref={listRef}>
-        {songs.map((song) => (
-          <li
+        {songs.map((song, index) => (
+          <TrackRow
             key={song.id}
-            className={`${styles.likedTrack} ${preview.playingId === song.id ? styles.nowPlaying : ""}`}
-          >
-            {song.artworkUrl ? (
-              <Image src={song.artworkUrl} alt="" width={56} height={56} className={styles.artwork} />
-            ) : (
-              <span className={styles.artwork} />
-            )}
-            <div className={styles.trackInfo}>
-              <a href={song.deezerUrl} target="_blank" rel="noreferrer" className={styles.trackTitle}>
-                <span className={styles.trackName}>{song.title}</span>
-                {song.explicit && (
-                  <span className={styles.explicit} title="Explicit lyrics">
-                    E
-                  </span>
-                )}
-              </a>
-              <span className={styles.trackArtist}>
-                {song.artist} · {song.album} · {formatDuration(song.durationSeconds)}
-              </span>
-              <div className={styles.actions}>
-                {actions?.(song, () => preview.skip(song.id))}
+            song={song}
+            position={index + 1}
+            playing={preview.playingId === song.id}
+            paused={preview.paused}
+            onPlay={() => preview.toggle(song)}
+            actions={actions?.(song, () => preview.skip(song.id))}
+            moreOpen={openMoreId === song.id}
+            onMoreOpenChange={(open) => setOpenMoreId(open ? song.id : null)}
+            moreActions={
+              <>
                 <MoreLikeThis songId={song.id} title={song.title} />
                 <OpenIn title={song.title} artist={song.artist} />
-              </div>
-            </div>
-            <button
-              type="button"
-              className={styles.play}
-              data-play={song.id}
-              onClick={() => preview.toggle(song)}
-              disabled={!song.previewUrl}
-              aria-label={
-                song.previewUrl
-                  ? `${preview.playingId === song.id && !preview.paused ? "Pause" : "Play"} preview of ${song.title}`
-                  : `No preview available for ${song.title}`
-              }
-            >
-              {preview.playingId === song.id && !preview.paused ? <Icons.Pause /> : <Icons.Play />}
-            </button>
-          </li>
+              </>
+            }
+          />
         ))}
       </ol>
       <NowPlayingBar

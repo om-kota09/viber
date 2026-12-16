@@ -12,6 +12,8 @@ const LIGHT = {
   accentInk: "#ffffff",
   positive: "#1f7a4d",
   negative: "#b4341f",
+  fitGood: "#0d6b63",
+  accentSoft: "#eceafb",
 };
 
 const DARK = {
@@ -24,6 +26,8 @@ const DARK = {
   accentInk: "#14130f",
   positive: "#57c98b",
   negative: "#e8836f",
+  fitGood: "#4fc4b4",
+  accentSoft: "#221f3a",
 };
 
 describe("contrastRatio", () => {
@@ -62,6 +66,12 @@ describe.each([
     ["button text on the accent", colors.accentInk, colors.accent],
     ["positive on raised paper", colors.positive, colors.paperRaised],
     ["negative on raised paper", colors.negative, colors.paperRaised],
+    // A song's fit percentage, on the page (the playing row puts the pill on --paper too).
+    ["a strong fit on paper", colors.positive, colors.paper],
+    ["a good fit on paper", colors.fitGood, colors.paper],
+    ["an exploratory pick on paper", colors.inkFaint, colors.paper],
+    // The playing row's number and reason, on its --accent-soft highlight.
+    ["soft ink on the playing row", colors.inkSoft, colors.accentSoft],
   ];
 
   it.each(pairs)("reaches 4.5:1 for %s", (_pair, text, background) => {

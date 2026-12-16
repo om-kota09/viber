@@ -184,11 +184,12 @@
 .chipLink:focus-visible,
 .linkButton:focus-visible,
 .tuneSummary:focus-visible,
-.openIn summary:focus-visible,
 .input:focus-visible,
 .button:focus-visible,
 .secondaryButton:focus-visible,
 .action:focus-visible,
+.rowAction:focus-visible,
+.skipLink:focus-visible,
 .chip:focus-visible,
 .play:focus-visible,
 .trackTitle:focus-visible {
@@ -681,27 +682,6 @@ a.secondaryButton {
   font-size: var(--text-xs);
 }
 
-.openIn {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.openIn summary {
-  list-style: none;
-  cursor: pointer;
-}
-
-.openIn summary::-webkit-details-marker {
-  display: none;
-}
-
-.openIn[open] summary {
-  color: var(--ink);
-  border-color: var(--accent);
-}
-
 .openInLinks {
   display: inline-flex;
   flex-wrap: wrap;
@@ -716,8 +696,20 @@ a.secondaryButton {
 /* Faint text is too faint on the highlight in dark mode; one step brighter keeps it readable. */
 .nowPlaying .reason,
 .nowPlaying .sources,
-.nowPlaying .fitScore {
+.nowPlaying .position {
   color: var(--ink-soft);
+}
+
+/* The fit keeps its colour on the highlight by sitting on the page colour, where every fit colour
+   passes 4.5:1 (green on the light highlight alone falls just short). */
+.nowPlaying .fitPill {
+  background: var(--paper);
+}
+
+/* The playing song's own button is the one lit up, so it's easy to find to pause. */
+.nowPlaying .play {
+  color: var(--accent-ink);
+  background: var(--accent);
 }
 
 .moreSongs {
@@ -738,22 +730,21 @@ a.secondaryButton {
   border-top: 1px solid var(--line);
 }
 
+/* A song (TrackRow): number, cover, its words and buttons, play. Cover, title and play line up
+   along the top, and More's panel opens across the whole row underneath. */
 .track {
   display: grid;
-  grid-template-columns: 24px 56px 1fr auto 44px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
+  grid-template-columns: 24px 56px minmax(0, 1fr) 44px;
+  grid-template-areas: "num art main play";
+  align-items: start;
+  column-gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
   border-bottom: 1px solid var(--line);
 }
 
-.likedTrack {
-  display: grid;
-  grid-template-columns: 56px 1fr 44px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
+/* A pinned song keeps an accent bar down its left edge (the cover is left as the label made it). */
+.pinnedTrack {
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .likedSearch {
@@ -961,12 +952,17 @@ a.secondaryButton {
 }
 
 .position {
+  grid-area: num;
+  /* Sits on the title's line rather than the top of the cover. */
+  padding-top: 2px;
   color: var(--ink-faint);
+  font-size: var(--text-sm);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .artwork {
+  grid-area: art;
   width: 56px;
   height: 56px;
   border-radius: var(--radius-sm);
@@ -974,11 +970,36 @@ a.secondaryButton {
   object-fit: cover;
 }
 
-.trackInfo {
+/* The song's words, with its buttons to their right (under them on phones). */
+.trackMain {
+  grid-area: main;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "text actions";
+  align-items: center;
+  column-gap: var(--space-3);
+  min-width: 0;
+}
+
+.trackText {
+  grid-area: text;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.trackTitleLine {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.pinMark {
+  display: inline-flex;
+  flex: none;
+  margin-right: var(--space-1);
+  color: var(--accent);
 }
 
 /* The name shortens with "…" on narrow screens; the explicit badge beside it always shows. */
@@ -1023,14 +1044,109 @@ a.secondaryButton {
   white-space: nowrap;
 }
 
+/* The fit as a coloured percentage, then why the song was picked. */
+.fitLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fitPill {
+  flex: none;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--radius-pill);
+}
+
 .reason {
+  min-width: 0;
   color: var(--ink-faint);
   font-size: var(--text-xs);
 }
 
-.sources {
-  color: var(--ink-faint);
+.rowActions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* Like, Dislike and More: round icon buttons, named for screen readers by hidden words. */
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.rowAction:hover {
+  color: var(--ink);
+  border-color: var(--ink-faint);
+}
+
+.rowAction[aria-pressed="true"],
+.rowAction[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* What a song's More opens: in place across the row, never over the songs below. */
+.morePanel {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+/* Open in and Found in: a small heading and links, each on its own line in the panel. */
+.panelGroup {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.panelHeading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
   font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--ink-soft);
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  color: var(--ink-faint);
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
@@ -1038,11 +1154,34 @@ a.secondaryButton {
   color: inherit;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
+/* The whole reason, for phones, where the row cuts it to one line (see the narrow-screen rules). */
+.panelReason {
+  display: none;
+}
+
+/* Hidden until reached with Tab, then shown above the list it skips. */
+.skipLink:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skipLink:focus {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+
+/* Where "Skip to end of playlist" puts focus; Tab goes on from here, so it needs no ring. */
+.playlistEnd:focus {
+  outline: none;
 }
 
 .action {
@@ -1080,34 +1219,20 @@ a.secondaryButton {
   color: var(--ink-soft);
 }
 
-.fit {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-}
-
-.fitScore {
-  font-weight: var(--weight-regular);
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
-}
-
 .fitStrong {
   color: var(--positive);
 }
 
 .fitGood {
-  color: var(--accent);
+  color: var(--fit-good);
 }
 
 .fitExploratory {
-  color: var(--ink-soft);
+  color: var(--ink-faint);
 }
 
 .play {
+  grid-area: play;
   width: 44px;
   height: 44px;
   font-size: var(--text-sm);
@@ -1147,43 +1272,66 @@ a.secondaryButton {
     clip-path: inset(50%);
   }
 
+  /* Phones: a narrow number, a smaller cover, and the buttons under the words. */
   .track {
-    grid-template-columns: 48px 1fr 44px;
-    grid-template-areas:
-      "art info play"
-      "art fit play";
-  }
-
-  /* Liked, Saved and Disliked rows need the same named areas, or the art, info and play
-     areas below add stray columns and the play button covers the row's buttons. */
-  .likedTrack {
-    grid-template-columns: 48px 1fr 44px;
-    grid-template-areas: "art info play";
+    grid-template-columns: 16px 48px minmax(0, 1fr) 44px;
+    column-gap: var(--space-2);
+    padding: var(--space-2) var(--space-1);
   }
 
   .position {
-    display: none;
+    font-size: var(--text-xs);
   }
 
   .artwork {
-    grid-area: art;
     width: 48px;
     height: 48px;
   }
 
-  .trackInfo {
-    grid-area: info;
+  .trackMain {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "text"
+      "actions";
+    row-gap: var(--space-1);
   }
 
-  .fit {
-    grid-area: fit;
-    flex-direction: row;
-    gap: 6px;
-    align-items: baseline;
+  .rowActions {
+    justify-content: flex-start;
   }
 
-  .play {
-    grid-area: play;
+  .rowAction {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* A page's own buttons (Unlike, Up, Down, Remove) and the panel's get the same 44px reach. */
+  .rowActions .action,
+  .morePanel .action {
+    min-height: 44px;
+  }
+
+  /* One line, so four songs fit on a screen; the whole sentence is the line's tooltip and opens
+     with More. */
+  .reason {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panelReason {
+    display: block;
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+
+  /* Found in's links get the same 44px reach as the panel's buttons. */
+  .sources a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 
@@ -1385,17 +1533,20 @@ a.secondaryButton {
   margin: 0;
 }
 
+/* The same columns as a song's row (.track), so nothing shifts when the songs arrive. */
 .placeholderTrack {
   display: grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: 24px 56px minmax(0, 1fr) 44px;
+  grid-template-areas: "num art main play";
   align-items: center;
-  gap: 12px;
-  padding: 12px 0;
+  column-gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
   border-bottom: 1px solid var(--line);
   animation: placeholderPulse 1.6s ease-in-out infinite;
 }
 
 .placeholderText {
+  grid-area: main;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1405,6 +1556,14 @@ a.secondaryButton {
   height: 12px;
   border-radius: var(--radius-sm);
   background: var(--line);
+}
+
+@media (max-width: 520px) {
+  .placeholderTrack {
+    grid-template-columns: 16px 48px minmax(0, 1fr) 44px;
+    column-gap: var(--space-2);
+    padding: var(--space-2) var(--space-1);
+  }
 }
 
 @keyframes placeholderPulse {

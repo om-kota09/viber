@@ -16,8 +16,11 @@ test.describe("editing a playlist in place", () => {
     await makeVibePlaylist(page, "late night drive");
     const before = await songIds(page);
 
-    await playlistSongs(page).nth(1).getByRole("button", { name: /^Pin\b/ }).click();
-    await expect(playlistSongs(page).nth(1).getByRole("button", { name: /^Pinned/ })).toHaveAttribute("aria-pressed", "true");
+    // Pin waits under the song's More.
+    const second = playlistSongs(page).nth(1);
+    await second.getByRole("button", { name: /^More for/ }).click();
+    await second.getByRole("button", { name: /^Pin\b/ }).click();
+    await expect(second.getByRole("button", { name: /^Pinned/ })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "New picks" }).click();
 
     await expect(page.getByText(/^New picks: swapped 11 songs, kept 1 song you pinned\./)).toBeVisible();

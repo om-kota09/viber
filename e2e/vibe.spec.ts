@@ -10,8 +10,23 @@ test.describe("making a playlist from a vibe", () => {
     await expect(playlistSongs(page)).toHaveCount(12);
 
     const first = playlistSongs(page).first();
-    await expect(first.getByTitle(/^Fit score \d+%$/)).toHaveText(/^(Strong fit|Good fit|Exploratory pick)\d+%$/);
+    await expect(first.getByTitle(/^(Strong fit|Good fit|Exploratory pick)$/)).toHaveText(/^Fit: (strong|good|exploratory), \d+%$/);
     await expect(first.getByText(/different listeners filed this under “late night drive”/)).toBeVisible();
+    // The listener playlists behind it are one tap away, under More.
+    await first.getByRole("button", { name: /^More for/ }).click();
+    await expect(first.getByRole("heading", { name: "Found in" })).toBeVisible();
+    await expect(first.getByRole("link", { name: /^“/ }).first()).toBeVisible();
+  });
+
+  test("fits at least four songs on a phone screen", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "phone", "Measures the phone layout");
+    await makeVibePlaylist(page, "late night drive");
+    const rows = playlistSongs(page);
+    await rows.first().evaluate((row) => row.scrollIntoView({ block: "start" }));
+
+    const height = page.viewportSize()!.height;
+    const tops = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().top));
+    expect(tops.filter((top) => top >= 0 && top < height).length).toBeGreaterThanOrEqual(4);
   });
 
   test("a vibe nobody has made a playlist for says so instead of showing an empty list", async ({ page }) => {

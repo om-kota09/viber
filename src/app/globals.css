@@ -15,6 +15,9 @@
   --accent-soft: #eceafb;
   --positive: #1f7a4d;
   --negative: #b4341f;
+  /* A "Good fit" percentage: teal, so it isn't mistaken for a link. 5.3:1 on the playing row's
+     --accent-soft, more on paper. */
+  --fit-good: #0d6b63;
   --brand-gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
 
   /* Lifts a raised surface off the page; dark mode only, where a border alone reads as a hole. */
@@ -65,6 +68,7 @@
     /* 8.02:1 and 6.26:1 on --paper-raised. */
     --positive: #57c98b;
     --negative: #e8836f;
+    --fit-good: #4fc4b4;
     --raised-highlight: inset 0 1px 0 rgb(255 255 255 / 4%);
     --shadow-1: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 30%);
     --shadow-2: 0 8px 28px rgb(0 0 0 / 55%);

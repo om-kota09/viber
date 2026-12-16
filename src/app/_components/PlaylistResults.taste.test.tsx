@@ -43,7 +43,9 @@ function Page({ start }: { start: VibePlaylist }) {
   );
 }
 
-const artists = () => screen.getAllByText(/^(Agnes Obel|Oasis|Juniore|Disiz|Radiohead) ·/).map((line) => line.textContent!.split(" · ")[0]);
+/** The artist at the start of each song's "artist · album · length" line, in order. */
+const artists = () =>
+  screen.getAllByText(/^(Agnes Obel|Oasis|Juniore|Disiz|Radiohead)$/, { selector: "bdi" }).map((name) => name.textContent);
 
 describe("PlaylistResults tuned to your likes", () => {
   it("says which songs moved up, and Turn off puts the usual order back and is remembered", () => {

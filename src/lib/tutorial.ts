@@ -41,7 +41,7 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "playlist",
     target: "votes",
     title: "Teach it your taste",
-    text: "Like saves a song to Liked songs. Dislike keeps it out of your next playlists. Trash swaps it for a new song and counts as a dislike. Redo just swaps it.",
+    text: "Like and Dislike teach Viber your taste. More holds Swap, Trash, Pin and links.",
     waitForTap: false,
   },
   {
