@@ -2,9 +2,10 @@
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 
 /**
- * "📤 Share & export": keeps the sharing buttons (Copy link, Copy song list, Export, CSV, M3U) out of
+ * "Share & export": keeps the sharing buttons (Copy link, Copy song list, Export, CSV, M3U) out of
  * the main row until asked for. They open in the page under the row, not as a pop-up, so they
  * never cover songs on a phone, and stay open after a press so "Copied" messages stay in view.
  */
@@ -30,7 +31,7 @@ export default function ShareMenu({ children }: { children: ReactNode }) {
         onClick={() => setOpen(!open)}
         onKeyDown={closeOnEscape}
       >
-        📤 Share<span className={styles.wideOnly}> &amp; export</span> <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+        <Icons.Share /> Share<span className={styles.wideOnly}> &amp; export</span> <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
       {open && (
         <div id={panelId} className={styles.shareMenu} role="group" aria-label="Share and export" onKeyDown={closeOnEscape}>

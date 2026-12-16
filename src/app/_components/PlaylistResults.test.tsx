@@ -19,6 +19,9 @@ const emptyTuned: VibePlaylist = {
 
 afterEach(cleanup);
 
+/** A song's row, found by its title link (each row's buttons also say the title, for screen readers). */
+const rowOf = (title: string) => screen.getByRole("link", { name: title }).closest("li")!;
+
 describe("PlaylistResults when Tune it settings leave no songs", () => {
   it("offers one tap to clear them, and keeps focus at the playlist", () => {
     const onRefine = vi.fn();
@@ -235,20 +238,84 @@ describe("PlaylistResults keyboard focus after Trash, Redo and Undo", () => {
     installMemoryStorage();
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
     render(<RoadTrip />);
-    const buttonOf = (song: string, action: string) =>
-      within(screen.getByText(song).closest("li")!).getByRole("button", { name: action });
+    const buttonOf = (song: string, action: RegExp) =>
+      within(rowOf(song)).getByRole("button", { name: action });
 
-    await act(async () => fireEvent.click(buttonOf("Song 1", "🗑 Trash")));
+    await act(async () => fireEvent.click(buttonOf("Song 1", /^Trash/)));
     expect(screen.queryByText("Song 1")).toBeNull();
-    expect(document.activeElement).toBe(buttonOf("Song 3", "🗑 Trash"));
+    expect(document.activeElement).toBe(buttonOf("Song 3", /^Trash/));
 
     // No songs left to swap in, so Song 3 just goes: focus moves on to the last song's Redo.
-    await act(async () => fireEvent.click(buttonOf("Song 3", "↻ Redo")));
+    await act(async () => fireEvent.click(buttonOf("Song 3", /^Redo/)));
     expect(screen.queryByText("Song 3")).toBeNull();
-    expect(document.activeElement).toBe(buttonOf("Song 2", "↻ Redo"));
+    expect(document.activeElement).toBe(buttonOf("Song 2", /^Redo/));
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
-    expect(document.activeElement).toBe(buttonOf("Song 3", "↻ Redo"));
+    expect(document.activeElement).toBe(buttonOf("Song 3", /^Redo/));
+  });
+});
+
+describe("PlaylistResults button names", () => {
+  const song = (id: number, title: string) => ({
+    id,
+    title,
+    artist: `Artist ${id}`,
+    album: "Album",
+    artworkUrl: null,
+    previewUrl: `https://cdn.deezer.com/${id}.mp3`,
+    deezerUrl: `https://www.deezer.com/track/${id}`,
+    durationSeconds: 200,
+    explicit: false,
+    playlistHits: 2,
+    fitScore: 0.75,
+    fitLabel: "Good fit" as const,
+    reason: "2 different listeners filed this under “road trip”.",
+  });
+  const playlist: VibePlaylist = {
+    vibe: "road trip",
+    sourcePlaylistCount: 3,
+    basedOn: "3 listener playlists",
+    tracks: [song(1, "Save Your Tears (Remix)"), song(2, "Kids")],
+    reserve: [song(3, "Reserve")],
+    tuned: false,
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("names each row's buttons with the visible word first, then the song", async () => {
+    installMemoryStorage();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    render(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />);
+    const like = screen.getByRole("button", { name: "Like Save Your Tears (Remix)" });
+    expect(screen.getByRole("button", { name: "Like Kids" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dislike Kids" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Trash Kids" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Redo Kids" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pin Kids" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "More like this Kids" })).toBeTruthy();
+    // The play button keeps its own wording.
+    expect(screen.getByRole("button", { name: "Play preview of Kids" })).toBeTruthy();
+
+    expect(like.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => fireEvent.click(like));
+    expect(screen.getByRole("button", { name: "Like Save Your Tears (Remix)" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("draws icons instead of emoji, so no button or link is named with one", () => {
+    installMemoryStorage();
+    const { container } = render(
+      <PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />,
+    );
+    const controls = [...screen.getAllByRole("button"), ...screen.getAllByRole("link")];
+    expect(controls.length).toBeGreaterThan(10);
+    for (const control of controls) expect(control.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    // Every icon is decorative and kept out of the tab order.
+    const icons = container.querySelectorAll("svg");
+    expect(icons.length).toBeGreaterThan(10);
+    for (const icon of icons) {
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      expect(icon.getAttribute("focusable")).toBe("false");
+    }
   });
 });
 
@@ -291,24 +358,24 @@ describe("PlaylistResults Pin and New picks", () => {
     installMemoryStorage();
     render(<RoadTrip />);
     const pinOf = (title: string) =>
-      within(screen.getByText(title).closest("li")!).getByRole("button", { name: /📌/ });
+      within(rowOf(title)).getByRole("button", { name: /^Pin/ });
 
     // New picks only shows up once something is pinned.
-    expect(screen.queryByRole("button", { name: "🎲 New picks" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New picks" })).toBeNull();
     fireEvent.click(pinOf("Song 2"));
-    expect(pinOf("Song 2").textContent).toBe("📌 Pinned");
+    expect(pinOf("Song 2").textContent?.trim()).toBe("Pinned Song 2");
     expect(pinOf("Song 2").getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(screen.getByRole("button", { name: "🎲 New picks" }));
+    fireEvent.click(screen.getByRole("button", { name: "New picks" }));
     expect(shownSongs()).toEqual(["Song 4", "Song 2", "Song 5"]);
     expect(screen.getByText(/New picks: swapped 2 songs, kept 1 song you pinned\./)).toBeTruthy();
     // Still pinned after the swap.
-    expect(pinOf("Song 2").textContent).toBe("📌 Pinned");
+    expect(pinOf("Song 2").textContent?.trim()).toBe("Pinned Song 2");
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
     // Undo is gone, so keyboard focus goes back to New picks rather than the top of the page.
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "🎲 New picks" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "New picks" }));
   });
 
   it("Refine it “keep the first 2” keeps those, swaps the rest, and doesn't remake the playlist", () => {
@@ -334,7 +401,7 @@ describe("PlaylistResults Pin and New picks", () => {
     }
     render(<Refinable />);
     // A pinned song lower down stays too.
-    fireEvent.click(within(screen.getByText("Song 4").closest("li")!).getByRole("button", { name: "📌 Pin" }));
+    fireEvent.click(within(rowOf("Song 4")).getByRole("button", { name: /^Pin\b/ }));
 
     fireEvent.change(screen.getByLabelText("Refine it"), { target: { value: "keep the first two, swap the rest" } });
     fireEvent.click(screen.getByRole("button", { name: "Refine" }));
@@ -348,13 +415,13 @@ describe("PlaylistResults Pin and New picks", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Refine it"));
 
     // New picks reports under Refine it too, by the buttons, not under the last song.
-    fireEvent.click(screen.getByRole("button", { name: "🎲 New picks" }));
+    fireEvent.click(screen.getByRole("button", { name: "New picks" }));
     const refineForm = screen.getByLabelText("Refine it").closest("form")!;
     expect(within(refineForm).getByText(/New picks: swapped 3 songs, kept 1 song you pinned\./)).toBeTruthy();
 
     // A later Trash takes over Undo: the swap's Undo can't quietly take the Trash back too.
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
-    fireEvent.click(within(screen.getByText("Song 4").closest("li")!).getByRole("button", { name: "🗑 Trash" }));
+    fireEvent.click(within(rowOf("Song 4")).getByRole("button", { name: /^Trash/ }));
     expect(within(refineForm).queryByRole("button", { name: "Undo" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
     vi.unstubAllGlobals();
@@ -570,7 +637,7 @@ describe("PlaylistResults Pin and New picks", () => {
       expect(screen.getByText("Checking how energetic each song is…")).toBeTruthy();
 
       await act(async () => {
-        fireEvent.click(within(screen.getByText("Song 3").closest("li")!).getByRole("button", { name: "🗑 Trash" }));
+        fireEvent.click(within(rowOf("Song 3")).getByRole("button", { name: /^Trash/ }));
       });
       await act(async () => answer());
 
@@ -587,7 +654,7 @@ describe("PlaylistResults Pin and New picks", () => {
       render(<Refinable />);
       await ask("160 bpm");
 
-      fireEvent.click(within(screen.getByText("Song 2").closest("li")!).getByRole("button", { name: "📌 Pin" }));
+      fireEvent.click(within(rowOf("Song 2")).getByRole("button", { name: /^Pin\b/ }));
       await act(async () => answer());
 
       expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 6"]);
@@ -667,7 +734,7 @@ describe("PlaylistResults Pin and New picks", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Save playlist/ }));
     act(() => library.result.current.rename(library.result.current.playlists[0].id, "Drive Mix"));
-    fireEvent.click(within(screen.getByText("Song 2").closest("li")!).getByRole("button", { name: "🗑 Trash" }));
+    fireEvent.click(within(rowOf("Song 2")).getByRole("button", { name: /^Trash/ }));
     fireEvent.click(screen.getByRole("button", { name: /Update/ }));
 
     expect(screen.getByText("Updated “Drive Mix” in Saved.")).toBeTruthy();
@@ -678,10 +745,10 @@ describe("PlaylistResults Pin and New picks", () => {
     installMemoryStorage();
     render(<RoadTrip />);
     for (const title of ["Song 1", "Song 2", "Song 3"]) {
-      fireEvent.click(within(screen.getByText(title).closest("li")!).getByRole("button", { name: "📌 Pin" }));
+      fireEvent.click(within(rowOf(title)).getByRole("button", { name: /^Pin\b/ }));
     }
 
-    fireEvent.click(screen.getByRole("button", { name: "🎲 New picks" }));
+    fireEvent.click(screen.getByRole("button", { name: "New picks" }));
 
     expect(shownSongs()).toEqual(["Song 1", "Song 2", "Song 3"]);
     expect(screen.getByText("Every song is pinned. Unpin some to get new picks for them.")).toBeTruthy();
@@ -726,14 +793,14 @@ describe("PlaylistResults after the last song is trashed", () => {
       );
     }
     render(<LastSong />);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "🗑 Trash" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Trash/ })));
     expect(screen.getAllByText(/You've removed every song in this playlist/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/No listener playlists matched/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear all Tune it settings" })).toBeNull();
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
-    expect(screen.getByText("Song 7")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "🗑 Trash" }));
+    expect(rowOf("Song 7")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Trash/ }));
   });
 });
 
@@ -766,7 +833,7 @@ describe("PlaylistResults Save", () => {
       tuned: false,
     };
     render(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />);
-    const save = screen.getByRole("button", { name: "💾 Save playlist" });
+    const save = screen.getByRole("button", { name: "Save playlist" });
     save.focus();
     fireEvent.click(save);
     const saved = screen.getByRole("button", { name: "✓ Saved" });

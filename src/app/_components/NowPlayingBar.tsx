@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 
 /** "0:07" for the slider's spoken position. */
 function clock(seconds: number): string {
@@ -81,7 +82,7 @@ export default function NowPlayingBar({
         </div>
         {playingAll && (
           <button type="button" className={styles.secondaryButton} onClick={onPrevious} aria-label="Previous song">
-            ⏮
+            <Icons.Prev />
           </button>
         )}
         <button
@@ -90,15 +91,15 @@ export default function NowPlayingBar({
           onClick={onPauseResume}
           aria-label={paused ? "Resume" : "Pause"}
         >
-          {paused ? "▶" : "❚❚"}
+          {paused ? <Icons.Play /> : <Icons.Pause />}
         </button>
         {playingAll && (
           <button type="button" className={styles.secondaryButton} onClick={onNext} aria-label="Next song">
-            ⏭
+            <Icons.Next />
           </button>
         )}
         <button type="button" className={styles.secondaryButton} onClick={onStop} aria-label="Stop">
-          ✕
+          <Icons.Close />
         </button>
       </div>
     </>

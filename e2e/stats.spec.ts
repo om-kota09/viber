@@ -25,7 +25,7 @@ test.describe("usage stats", () => {
     const saved = page.waitForResponse(
       (response) => response.url().endsWith("/api/events") && response.request().postData()?.includes('"save"') === true,
     );
-    await page.getByRole("button", { name: "💾 Save playlist" }).click();
+    await page.getByRole("button", { name: "Save playlist" }).click();
     expect((await saved).status()).toBe(200);
 
     await page.goto("/stats");
@@ -40,7 +40,7 @@ test.describe("usage stats", () => {
       if (request.url().endsWith("/api/events")) events.push(request.url());
     });
     await makeVibePlaylist(page, "gym hype");
-    await page.getByRole("button", { name: "💾 Save playlist" }).click();
+    await page.getByRole("button", { name: "Save playlist" }).click();
     await expect(page.getByRole("button", { name: "✓ Saved" })).toBeVisible();
     expect(events).toEqual([]);
   });

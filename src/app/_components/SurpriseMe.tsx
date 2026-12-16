@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { randomVibe } from "@/lib/moods";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 
 /** Picks a random ready-made mood and makes its playlist, for when you don't know what you want. */
 export default function SurpriseMe() {
@@ -17,7 +18,7 @@ export default function SurpriseMe() {
         router.push(`/vibe?v=${encodeURIComponent(randomVibe(current))}`);
       }}
     >
-      🎲 Surprise me
+      <Icons.Dice /> Surprise me
     </button>
   );
 }

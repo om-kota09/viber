@@ -40,7 +40,7 @@ describe("DownloadM3u", () => {
     const caught = catchDownload();
     render(<DownloadM3u title="rainy sunday" songs={songs} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "⬇ Download M3U" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download M3U" }));
 
     expect(caught.name).toBe("rainy-sunday-viber.m3u8");
     expect(caught.blob?.type).toBe("audio/x-mpegurl;charset=utf-8");
@@ -57,7 +57,7 @@ describe("DownloadM3u", () => {
     });
     render(<DownloadM3u title="rainy sunday" songs={songs} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "⬇ Download M3U" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download M3U" }));
 
     expect(screen.getByRole("alert").textContent).toContain("Couldn't download here");
   });

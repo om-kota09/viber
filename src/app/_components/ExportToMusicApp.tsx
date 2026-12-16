@@ -4,6 +4,7 @@ import { useState } from "react";
 import { songCount } from "@/lib/format";
 import { EXPORT_PAGES, importList } from "@/lib/musicApps";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 import { track } from "./analytics";
 import { copyText } from "./clipboard";
 
@@ -35,7 +36,7 @@ export default function ExportToMusicApp({ songs }: { songs: { title: string; ar
   return (
     <>
       <button type="button" className={styles.secondaryButton} onClick={exportSongs}>
-        🎵 Export to a music app
+        <Icons.MusicNote /> Export to a music app
       </button>
       {/* Always there, so screen readers are listening before the message arrives. */}
       <div aria-live="polite">

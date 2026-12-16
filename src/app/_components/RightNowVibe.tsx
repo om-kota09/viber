@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { vibeForTime } from "@/lib/moods";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 import { useHasHydrated } from "./library";
 
-/** One tap to a mood that suits the listener's own clock: "🕗 Fri evening: pregame". */
+/** One tap to a mood that suits the listener's own clock: "Fri evening: pregame", after a clock. */
 export default function RightNowVibe() {
   const hydrated = useHasHydrated();
 
@@ -21,7 +22,8 @@ export default function RightNowVibe() {
       // Starts with the words on screen, so saying them (voice control) finds the link.
       aria-label={`${when}: ${vibe}, a playlist suggested for this time of day`}
     >
-      🕗 {when}: {vibe}
+      <Icons.Clock />
+      {when}: {vibe}
     </Link>
   );
 }

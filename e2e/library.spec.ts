@@ -7,21 +7,23 @@ test.describe("liking and saving", () => {
     const title = await first.locator("[class*=trackName]").innerText();
 
     const vote = page.waitForResponse("**/api/feedback");
-    await first.getByRole("button", { name: "👍 Like" }).click();
+    await first.getByRole("button", { name: /^Like\b/ }).click();
     expect((await vote).status(), "the server accepts the vote").toBe(200);
-    await expect(first.getByRole("button", { name: "👍 Like" })).toHaveAttribute("aria-pressed", "true");
+    await expect(first.getByRole("button", { name: /^Like\b/ })).toHaveAttribute("aria-pressed", "true");
 
     await page.goto("/liked");
     await expect(page.getByText("1 song · newest first")).toBeVisible();
-    await expect(page.getByText(title, { exact: true })).toBeVisible();
+    // The title link, not the hidden copies that tell screen readers which song a button acts on.
+    const likedTitle = page.locator("[class*=trackName]").getByText(title, { exact: true });
+    await expect(likedTitle).toBeVisible();
 
     await page.getByRole("button", { name: /Unlike/ }).click();
-    await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+    await expect(likedTitle).toHaveCount(0);
   });
 
   test("a saved playlist is listed under Saved after a reload", async ({ page }) => {
     await makeVibePlaylist(page, "chill study");
-    await page.getByRole("button", { name: "💾 Save playlist" }).click();
+    await page.getByRole("button", { name: "Save playlist" }).click();
     await expect(page.getByRole("button", { name: "✓ Saved" })).toBeVisible();
 
     await page.goto("/saved");

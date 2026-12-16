@@ -75,7 +75,7 @@ describe("SavedPlaylists", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Road trip/ }));
     fireEvent.click(screen.getByRole("button", { name: /Share/ }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "📋 Copy song list" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy song list" })));
     expect(screen.getByRole("alert").textContent).toBe("Couldn't copy here; your browser blocked it.");
 
     fireEvent.click(screen.getByRole("button", { name: /Gym hype/ }));

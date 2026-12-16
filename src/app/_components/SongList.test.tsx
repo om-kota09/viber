@@ -58,7 +58,7 @@ describe("SongList's now-playing bar", () => {
   it("goes back a song with Previous during Play all", async () => {
     const hey = { ...debaser, id: 2, title: "Hey", previewUrl: "https://cdnt-preview.dzcdn.net/hey.mp3" };
     render(<SongList songs={[debaser, hey]} />);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "▶ Play all" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play all" })));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next song" })));
     expect(screen.getByRole("region", { name: "Now playing" }).textContent).toContain("Hey");
 

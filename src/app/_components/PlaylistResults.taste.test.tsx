@@ -51,7 +51,7 @@ describe("PlaylistResults tuned to your likes", () => {
     render(<Page start={tuneToTaste(rainySunday, new Set(["radiohead"]))} />);
 
     expect(screen.getByText(/Tuned to your likes: 1 song moved up/)).toBeTruthy();
-    expect(screen.getByText("♥ Moved up: you've liked Radiohead")).toBeTruthy();
+    expect(screen.getByText("Moved up: you've liked Radiohead")).toBeTruthy();
     expect(artists()[1]).toBe("Radiohead");
 
     fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
@@ -60,9 +60,9 @@ describe("PlaylistResults tuned to your likes", () => {
     expect(screen.queryByText(/Moved up/)).toBeNull();
     expect(localStorage.getItem("voober.taste-off")).toBe("true");
     // Focus stays on the switch, now offering to turn it back on.
-    expect(document.activeElement?.textContent).toBe("🎯 Tune to your likes");
+    expect(document.activeElement?.textContent?.trim()).toBe("Tune to your likes");
 
-    fireEvent.click(screen.getByRole("button", { name: "🎯 Tune to your likes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tune to your likes" }));
 
     expect(artists()[1]).toBe("Radiohead");
     expect(localStorage.getItem("voober.taste-off")).toBe("false");

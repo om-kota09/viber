@@ -12,6 +12,7 @@ import {
 import { moveSong, withoutSong, withSongAt } from "@/lib/editPlaylist";
 import { PLAYLIST_ORDERS, sortPlaylists, type PlaylistOrder } from "@/lib/librarySort";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 import { track } from "./analytics";
 import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
@@ -159,7 +160,7 @@ export default function SavedPlaylists() {
         <p className={styles.notice}>
           No saved playlists yet. Make one from a <Link href="/vibe">vibe</Link>,{" "}
           <Link href="/songs">songs</Link>, <Link href="/artists">artists</Link> or a{" "}
-          <Link href="/genres">genre</Link>, then press 💾 Save playlist.
+          <Link href="/genres">genre</Link>, then press Save playlist.
         </p>
       ) : (
         <>
@@ -227,7 +228,7 @@ export default function SavedPlaylists() {
                             data-focus={`rename-${playlist.id}`}
                             aria-label={`Rename ${playlist.title}`}
                           >
-                            ✏️ Rename
+                            <Icons.Pencil /> Rename
                           </button>
                           <button
                             type="button"
@@ -235,7 +236,7 @@ export default function SavedPlaylists() {
                             onClick={() => deletePlaylist(playlist)}
                             aria-label={`Delete ${playlist.title}`}
                           >
-                            🗑 Delete
+                            <Icons.Trash /> Delete
                           </button>
                         </div>
                       </>
@@ -269,7 +270,7 @@ export default function SavedPlaylists() {
                               >
                                 ↓<span className={styles.wideOnly}> Down</span>
                               </button>
-                              {/* The last song stays; 🗑 Delete removes the whole playlist. */}
+                              {/* The last song stays; Delete removes the whole playlist. */}
                               {playlist.songs.length > 1 && (
                                 <button
                                   type="button"
@@ -281,7 +282,7 @@ export default function SavedPlaylists() {
                                   data-focus={`remove-${song.id}`}
                                   aria-label={`Remove ${song.title} from this playlist`}
                                 >
-                                  ✕ Remove
+                                  <Icons.Close /> Remove
                                 </button>
                               )}
                             </>
@@ -294,7 +295,13 @@ export default function SavedPlaylists() {
                               className={styles.secondaryButton}
                               onClick={() => copySongList(playlist)}
                             >
-                              {copiedId === playlist.id ? "✓ Copied" : "📋 Copy song list"}
+                              {copiedId === playlist.id ? (
+                                "✓ Copied"
+                              ) : (
+                                <>
+                                  <Icons.Clipboard /> Copy song list
+                                </>
+                              )}
                             </button>
                             {copyFailedId === playlist.id && (
                               <span className={styles.error} role="alert">

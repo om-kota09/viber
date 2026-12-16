@@ -49,7 +49,7 @@ describe("Liked songs", () => {
   it("keeps keyboard focus on the next song's Unlike, then on the note once none are left", async () => {
     storeVotes("like");
     render(<LikedSongs />);
-    const unlikes = () => screen.getAllByRole("button", { name: "✕ Unlike" });
+    const unlikes = () => screen.getAllByRole("button", { name: /^Unlike/ });
 
     await takeBack(unlikes()[1]); // Hey
     expect(screen.queryByText("Hey")).toBeNull();
@@ -84,7 +84,7 @@ describe("Liked songs search", () => {
     render(<LikedSongs />);
     fireEvent.change(screen.getByLabelText("Search your liked songs"), { target: { value: "zzz" } });
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
-    expect(screen.getAllByRole("button", { name: "✕ Unlike" })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /^Unlike/ })).toHaveLength(3);
     expect(document.activeElement).toBe(screen.getByLabelText("Search your liked songs"));
   });
 });

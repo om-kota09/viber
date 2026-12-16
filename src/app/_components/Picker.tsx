@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MAX_SEARCH_QUERY_LENGTH } from "@/lib/deezer";
 import { MAX_SEEDS } from "@/lib/seeds";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
 
 /** How a search result is shown and picked. */
@@ -169,7 +170,7 @@ export default function Picker({
             aria-label={`Remove ${pick.name}`}
             title="Remove"
           >
-            {pick.name} ✕
+            {pick.name} <Icons.Close />
           </button>
         ))}
       </div>

@@ -11,6 +11,7 @@ import {
   type LibraryCounts,
 } from "@/lib/libraryBackup";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 import { downloadFile } from "./downloadFile";
 import { readLibrary, restoreLibrary } from "./library";
 
@@ -99,7 +100,7 @@ export default function LibraryBackup() {
 
   return (
     <details className={styles.tune}>
-      <summary className={styles.tuneSummary}>💾 Back up or move your library</summary>
+      <summary className={styles.tuneSummary}><Icons.Save /> Back up or move your library</summary>
       <div className={styles.tuneBody}>
         <p className={styles.tuneNote}>
           Your likes, dislikes and saved playlists live only in this browser. Download a backup to keep
@@ -108,10 +109,10 @@ export default function LibraryBackup() {
         </p>
         <div className={styles.playlistActions}>
           <button type="button" className={styles.secondaryButton} onClick={downloadBackup}>
-            ⬇ Download backup
+            <Icons.Download /> Download backup
           </button>
           <button type="button" className={styles.secondaryButton} onClick={() => fileInput.current?.click()}>
-            ⬆ Restore from a backup
+            <Icons.Upload /> Restore from a backup
           </button>
           <input
             ref={fileInput}

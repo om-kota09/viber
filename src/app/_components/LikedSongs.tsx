@@ -6,6 +6,7 @@ import { filterSongs } from "@/lib/format";
 import { SONG_ORDERS, sortSongs, type SongOrder } from "@/lib/librarySort";
 import { MAX_SEEDS } from "@/lib/seeds";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 import { useHasHydrated, useLikedSongs, useVotes, type LikedSong } from "./library";
 import PlaylistResults from "./PlaylistResults";
 import SongList from "./SongList";
@@ -60,7 +61,7 @@ export default function LikedSongs() {
         )}
         <p className={styles.notice} tabIndex={-1} data-focus="liked-empty">
           No liked songs yet. Make a playlist from a <Link href="/vibe">vibe</Link>,{" "}
-          <Link href="/songs">songs</Link> or <Link href="/artists">artists</Link> and press 👍 Like on
+          <Link href="/songs">songs</Link> or <Link href="/artists">artists</Link> and press Like on
           the ones you love. They&apos;ll show up here.
         </p>
       </>
@@ -120,7 +121,7 @@ export default function LikedSongs() {
                 unlike(song);
               }}
             >
-              ✕ Unlike
+              <Icons.Close /> Unlike<span className={styles.srOnly}> {song.title}</span>
             </button>
           )}
         />

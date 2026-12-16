@@ -36,6 +36,26 @@ describe("TunePanel", () => {
     expect(container.textContent).toContain("songs Deezer hasn't rated stay in");
   });
 
+  it("names a skip-genre chip “Skip Pop” and shows it as left out once pressed", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ genres: [{ id: 132, name: "Pop", artworkUrl: null }] }))));
+    function Panel() {
+      const [tuning, setTuning] = useState(NO_TUNING);
+      return <TunePanel tuning={tuning} onChange={setTuning} />;
+    }
+    const { container } = render(<Panel />);
+    open(container.querySelector("details")!);
+    const pop = await screen.findByRole("button", { name: "Skip Pop" });
+    expect(pop.getAttribute("aria-pressed")).toBe("false");
+    expect(pop.querySelector("svg")).toBeNull();
+    fireEvent.click(pop);
+    const skipped = screen.getByRole("button", { name: "Skip Pop" });
+    expect(skipped.getAttribute("aria-pressed")).toBe("true");
+    expect(skipped.querySelector("svg")).not.toBeNull();
+    expect(skipped.textContent).not.toContain("✕");
+    fireEvent.click(skipped);
+    expect(screen.getByRole("button", { name: "Skip Pop" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("tries the genre list again when reopened after it failed to load", async () => {
     let calls = 0;
     vi.stubGlobal(

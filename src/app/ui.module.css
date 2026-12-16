@@ -244,10 +244,24 @@
   white-space: nowrap;
 }
 
+/* An icon from icons.tsx: sized by the text beside it, drawn in its colour. */
+.icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  vertical-align: -0.15em;
+}
+
+/* A pressed toggle (Like, Dislike, Pin) fills its icon, so "on" doesn't rely on colour alone. */
+[aria-pressed="true"] .icon {
+  fill: currentColor;
+}
+
 /* A link that looks like a button (it goes somewhere rather than doing something). */
 a.secondaryButton {
   display: inline-flex;
   align-items: center;
+  gap: 0.35em;
   padding-block: 6px;
   text-decoration: none;
 }
@@ -357,6 +371,7 @@ a.secondaryButton {
   min-height: 44px;
   display: flex;
   align-items: center;
+  gap: 0.35em;
   padding: 0 14px;
   font-weight: var(--weight-medium);
   cursor: pointer;
@@ -408,6 +423,19 @@ a.secondaryButton {
 .chip[aria-pressed="true"] {
   color: var(--accent-ink);
   background: var(--accent);
+}
+
+/* A skipped genre is left out, not chosen: struck through in red rather than filled in purple. */
+.skipChip[aria-pressed="true"] {
+  color: var(--negative);
+  background: transparent;
+  border: 1.5px solid var(--negative);
+  text-decoration: line-through;
+}
+
+.skipChip[aria-pressed="true"] .icon {
+  fill: none;
+  margin-inline-end: 0.2em;
 }
 
 .leanVibe {
@@ -1020,6 +1048,8 @@ a.secondaryButton {
 .action {
   display: inline-flex;
   align-items: center;
+  /* A flex item drops its leading space, so the gap keeps the icon off the word. */
+  gap: 0.35em;
   text-decoration: none;
   min-height: 32px;
   padding: 4px 10px;

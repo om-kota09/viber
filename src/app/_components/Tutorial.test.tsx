@@ -15,7 +15,7 @@ function HomePage() {
     <button type="button" data-tour="surprise" ref={(button) => {
         if (button) sized(button);
       }}>
-      🎲 Surprise me
+      Surprise me
     </button>
   );
 }
@@ -46,7 +46,7 @@ describe("Tutorial", () => {
       else fireEvent.click(screen.getByRole("button", { name: "Skip tutorial" }));
     });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "🎲 Surprise me" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Surprise me" }));
     expect(localStorage.getItem("voober.tutorial")).toBe("done");
   });
 

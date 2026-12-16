@@ -5,6 +5,7 @@ import { FEELING_LABELS, FEELINGS } from "@/lib/feelings";
 import type { Genre } from "@/lib/genres";
 import { DECADES, decadeLabel, MAX_BLOCKED_ARTISTS, type Mix, type Tuning } from "@/lib/tune";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 import { focusTarget, useFocusAfterRender } from "./useFocusAfterRender";
 
 const MIX_CHOICES: { mix: Mix | null; label: string }[] = [
@@ -199,11 +200,13 @@ export default function TunePanel({
                   <button
                     key={genre.id}
                     type="button"
-                    className={styles.chip}
+                    className={`${styles.chip} ${styles.skipChip}`}
                     aria-pressed={tuning.skipGenreIds.includes(genre.id)}
                     onClick={() => toggleGenre(genre.id)}
                   >
-                    {tuning.skipGenreIds.includes(genre.id) ? `✕ ${genre.name}` : genre.name}
+                    <span className={styles.srOnly}>Skip </span>
+                    {tuning.skipGenreIds.includes(genre.id) && <Icons.Cross />}
+                    {genre.name}
                   </button>
                 ))}
             </div>
@@ -250,7 +253,7 @@ export default function TunePanel({
                   aria-label={`Unblock ${name}`}
                   title="Unblock"
                 >
-                  {name} ✕
+                  {name} <Icons.Close />
                 </button>
               ))}
             </div>

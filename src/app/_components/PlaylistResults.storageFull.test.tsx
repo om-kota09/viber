@@ -46,7 +46,7 @@ describe("PlaylistResults when the browser won't store anything", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
     render(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "💾 Save playlist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save playlist" }));
     expect(screen.getByText(/^Saved “Road Trip” for this visit only\./)).toBeTruthy();
     expect(screen.queryByText("Saved “Road Trip”. Find it under Saved.")).toBeNull();
 

@@ -85,17 +85,17 @@ export default function HowItWorksPage() {
         <h2>Like, Dislike, Trash and Redo</h2>
         <ul>
           <li>
-            <strong>👍 Like / 👎 Dislike</strong> are shared by everyone using this Viber. They move a song
+            <strong>Like / Dislike</strong> are shared by everyone using this Viber. They move a song
             (and a little, its artist) up or down in future playlists, by at most about three
             playlists&apos; worth, so a few clicks can&apos;t bury or crown a song. They change the order,
             never the fit score.
           </li>
           <li>
-            <strong>🗑 Trash</strong> swaps in the next-best song and counts as a dislike.{" "}
-            <strong>↻ Redo</strong> swaps without voting.
+            <strong>Trash</strong> swaps in the next-best song and counts as a dislike.{" "}
+            <strong>Redo</strong> swaps without voting.
           </li>
           <li>
-            <strong>📌 Pin</strong> the songs you want to keep, and a <strong>🎲 New picks</strong> button
+            <strong>Pin</strong> the songs you want to keep, and a <strong>New picks</strong> button
             appears beside Shuffle. It swaps every other song for the next-best ones, leaving pinned songs where they are. Songs swapped
             out go to the back of the line, so pressing again keeps finding songs. Pins last until you
             make a new playlist or change its settings.
@@ -105,7 +105,7 @@ export default function HowItWorksPage() {
             browser remembers them); the playlist says how many it left out.
           </li>
           <li>
-            <strong>🎯 Tuned to your likes:</strong> in your new playlists, songs by artists you&apos;ve
+            <strong>Tuned to your likes:</strong> in your new playlists, songs by artists you&apos;ve
             liked move up three places, and up to three more of their songs swap in for the lowest-ranked
             ones. Each says “Moved up”. It happens in your browser only, never changes a fit score, and
             Turn off under the playlist&apos;s title puts the usual order back.
@@ -116,12 +116,12 @@ export default function HowItWorksPage() {
         <h2>Listening and sharing</h2>
         <p>
           Copy link, Copy song list, Download CSV, Download M3U and Export to a music app sit under{" "}
-          <strong>📤 Share &amp; export</strong>, beside Save playlist.
+          <strong>Share &amp; export</strong>, beside Save playlist.
         </p>
         <ul>
           <li>
-            <strong>▶ Play all</strong> plays every song&apos;s 30-second preview in order (
-            <strong>🔀 Shuffle</strong> in a random one);{" "}
+            <strong>Play all</strong> plays every song&apos;s 30-second preview in order (
+            <strong>Shuffle</strong> in a random one);{" "}
             <strong>＋ Add 10 more songs</strong> grows a playlist up to about 60 songs.
           </li>
           <li>
@@ -130,29 +130,29 @@ export default function HowItWorksPage() {
             shows on the lock screen, so headphone buttons work too.
           </li>
           <li>
-            <strong>🎧 Open in…</strong> opens a song&apos;s search page on Spotify, Apple Music or
+            <strong>Open in…</strong> opens a song&apos;s search page on Spotify, Apple Music or
             YouTube Music, where you can add it to your library.
           </li>
           <li>
-            <strong>🎵 Export to a music app</strong> copies the whole playlist and links to TuneMyMusic,
+            <strong>Export to a music app</strong> copies the whole playlist and links to TuneMyMusic,
             a free site (not part of Viber) that makes it a playlist on Spotify, Apple Music or
             YouTube Music. You paste the songs there and sign in to your music app on TuneMyMusic;
             Viber never sees that sign-in. It matches songs by name, so a few may not be found.
           </li>
           <li>
-            <strong>🔗 Copy link</strong> shares a playlist, with its Tune it settings. Whoever opens it
+            <strong>Copy link</strong> shares a playlist, with its Tune it settings. Whoever opens it
             gets it made fresh, so a few songs may differ.
           </li>
           <li>
-            <strong>📋 Copy song list</strong> copies the songs as text, to paste into a message, notes or
+            <strong>Copy song list</strong> copies the songs as text, to paste into a message, notes or
             a music app.
           </li>
           <li>
-            <strong>⬇ Download CSV</strong> saves the songs (title, artist and album) as a file that
+            <strong>Download CSV</strong> saves the songs (title, artist and album) as a file that
             opens in Excel, Google Sheets or Numbers.
           </li>
           <li>
-            <strong>⬇ Download M3U</strong> saves the playlist as an M3U file, the playlist format
+            <strong>Download M3U</strong> saves the playlist as an M3U file, the playlist format
             that playlist-transfer sites and many music players read. Each song is listed by artist,
             title and length, with a link to its Deezer page; the file holds no music itself.
           </li>
@@ -229,7 +229,7 @@ export default function HowItWorksPage() {
         </p>
         <p>
           Since they live in this browser, clearing its data or switching to another device leaves
-          them behind. <strong>💾 Back up or move your library</strong>, at the bottom of Liked songs
+          them behind. <strong>Back up or move your library</strong>, at the bottom of Liked songs
           and Saved, downloads them as a file and restores that file in any browser. The file stays
           on your device; Viber never receives it.
         </p>

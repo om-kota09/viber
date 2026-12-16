@@ -13,7 +13,7 @@ function stubClipboard(writeText: (text: string) => Promise<void>) {
 }
 
 async function pressExport() {
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "🎵 Export to a music app" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Export to a music app" })));
 }
 
 afterEach(cleanup);

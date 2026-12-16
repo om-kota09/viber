@@ -19,6 +19,7 @@ import { copyText } from "./clipboard";
 import DownloadCsv from "./DownloadCsv";
 import DownloadM3u from "./DownloadM3u";
 import ExportToMusicApp from "./ExportToMusicApp";
+import * as Icons from "./icons";
 import LoadingPlaylist from "./LoadingPlaylist";
 import ShareMenu from "./ShareMenu";
 import MoreLikeThis from "./MoreLikeThis";
@@ -664,7 +665,7 @@ export default function PlaylistResults({
               )}
               {status.playlist.tunedToTaste ? (
                 <p className={styles.tasteNote}>
-                  🎯 Tuned to your likes: {status.playlist.tunedToTaste === 1 ? "1 song" : `${status.playlist.tunedToTaste} songs`}{" "}
+                  <Icons.Heart /> Tuned to your likes: {status.playlist.tunedToTaste === 1 ? "1 song" : `${status.playlist.tunedToTaste} songs`}{" "}
                   moved up.{" "}
                   <button
                     type="button"
@@ -685,7 +686,7 @@ export default function PlaylistResults({
                       data-focus="taste-switch"
                       onClick={() => switchTaste(status.playlist, true)}
                     >
-                      🎯 Tune to your likes
+                      <Icons.Heart /> Tune to your likes
                     </button>
                   </p>
                 )
@@ -713,7 +714,15 @@ export default function PlaylistResults({
               onClick={() => (preview.playingAll ? preview.stop() : preview.playAll(() => tracksRef.current))}
               disabled={!status.playlist.tracks.some((track) => track.previewUrl)}
             >
-              {preview.playingAll ? "❚❚ Stop" : "▶ Play all"}
+              {preview.playingAll ? (
+                <>
+                  <Icons.Stop /> Stop
+                </>
+              ) : (
+                <>
+                  <Icons.Play /> Play all
+                </>
+              )}
             </button>
             <button
               type="button"
@@ -722,7 +731,7 @@ export default function PlaylistResults({
               onClick={() => preview.playAll(() => tracksRef.current, { shuffle: true })}
               disabled={!status.playlist.tracks.some((track) => track.previewUrl)}
             >
-              🔀 Shuffle
+              <Icons.Shuffle /> Shuffle
             </button>
             {/* Shown once a song is pinned, so the main row stays two lines on phones until it's wanted. */}
             {status.playlist.reserve.length > 0 && status.playlist.tracks.some((track) => pinned.has(track.id)) && (
@@ -733,7 +742,7 @@ export default function PlaylistResults({
                 onClick={() => swapForNewPicks(status.playlist)}
                 title="Swap every song you haven't pinned for different ones"
               >
-                🎲 New picks
+                <Icons.Dice /> New picks
               </button>
             )}
             <button
@@ -750,11 +759,11 @@ export default function PlaylistResults({
                 "✓ Saved"
               ) : savedCopy ? (
                 <>
-                  💾 Update<span className={styles.wideOnly}> saved playlist</span>
+                  <Icons.Save /> Update<span className={styles.wideOnly}> saved playlist</span>
                 </>
               ) : (
                 <>
-                  💾 Save<span className={styles.wideOnly}> playlist</span>
+                  <Icons.Save /> Save<span className={styles.wideOnly}> playlist</span>
                 </>
               )}
             </button>
@@ -762,7 +771,7 @@ export default function PlaylistResults({
             <ShareMenu>
               {shareable && (
                 <button type="button" className={styles.secondaryButton} onClick={copyLink}>
-                  🔗 Copy link
+                  <Icons.Link /> Copy link
                 </button>
               )}
               <button
@@ -770,7 +779,7 @@ export default function PlaylistResults({
                 className={styles.secondaryButton}
                 onClick={() => copySongList(status.playlist)}
               >
-                📋 Copy song list
+                <Icons.Clipboard /> Copy song list
               </button>
               <DownloadCsv title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
               <DownloadM3u title={recentTitle(status.playlist)} songs={status.playlist.tracks} />
@@ -820,7 +829,9 @@ export default function PlaylistResults({
                   </span>
                   <span className={styles.reason}>{track.reason}</span>
                   {track.likedArtistLift && (
-                    <span className={styles.tasteTag}>♥ Moved up: you&apos;ve liked {track.artist}</span>
+                    <span className={styles.tasteTag}>
+                      <Icons.Heart /> Moved up: you&apos;ve liked {track.artist}
+                    </span>
                   )}
                   <SourcePlaylists playlists={track.sourcePlaylists} />
                   <div className={styles.actions}>
@@ -832,7 +843,7 @@ export default function PlaylistResults({
                       onClick={() => toggleVote(track, "like")}
                       title="Rank this song higher for everyone"
                     >
-                      👍 Like
+                      <Icons.ThumbUp /> Like<span className={styles.srOnly}> {track.title}</span>
                     </button>
                     <button
                       type="button"
@@ -842,7 +853,7 @@ export default function PlaylistResults({
                       onClick={() => toggleVote(track, "dislike")}
                       title="Rank this song lower for everyone"
                     >
-                      👎 Dislike
+                      <Icons.ThumbDown /> Dislike<span className={styles.srOnly}> {track.title}</span>
                     </button>
                     <button
                       type="button"
@@ -852,7 +863,7 @@ export default function PlaylistResults({
                       onClick={() => trashTrack(track)}
                       title="Remove this song and count it as a dislike"
                     >
-                      🗑 Trash
+                      <Icons.Trash /> Trash<span className={styles.srOnly}> {track.title}</span>
                     </button>
                     <button
                       type="button"
@@ -862,7 +873,7 @@ export default function PlaylistResults({
                       onClick={() => redoTrack(track)}
                       title="Swap in a different song, without voting"
                     >
-                      ↻ Redo
+                      <Icons.Redo /> Redo<span className={styles.srOnly}> {track.title}</span>
                     </button>
                     <button
                       type="button"
@@ -871,9 +882,10 @@ export default function PlaylistResults({
                       onClick={() => togglePin(track)}
                       title="Keep this song when you press New picks"
                     >
-                      {pinned.has(track.id) ? "📌 Pinned" : "📌 Pin"}
+                      <Icons.Pin /> {pinned.has(track.id) ? "Pinned" : "Pin"}
+                      <span className={styles.srOnly}> {track.title}</span>
                     </button>
-                    <MoreLikeThis songId={track.id} />
+                    <MoreLikeThis songId={track.id} title={track.title} />
                     <OpenIn title={track.title} artist={track.artist} />
                   </div>
                 </div>
@@ -897,7 +909,7 @@ export default function PlaylistResults({
                       : `No preview available for ${track.title}`
                   }
                 >
-                  {preview.playingId === track.id && !preview.paused ? "❚❚" : "▶"}
+                  {preview.playingId === track.id && !preview.paused ? <Icons.Pause /> : <Icons.Play />}
                 </button>
               </li>
             ))}

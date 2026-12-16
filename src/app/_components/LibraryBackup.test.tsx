@@ -81,7 +81,7 @@ describe("LibraryBackup", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     render(<LibraryBackup />);
 
-    fireEvent.click(screen.getByRole("button", { name: "⬇ Download backup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download backup" }));
 
     expect(screen.getByText(/^Downloaded viber-library-\d{4}-\d{2}-\d{2}\.json with 1 liked song\./)).toBeTruthy();
     const text = await new Promise<string>((resolve) => {
@@ -99,7 +99,7 @@ describe("LibraryBackup", () => {
     const createUrl = vi.spyOn(URL, "createObjectURL");
     render(<LibraryBackup />);
 
-    fireEvent.click(screen.getByRole("button", { name: "⬇ Download backup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download backup" }));
 
     expect(screen.getByText(/^Nothing to back up yet/)).toBeTruthy();
     expect(createUrl).not.toHaveBeenCalled();

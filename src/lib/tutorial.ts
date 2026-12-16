@@ -20,7 +20,7 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "home",
     target: "surprise",
     title: "Make your first playlist",
-    text: "Tap 🎲 Surprise me and Viber picks a mood and makes a playlist of real songs for it.",
+    text: "Tap Surprise me and Viber picks a mood and makes a playlist of real songs for it.",
     waitForTap: true,
   },
   {
@@ -34,14 +34,14 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "playlist",
     target: "play",
     title: "Listen",
-    text: "▶ Play all plays a 30-second preview of every song in order. 🔀 Shuffle plays them in a random order.",
+    text: "Play all plays a 30-second preview of every song in order. Shuffle plays them in a random order.",
     waitForTap: false,
   },
   {
     page: "playlist",
     target: "votes",
     title: "Teach it your taste",
-    text: "👍 Like saves a song to Liked songs. 👎 Dislike keeps it out of your next playlists. 🗑 Trash swaps it for a new song and counts as a dislike. ↻ Redo just swaps it.",
+    text: "Like saves a song to Liked songs. Dislike keeps it out of your next playlists. Trash swaps it for a new song and counts as a dislike. Redo just swaps it.",
     waitForTap: false,
   },
   {
@@ -55,7 +55,7 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "playlist",
     target: "save",
     title: "Keep it",
-    text: "Tap 💾 Save playlist to keep this playlist. You'll find it under Saved.",
+    text: "Tap Save playlist to keep this playlist. You'll find it under Saved.",
     waitForTap: true,
   },
   {
@@ -69,7 +69,7 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "playlist",
     target: null,
     title: "You're all set",
-    text: "Tap any song's ▶ to hear it. Want this tour again? Tap Replay the tutorial at the bottom of any page.",
+    text: "Tap any song's play button to hear it. Want this tour again? Tap Replay the tutorial at the bottom of any page.",
     waitForTap: false,
   },
 ];

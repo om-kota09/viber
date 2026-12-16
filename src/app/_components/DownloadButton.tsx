@@ -3,9 +3,10 @@
 import { useState } from "react";
 import styles from "../ui.module.css";
 import { downloadFile } from "./downloadFile";
+import * as Icons from "./icons";
 
 interface DownloadButtonProps<Song> {
-  /** What the file is, e.g. "CSV": the button says "⬇ Download CSV", then "✓ CSV downloaded". */
+  /** What the file is, e.g. "CSV": the button says "Download CSV", then "✓ CSV downloaded". */
   kind: string;
   /** The songs shown; a new list (Trash, Add more) resets the button. */
   songs: Song[];
@@ -31,11 +32,17 @@ export default function DownloadButton<Song>({ kind, songs, makeFile }: Download
   return (
     <>
       <button type="button" className={styles.secondaryButton} onClick={download}>
-        {done?.ok ? `✓ ${kind} downloaded` : `⬇ Download ${kind}`}
+        {done?.ok ? (
+          `✓ ${kind} downloaded`
+        ) : (
+          <>
+            <Icons.Download /> Download {kind}
+          </>
+        )}
       </button>
       {done && !done.ok && (
         <span className={styles.error} role="alert">
-          Couldn&apos;t download here; try 📋 Copy song list instead.
+          Couldn&apos;t download here; try Copy song list instead.
         </span>
       )}
     </>

@@ -19,7 +19,7 @@ export { expect };
 
 /** The songs in the playlist on screen, in order. */
 export function playlistSongs(page: Page) {
-  return page.locator("ol li").filter({ has: page.getByRole("button", { name: "👍 Like" }) });
+  return page.locator("ol li").filter({ has: page.getByRole("button", { name: /^Like\b/ }) });
 }
 
 /** Makes a playlist from a vibe on the Vibe page and waits for it. */

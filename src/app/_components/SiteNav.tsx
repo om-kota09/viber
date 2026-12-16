@@ -42,7 +42,7 @@ const YOUR_MUSIC: NavGroup = {
   id: "yours",
   label: "Your music",
   links: [
-    { href: "/liked", label: "Liked songs", hint: "Every song you pressed 👍 Like on" },
+    { href: "/liked", label: "Liked songs", hint: "Every song you pressed Like on" },
     { href: "/saved", label: "Saved playlists", hint: "Playlists you saved" },
   ],
 };

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
 import { formatDuration } from "@/lib/format";
 import styles from "../ui.module.css";
+import * as Icons from "./icons";
 import type { SongInfo } from "./library";
 import MoreLikeThis from "./MoreLikeThis";
 import NowPlayingBar from "./NowPlayingBar";
@@ -50,7 +51,15 @@ export default function SongList<T extends SongInfo>({
           onClick={() => (preview.playingAll ? preview.stop() : preview.playAll(() => songsRef.current))}
           disabled={!songs.some((song) => song.previewUrl)}
         >
-          {preview.playingAll ? "❚❚ Stop" : "▶ Play all"}
+          {preview.playingAll ? (
+            <>
+              <Icons.Stop /> Stop
+            </>
+          ) : (
+            <>
+              <Icons.Play /> Play all
+            </>
+          )}
         </button>
         <button
           type="button"
@@ -58,7 +67,7 @@ export default function SongList<T extends SongInfo>({
           onClick={() => preview.playAll(() => songsRef.current, { shuffle: true })}
           disabled={!songs.some((song) => song.previewUrl)}
         >
-          🔀 Shuffle
+          <Icons.Shuffle /> Shuffle
         </button>
         {toolbar}
       </div>
@@ -87,7 +96,7 @@ export default function SongList<T extends SongInfo>({
               </span>
               <div className={styles.actions}>
                 {actions?.(song, () => preview.skip(song.id))}
-                <MoreLikeThis songId={song.id} />
+                <MoreLikeThis songId={song.id} title={song.title} />
                 <OpenIn title={song.title} artist={song.artist} />
               </div>
             </div>
@@ -103,7 +112,7 @@ export default function SongList<T extends SongInfo>({
                   : `No preview available for ${song.title}`
               }
             >
-              {preview.playingId === song.id && !preview.paused ? "❚❚" : "▶"}
+              {preview.playingId === song.id && !preview.paused ? <Icons.Pause /> : <Icons.Play />}
             </button>
           </li>
         ))}

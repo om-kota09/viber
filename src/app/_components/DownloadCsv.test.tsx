@@ -41,7 +41,7 @@ describe("DownloadCsv", () => {
     const caught = catchDownload();
     render(<DownloadCsv title="rainy sunday" songs={songs} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "⬇ Download CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
 
     expect(caught.name).toBe("rainy-sunday-viber.csv");
     expect(caught.blob?.type).toBe("text/csv;charset=utf-8");
@@ -54,11 +54,11 @@ describe("DownloadCsv", () => {
   it("offers the download again once the songs change", () => {
     catchDownload();
     const { rerender } = render(<DownloadCsv title="rainy sunday" songs={songs} />);
-    fireEvent.click(screen.getByRole("button", { name: "⬇ Download CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
 
     rerender(<DownloadCsv title="rainy sunday" songs={songs.slice(1)} />);
 
-    expect(screen.getByRole("button", { name: "⬇ Download CSV" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download CSV" })).toBeTruthy();
   });
 
   it("says so, instead of claiming it downloaded, when the browser can't make the file", () => {
@@ -67,7 +67,7 @@ describe("DownloadCsv", () => {
     });
     render(<DownloadCsv title="rainy sunday" songs={songs} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "⬇ Download CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
 
     expect(screen.getByRole("alert").textContent).toContain("Couldn't download here");
     expect(screen.queryByRole("button", { name: "✓ CSV downloaded" })).toBeNull();
