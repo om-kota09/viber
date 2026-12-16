@@ -6,11 +6,12 @@
 import { deezerList, type DeezerFetch, type DeezerTrack } from "./deezer";
 import {
   evidenceForTuning,
+  noEvidence,
   pickTracks,
   songKey,
   type BuildOptions,
   type Candidate,
-  type PlaylistEvidence,
+  type EvidenceSource,
   type VibePlaylist,
 } from "./recommend";
 
@@ -61,15 +62,16 @@ export async function buildGenrePlaylist(
   if (!genre) return null;
 
   // The chart failing to load still leaves the listener playlists, and the other way round.
-  const [{ searched: searchTerm, loadedCount, tally }, chart] = await Promise.all([
+  const [{ searched: searchTerm, loadedCount, tally, sources: listenerSources, skippedCopies }, chart] = await Promise.all([
     evidenceForTuning(genreSearchTerm(genre.name), deezer, options.tuning).catch(() => ({
+      ...noEvidence(),
       searched: genreSearchTerm(genre.name),
-      loadedCount: 0,
-      tally: new Map() as PlaylistEvidence["tally"],
     })),
     deezerList<DeezerTrack>(deezer, `/chart/${genre.id}/tracks?limit=${CHART_LENGTH}`).catch(() => []),
   ]);
 
+  // The chart is the last source, after the listener playlists, in the evidence grid.
+  const chartBit = 1 << listenerSources.length;
   const chartKeys = new Set<string>();
   for (const track of chart) {
     if (track.readable === false) continue;
@@ -79,8 +81,9 @@ export async function buildGenrePlaylist(
     if (entry) {
       entry.hits += 1;
       entry.evidence += 1;
+      entry.bits |= chartBit;
     } else {
-      tally.set(key, { track, hits: 1, evidence: 1, sources: [] });
+      tally.set(key, { track, hits: 1, evidence: 1, sources: [], bits: chartBit });
     }
   }
 
@@ -93,11 +96,20 @@ export async function buildGenrePlaylist(
     loadedCount === 1 ? "1 listener playlist" : `${loadedCount} listener playlists`,
     ...(chart.length > 0 ? [`the ${genre.name} chart`] : []),
   ];
+  const chartSource: EvidenceSource = {
+    id: genre.id,
+    title: `Deezer's ${genre.name} chart`,
+    trackCount: chart.length,
+    weight: "full",
+    chart: true,
+  };
   return {
     vibe: genre.name,
     // The chart counts too, so Tune it leaving none of its songs is blamed on the settings.
     sourcePlaylistCount: loadedCount + (chart.length > 0 ? 1 : 0),
     basedOn: sources.join(" + "),
+    evidenceSources: chart.length > 0 ? [...listenerSources, chartSource] : listenerSources,
+    skippedCopies,
     ...(await pickTracks(candidates, deezer, options)),
   };
 }

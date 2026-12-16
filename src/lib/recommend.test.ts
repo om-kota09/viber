@@ -113,12 +113,98 @@ describe("buildVibePlaylist", () => {
 
     // Four playlists have Nightcall, but only the first three are kept to show.
     expect(byTitle("Nightcall")?.sourcePlaylists).toEqual([
-      { id: 10, title: "night drive 🌙" },
-      { id: 11, title: "late night drive" },
-      { id: 12, title: "drive" },
+      { id: 10, title: "night drive 🌙", trackCount: 10 },
+      { id: 11, title: "late night drive", trackCount: 10 },
+      { id: 12, title: "drive", trackCount: 10 },
     ]);
     expect(byTitle("Nightcall")?.playlistHits).toBe(4);
-    expect(byTitle("Midnight City")?.sourcePlaylists).toEqual([{ id: 13, title: "late night drive 2" }]);
+    expect(byTitle("Midnight City")?.sourcePlaylists).toEqual([{ id: 13, title: "late night drive 2", trackCount: 10 }]);
+  });
+
+  describe("which listener playlists each song is in, for the evidence grid", () => {
+    /** Forty songs spread over nine playlists, one a copy of the first, with names matching more or less of the vibe. */
+    function busyDeezer(): DeezerFetch {
+      const songs = Array.from({ length: 40 }, (_, i) =>
+        track(100 + i, `Song ${i}`, `Artist ${i % 17}`, 1000 + ((i * 37) % 23) * 10),
+      );
+      const titles = [
+        "late night drive",
+        "night drive",
+        "late night drive",
+        "drive",
+        "late night drive vibes",
+        "Late Night Drive",
+        "late nights",
+        "late night drive",
+      ];
+      const lists = titles.map((_, p) => songs.filter((_, i) => ((i + 1) * (p + 2)) % 11 < (p % 4) + 3));
+      lists.push([...lists[0]]);
+      titles.push("late night drive (copy)");
+      return async (path) => {
+        if (path.startsWith("/search/playlist")) {
+          return { data: titles.map((title, p) => ({ id: 500 + p, title, nb_tracks: 20 + p })) };
+        }
+        return { data: lists[Number(path.match(/\/playlist\/(\d+)\//)?.[1]) - 500] };
+      };
+    }
+
+    const popcount = (bits: number) => bits.toString(2).replaceAll("0", "").length;
+
+    it("leaves every song's fit score, label and place as they were before the grid", async () => {
+      const playlist = await buildVibePlaylist("late night drive", busyDeezer());
+      // Made with the code from before sourceBits existed: [id, fitScore, fitLabel], in order.
+      expect([...playlist.tracks, ...playlist.reserve].map((t) => [t.id, t.fitScore, t.fitLabel])).toEqual([
+      [121, 0.9930398537645286, "Strong fit"],
+      [132, 0.9930398537645286, "Strong fit"],
+      [110, 0.9930398537645286, "Strong fit"],
+      [111, 0.9116116523516815, "Strong fit"],
+      [122, 0.9116116523516815, "Strong fit"],
+      [133, 0.9116116523516815, "Strong fit"],
+      [100, 0.9116116523516815, "Strong fit"],
+      [113, 0.9007874342519875, "Strong fit"],
+      [124, 0.9007874342519875, "Strong fit"],
+      [135, 0.9007874342519875, "Strong fit"],
+      [102, 0.9007874342519875, "Strong fit"],
+      [136, 0.8596922439613284, "Strong fit"],
+      [103, 0.8596922439613284, "Strong fit"],
+      [114, 0.8596922439613284, "Strong fit"],
+      [125, 0.8596922439613284, "Strong fit"],
+      [108, 0.8425098687631408, "Good fit"],
+      [126, 0.8425098687631408, "Good fit"],
+      [116, 0.8425098687631408, "Good fit"],
+      [137, 0.8425098687631408, "Good fit"],
+      [127, 0.8425098687631408, "Good fit"],
+      [104, 0.8425098687631408, "Good fit"],
+      [130, 0.8425098687631408, "Good fit"],
+      [115, 0.8425098687631408, "Good fit"],
+      [105, 0.8425098687631408, "Good fit"],
+      [134, 0.75, "Good fit"],
+      [101, 0.75, "Good fit"],
+      [112, 0.75, "Good fit"],
+      [123, 0.75, "Good fit"],
+      [129, 0.7193844879226567, "Good fit"],
+      [107, 0.7193844879226567, "Good fit"],
+      [131, 0.6850197375262816, "Good fit"],
+      [109, 0.6850197375262816, "Good fit"],
+      [106, 0.6031497370079502, "Exploratory pick"],
+      [128, 0.6031497370079502, "Exploratory pick"],
+      ]);
+    });
+
+    it("marks each song's playlists, one bit per source, matching its hits", async () => {
+      const playlist = await buildVibePlaylist("late night drive", busyDeezer());
+
+      expect(playlist.sourcePlaylistCount).toBe(8);
+      expect(playlist.evidenceSources).toHaveLength(playlist.sourcePlaylistCount);
+      expect(playlist.skippedCopies).toBe(1);
+      expect(playlist.evidenceSources![0]).toEqual({ id: 500, title: "late night drive", trackCount: 20, weight: "full" });
+      expect(playlist.evidenceSources![1]).toMatchObject({ title: "night drive", trackCount: 21, weight: "partial" });
+      for (const song of [...playlist.tracks, ...playlist.reserve]) {
+        expect(popcount(song.sourceBits!)).toBe(song.playlistHits);
+      }
+      // The first song is in every playlist read.
+      expect(playlist.tracks[0].sourceBits).toBe(0b11111111);
+    });
   });
 
   it("passes on each song's code from the listener playlists, so measuring it later skips Deezer", async () => {

@@ -58,6 +58,21 @@ describe("genres", () => {
     expect(playlist!.tracks.find((t) => t.title === "Kiss")!.reason).toBe("On Deezer's R&B chart.");
   });
 
+  it("lists the chart as the last source, after the listener playlists, for the evidence grid", async () => {
+    const playlist = await buildGenrePlaylist(165, fakeDeezer());
+
+    expect(playlist!.evidenceSources).toEqual([
+      { id: 10, title: "R&B", trackCount: 50, weight: "full" },
+      { id: 11, title: "R&B", trackCount: 50, weight: "full" },
+      { id: 165, title: "Deezer's R&B chart", trackCount: 2, weight: "full", chart: true },
+    ]);
+    expect(playlist!.evidenceSources).toHaveLength(playlist!.sourcePlaylistCount);
+    const bitsOf = (title: string) => playlist!.tracks.find((t) => t.title === title)!.sourceBits;
+    expect(bitsOf("Folded")).toBe(0b101);
+    expect(bitsOf("Good Days")).toBe(0b011);
+    expect(bitsOf("Kiss")).toBe(0b100);
+  });
+
   it("still works from listener playlists when the chart fails", async () => {
     const playlist = await buildGenrePlaylist(165, fakeDeezer({ error: { message: "down" } }));
     expect(playlist!.basedOn).toBe("2 listener playlists");

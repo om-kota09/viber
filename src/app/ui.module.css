@@ -297,7 +297,8 @@
 .skipLink:focus-visible,
 .chip:focus-visible,
 .play:focus-visible,
-.trackTitle:focus-visible {
+.trackTitle:focus-visible,
+.evidenceScroll:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1190,6 +1191,7 @@ a.secondaryButton {
 
 /* Faint text is too faint on the highlight in dark mode; one step brighter keeps it readable. */
 .nowPlaying .reason,
+.nowPlaying .evidenceCount,
 .nowPlaying .sources,
 .nowPlaying .position {
   color: var(--ink-soft);
@@ -1569,6 +1571,36 @@ a.secondaryButton {
   font-size: var(--text-xs);
 }
 
+/* "in 5 of 15 listener playlists" after the fit; it gives way to the dots, never wraps. */
+.evidenceCount {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The same count as dots, filled first: a glance at how many of the playlists agree. */
+.evidenceDots {
+  flex: none;
+  display: inline-flex;
+  align-self: center;
+  gap: 2px;
+}
+
+.evidenceDots span {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.evidenceDots span[data-filled] {
+  background: var(--accent);
+}
+
 .rowActions {
   grid-area: actions;
   display: flex;
@@ -1653,6 +1685,12 @@ a.secondaryButton {
 
 .sources a {
   color: inherit;
+}
+
+/* "How fit works" after Found in's playlists. */
+.sourcesHelp {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
 }
 
 /* The whole reason, for phones, where the row cuts it to one line (see the narrow-screen rules). */
@@ -1828,8 +1866,19 @@ a.secondaryButton {
     font-size: var(--text-sm);
   }
 
+  /* With the count line shown, phones leave the reason to More, so four songs still fit a screen. */
+  .reasonUnderCount {
+    display: none;
+  }
+
+  /* The words need the whole line on a phone; the dots are only a picture of them. */
+  .evidenceDots {
+    display: none;
+  }
+
   /* Found in's links get the same 44px reach as the panel's buttons. */
-  .sources a {
+  .sources a,
+  .sourcesHelp {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -2281,4 +2330,86 @@ a.secondaryButton {
   display: grid;
   gap: 4px;
   max-width: 60ch;
+}
+
+/* "Why these songs?"'s grid: which listener playlists each song is in, one square each. */
+.evidenceGrid {
+  margin-top: var(--space-3);
+}
+
+.evidenceGrid p {
+  max-width: 60ch;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+}
+
+/* Its own scrolling box, so a wide grid scrolls here on phones instead of widening the page.
+   Positioned, so the cells' hidden "in" / "not in" scroll with it rather than past the page's edge. */
+.evidenceScroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+}
+
+.evidenceScroll table {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.evidenceGrid .evidenceCaption {
+  margin: 0 0 var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.evidenceScroll th {
+  font-weight: var(--weight-regular);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.evidenceScroll thead th {
+  min-width: 16px;
+  text-align: center;
+}
+
+.evidenceScroll thead a {
+  color: inherit;
+}
+
+.evidenceScroll tbody th {
+  padding-right: var(--space-2);
+  text-align: left;
+}
+
+.evidenceScroll td {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--line);
+}
+
+/* Darker for playlists named for the whole vibe; lighter, with a full-strength edge, for ones that
+   match only some of its words. */
+.evidenceScroll td[data-in] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.evidenceScroll td[data-in][data-weight="partial"] {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+@media (max-width: 520px) {
+  /* Phones show song numbers only; the titles stay for screen readers. */
+  .evidenceSongTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

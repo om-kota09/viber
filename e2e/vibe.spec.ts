@@ -1,7 +1,7 @@
 import { expect, makeVibePlaylist, playlistSongs, test } from "./fixtures";
 
 test.describe("making a playlist from a vibe", () => {
-  test("gives 12 songs, each with a fit score and the listener playlists behind it", async ({ page }) => {
+  test("gives 12 songs, each with a fit score and the listener playlists behind it", async ({ page }, testInfo) => {
     await makeVibePlaylist(page, "late night drive");
 
     await expect(page).toHaveURL(/\/vibe\?v=late(%20|\+)night(%20|\+)drive/);
@@ -11,11 +11,29 @@ test.describe("making a playlist from a vibe", () => {
 
     const first = playlistSongs(page).first();
     await expect(first.getByTitle(/^(Strong fit|Good fit|Exploratory pick)$/)).toHaveText(/^Fit: (strong|good|exploratory), \d+%$/);
-    await expect(first.getByText(/different listeners filed this under “late night drive”/)).toBeVisible();
-    // The listener playlists behind it are one tap away, under More.
+    await expect(first.getByText(/^in \d+ of \d+ listener playlists$/)).toBeVisible();
+    // Wider screens keep the reason under the count; phones leave it to More.
+    const reason = /different listeners filed this under “late night drive”/;
+    await expect(first.getByText(reason).filter({ visible: true })).toHaveCount(testInfo.project.name === "phone" ? 0 : 1);
+    // The listener playlists behind it, and the whole reason, are one tap away, under More.
     await first.getByRole("button", { name: /^More for/ }).click();
+    await expect(first.getByText(reason).filter({ visible: true })).toHaveCount(1);
     await expect(first.getByRole("heading", { name: "Found in" })).toBeVisible();
-    await expect(first.getByRole("link", { name: /^“/ }).first()).toBeVisible();
+    await expect(first.getByRole("link", { name: /^“.*” \(opens on Deezer\)$/ }).first()).toBeVisible();
+    await expect(first.getByRole("link", { name: "How fit works" })).toBeVisible();
+  });
+
+  test("Why these songs? shows which listener playlists each song is in, without widening the page", async ({ page }) => {
+    await makeVibePlaylist(page, "late night drive");
+    await page.getByText("Why these songs?").click();
+
+    const grid = page.getByRole("table", { name: "Which listener playlists each song appears in" });
+    await expect(grid.locator("tbody tr")).toHaveCount(12);
+    // The first song's "in N of M" matches its row's filled squares.
+    const count = await playlistSongs(page).first().getByText(/^in \d+ of \d+ listener playlists$/).textContent();
+    const hits = Number(count!.match(/^in (\d+)/)![1]);
+    await expect(grid.locator("tbody tr").first().getByRole("cell", { name: "in", exact: true })).toHaveCount(hits);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
   test("typing a vibe into the home page's box and pressing Enter makes its playlist", async ({ page }) => {

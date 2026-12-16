@@ -48,7 +48,7 @@ export default function HowItWorksPage() {
           </li>
         </ul>
 
-        <h2>What the fit score means</h2>
+        <h2 id="fit-score">What the fit score means</h2>
         <p>
           Each listener playlist, artist radio, related artist or chart that points to a song is one
           source. Every source halves the doubt that the song fits:
@@ -77,9 +77,11 @@ export default function HowItWorksPage() {
           </table>
         </div>
         <p>
-          Each song also says why it was picked, right under its title. Its <strong>More</strong>{" "}
-          button names up to three of the listener playlists it was found in, under Found in. Tap a
-          name to open that playlist on Deezer and check for yourself.
+          On a vibe or genre playlist, each song says how many of the listener playlists it turned up
+          in, like &ldquo;in 5 of 15 listener playlists&rdquo;, and why it was picked. Its{" "}
+          <strong>More</strong> button names up to three of those playlists, under Found in. Tap a
+          name to open that playlist on Deezer and check for yourself. <strong>Why these songs?</strong>{" "}
+          under the playlist&apos;s title shows every song against every playlist in one grid.
         </p>
 
         <h2>Like, Dislike, Trash and Swap</h2>

@@ -42,6 +42,18 @@ export type FitLabel = "Strong fit" | "Good fit" | "Exploratory pick";
 export interface SourcePlaylist {
   id: number;
   title: string;
+  /** How many songs the playlist has on Deezer. */
+  trackCount: number;
+}
+
+/**
+ * One source a vibe or genre playlist was built from, for "Why these songs?"'s grid: a listener
+ * playlist, or a genre's Deezer chart (`chart`, which has no page to link to). `weight` is "full"
+ * when the playlist is named for the whole vibe, so it counts fully toward the fit score.
+ */
+export interface EvidenceSource extends SourcePlaylist {
+  weight: "full" | "partial";
+  chart?: true;
 }
 
 /** How many of a song's listener playlists are kept to show; the rest are counted in playlistHits. */
@@ -67,6 +79,11 @@ export interface RecommendedTrack {
   reason: string;
   /** A few of the listener playlists it was found in, most relevant first (none for picks or charts). */
   sourcePlaylists?: SourcePlaylist[];
+  /**
+   * Vibe and genre playlists: which of the playlist's evidenceSources the song is in, one bit per
+   * source (bit 0 is the first). Shown only; the fit score comes from evidence, not from this.
+   */
+  sourceBits?: number;
   /** Its place before this browser's likes reordered the playlist (see tuneToTaste). */
   tasteRank?: number;
   /** True when it moved up, or swapped in, because this listener liked songs by its artist. */
@@ -80,6 +97,10 @@ export interface VibePlaylist {
   sourcePlaylistCount: number;
   /** What the picks are based on, shown under the title, e.g. "15 listener playlists". */
   basedOn: string;
+  /** Vibe and genre playlists: the sources counted in sourcePlaylistCount, in the order of sourceBits. */
+  evidenceSources?: EvidenceSource[];
+  /** Vibe and genre playlists: listener playlists left out as near-copies of ones already read. */
+  skippedCopies?: number;
   tracks: RecommendedTrack[];
   /** Next-best songs, in order, for replacing trashed or redone ones. */
   reserve: RecommendedTrack[];
@@ -202,11 +223,14 @@ export async function buildVibePlaylist(
   options: BuildOptions = {},
 ): Promise<VibePlaylist> {
   const query = vibe.trim();
-  const { searched, loadedCount, tally, shorter: searchedInstead } = await evidenceOrShorter(
-    query,
-    deezer,
-    options.tuning,
-  );
+  const {
+    searched,
+    loadedCount,
+    tally,
+    sources,
+    skippedCopies,
+    shorter: searchedInstead,
+  } = await evidenceOrShorter(query, deezer, options.tuning);
 
   const candidates = [...tally.values()].map((entry) => ({
     ...entry,
@@ -217,6 +241,8 @@ export async function buildVibePlaylist(
     vibe: query,
     sourcePlaylistCount: loadedCount,
     basedOn: loadedCount === 1 ? "1 listener playlist" : `${loadedCount} listener playlists`,
+    evidenceSources: sources,
+    skippedCopies,
     ...(searchedInstead ? { searchedInstead } : {}),
     ...(await pickTracks(candidates, deezer, options)),
   };
@@ -331,7 +357,17 @@ async function genreNameFor(genreId: number, deezer: DeezerFetch): Promise<strin
 export interface PlaylistEvidence {
   /** How many independent listener playlists were read. */
   loadedCount: number;
-  tally: Map<string, { track: DeezerTrack; hits: number; evidence: number; sources: SourcePlaylist[] }>;
+  /** `bits`: which of `sources` the song is in (see RecommendedTrack.sourceBits). */
+  tally: Map<string, { track: DeezerTrack; hits: number; evidence: number; sources: SourcePlaylist[]; bits: number }>;
+  /** The independent listener playlists read, loadedCount of them, in the order of the bits. */
+  sources: EvidenceSource[];
+  /** Playlists skipped as near-copies of earlier ones. */
+  skippedCopies: number;
+}
+
+/** No listener playlists read, for when the search fails. */
+export function noEvidence(): PlaylistEvidence {
+  return { loadedCount: 0, tally: new Map(), sources: [], skippedCopies: 0 };
 }
 
 /** Listener playlists whose names match `query` and that are worth reading, best first. */
@@ -383,6 +419,7 @@ export async function listenerPlaylistEvidence(
   // Copies of one playlist (people re-save or duplicate them) are one person's
   // opinion, so a playlist that is nearly the same as an earlier one is skipped.
   const independent: { weight: number; songs: Map<string, DeezerTrack>; source: SourcePlaylist }[] = [];
+  let skippedCopies = 0;
   for (const [index, tracks] of trackLists.entries()) {
     const songs = new Map<string, DeezerTrack>();
     for (const track of tracks) {
@@ -391,27 +428,37 @@ export async function listenerPlaylistEvidence(
       if (!songs.has(key)) songs.set(key, track);
     }
     if (songs.size === 0) continue;
-    if (independent.some((earlier) => overlap(earlier.songs, songs) > MAX_PLAYLIST_OVERLAP)) continue;
-    const { id, title } = sources[index];
-    independent.push({ weight: playlistWeight(title, query), songs, source: { id, title } });
+    if (independent.some((earlier) => overlap(earlier.songs, songs) > MAX_PLAYLIST_OVERLAP)) {
+      skippedCopies += 1;
+      continue;
+    }
+    const { id, title, nb_tracks: trackCount } = sources[index];
+    independent.push({ weight: playlistWeight(title, query), songs, source: { id, title, trackCount } });
   }
   const loadedCount = independent.length;
 
   const tally: PlaylistEvidence["tally"] = new Map();
-  for (const { weight, songs, source } of independent) {
+  for (const [index, { weight, songs, source }] of independent.entries()) {
+    const bit = 1 << index;
     for (const [key, track] of songs) {
       const entry = tally.get(key);
       if (entry) {
         entry.hits += 1;
         entry.evidence += weight;
+        entry.bits |= bit;
         if (entry.sources.length < MAX_SOURCES_SHOWN) entry.sources.push(source);
       } else {
-        tally.set(key, { track, hits: 1, evidence: weight, sources: [source] });
+        tally.set(key, { track, hits: 1, evidence: weight, sources: [source], bits: bit });
       }
     }
   }
 
-  return { loadedCount, tally };
+  return {
+    loadedCount,
+    tally,
+    sources: independent.map(({ weight, source }) => ({ ...source, weight: weight === 1 ? "full" : "partial" })),
+    skippedCopies,
+  };
 }
 
 /** A song that might go in a playlist, with how much evidence says it fits. */
@@ -424,6 +471,8 @@ export interface Candidate {
   reason: string;
   /** Listener playlists it was found in, to show as evidence. */
   sources?: SourcePlaylist[];
+  /** Which of the playlist's evidenceSources it is in (see RecommendedTrack.sourceBits). */
+  bits?: number;
   /** Overrides evidence for ordering only (used to alternate between picked songs). */
   priority?: number;
 }
@@ -461,7 +510,7 @@ export async function pickTracks(
   const tuned = await applyTuning(felt.songs, tuning, deezer, wanted);
 
   const picks: RecommendedTrack[] = [];
-  for (const { track, hits, evidence, reason, sources } of tuned.slice(0, wanted)) {
+  for (const { track, hits, evidence, reason, sources, bits } of tuned.slice(0, wanted)) {
     const fitScore = fitScoreFor(evidence);
     picks.push({
       id: track.id,
@@ -479,6 +528,7 @@ export async function pickTracks(
       fitLabel: fitLabelFor(fitScore),
       reason,
       ...(sources?.length ? { sourcePlaylists: sources } : {}),
+      ...(bits !== undefined ? { sourceBits: bits } : {}),
     });
   }
 

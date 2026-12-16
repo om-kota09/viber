@@ -13,6 +13,7 @@
 import { deezerList, NO_DATA_CODE, type DeezerFetch, type DeezerTrack } from "./deezer";
 import {
   evidenceOrShorter,
+  noEvidence,
   pickTracks,
   songKey,
   type BuildOptions,
@@ -217,7 +218,7 @@ async function playlistFromArtists(
     vibeText
       ? // A failed vibe search still leaves a playlist like the picks, just without the lean.
         evidenceOrShorter(vibeText, deezer, options.tuning).catch(
-          (): PlaylistEvidence & { searched: string } => ({ searched: vibeText, loadedCount: 0, tally: new Map() }),
+          (): PlaylistEvidence & { searched: string } => ({ ...noEvidence(), searched: vibeText }),
         )
       : Promise.resolve<(PlaylistEvidence & { searched: string }) | null>(null),
   ]);

@@ -6,6 +6,7 @@ import { ENERGY_LOOKUP_LIMIT, FEELING_LABELS } from "@/lib/feelings";
 import { formatPlaylistLength, formatSongList, songCount } from "@/lib/format";
 import { keepPins, keptPinsMessage } from "@/lib/keepPins";
 import { orderByEnergy, parseEnergyArc, type EnergyArc } from "@/lib/energyOrder";
+import { songEvidence } from "@/lib/evidence";
 import { newPicks } from "@/lib/newPicks";
 import { matchesTempo, matchTempo, parseTempo } from "@/lib/tempoMatch";
 import { playlistName } from "@/lib/playlistName";
@@ -933,90 +934,94 @@ export default function PlaylistResults({
             aria-busy={Boolean(status.pending) || undefined}
             inert={Boolean(status.pending)}
           >
-            {status.playlist.tracks.map((track, index) => (
-              <TrackRow
-                key={track.id}
-                song={track}
-                position={index + 1}
-                fit={{ label: track.fitLabel, score: track.fitScore }}
-                reason={track.reason}
-                note={
-                  track.likedArtistLift && (
-                    <span className={styles.tasteTag}>
-                      <Icons.Heart /> Moved up: you&apos;ve liked {track.artist}
-                    </span>
-                  )
-                }
-                pinned={pinned.has(track.id)}
-                playing={preview.playingId === track.id}
-                paused={preview.paused}
-                loading={preview.loading}
-                onPlay={() => preview.toggle(track)}
-                tutorialTarget={index === 0}
-                fresh={freshIds.has(track.id)}
-                moreOpen={openMoreId === track.id}
-                onMoreOpenChange={(open) => setOpenMoreId(open ? track.id : null)}
-                actions={
-                  <>
-                    <button
-                      type="button"
-                      className={styles.rowAction}
-                      aria-pressed={votes[track.id] === "like"}
-                      data-tour={index === 0 ? "votes" : undefined}
-                      onClick={() => toggleVote(track, "like")}
-                      title="Like: rank this song higher for everyone"
-                    >
-                      <Icons.ThumbUp />
-                      <span className={styles.srOnly}>Like {track.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.rowAction}
-                      aria-pressed={votes[track.id] === "dislike"}
-                      data-tour={index === 0 ? "votes" : undefined}
-                      onClick={() => toggleVote(track, "dislike")}
-                      title="Dislike: rank this song lower for everyone"
-                    >
-                      <Icons.ThumbDown />
-                      <span className={styles.srOnly}>Dislike {track.title}</span>
-                    </button>
-                  </>
-                }
-                moreActions={
-                  <>
-                    <button
-                      type="button"
-                      className={styles.action}
-                      onClick={() => swapTrack(track)}
-                      title="Swap in a different song, without voting"
-                    >
-                      <Icons.Redo /> Swap for another<span className={styles.srOnly}> {track.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.action}
-                      onClick={() => trashTrack(track)}
-                      title="Swaps it for another song and counts as a dislike"
-                    >
-                      <Icons.Trash /> Trash<span className={styles.srOnly}> {track.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.action}
-                      aria-pressed={pinned.has(track.id)}
-                      onClick={() => togglePin(track)}
-                      title="Keep this song when you press New picks"
-                    >
-                      <Icons.Pin /> {pinned.has(track.id) ? "Pinned" : "Pin"}
-                      <span className={styles.srOnly}> {track.title}</span>
-                    </button>
-                    <MoreLikeThis songId={track.id} title={track.title} />
-                    <OpenIn title={track.title} artist={track.artist} />
-                    <SourcePlaylists playlists={track.sourcePlaylists} />
-                  </>
-                }
-              />
-            ))}
+            {status.playlist.tracks.map((track, index) => {
+              const evidence = songEvidence(track, status.playlist.evidenceSources);
+              return (
+                <TrackRow
+                  key={track.id}
+                  song={track}
+                  position={index + 1}
+                  fit={{ label: track.fitLabel, score: track.fitScore }}
+                  reason={track.reason}
+                  evidence={evidence}
+                  note={
+                    track.likedArtistLift && (
+                      <span className={styles.tasteTag}>
+                        <Icons.Heart /> Moved up: you&apos;ve liked {track.artist}
+                      </span>
+                    )
+                  }
+                  pinned={pinned.has(track.id)}
+                  playing={preview.playingId === track.id}
+                  paused={preview.paused}
+                  loading={preview.loading}
+                  onPlay={() => preview.toggle(track)}
+                  tutorialTarget={index === 0}
+                  fresh={freshIds.has(track.id)}
+                  moreOpen={openMoreId === track.id}
+                  onMoreOpenChange={(open) => setOpenMoreId(open ? track.id : null)}
+                  actions={
+                    <>
+                      <button
+                        type="button"
+                        className={styles.rowAction}
+                        aria-pressed={votes[track.id] === "like"}
+                        data-tour={index === 0 ? "votes" : undefined}
+                        onClick={() => toggleVote(track, "like")}
+                        title="Like: rank this song higher for everyone"
+                      >
+                        <Icons.ThumbUp />
+                        <span className={styles.srOnly}>Like {track.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.rowAction}
+                        aria-pressed={votes[track.id] === "dislike"}
+                        data-tour={index === 0 ? "votes" : undefined}
+                        onClick={() => toggleVote(track, "dislike")}
+                        title="Dislike: rank this song lower for everyone"
+                      >
+                        <Icons.ThumbDown />
+                        <span className={styles.srOnly}>Dislike {track.title}</span>
+                      </button>
+                    </>
+                  }
+                  moreActions={
+                    <>
+                      <button
+                        type="button"
+                        className={styles.action}
+                        onClick={() => swapTrack(track)}
+                        title="Swap in a different song, without voting"
+                      >
+                        <Icons.Redo /> Swap for another<span className={styles.srOnly}> {track.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.action}
+                        onClick={() => trashTrack(track)}
+                        title="Swaps it for another song and counts as a dislike"
+                      >
+                        <Icons.Trash /> Trash<span className={styles.srOnly}> {track.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.action}
+                        aria-pressed={pinned.has(track.id)}
+                        onClick={() => togglePin(track)}
+                        title="Keep this song when you press New picks"
+                      >
+                        <Icons.Pin /> {pinned.has(track.id) ? "Pinned" : "Pin"}
+                        <span className={styles.srOnly}> {track.title}</span>
+                      </button>
+                      <MoreLikeThis songId={track.id} title={track.title} />
+                      <OpenIn title={track.title} artist={track.artist} />
+                      <SourcePlaylists playlists={track.sourcePlaylists} listenerHits={evidence?.listenerHits} />
+                    </>
+                  }
+                />
+              );
+            })}
           </ol>
           {/* Where "Skip to end of playlist" lands; Tab goes on to Add more from here. */}
           <div id={playlistEndId} ref={playlistEndRef} tabIndex={-1} className={styles.playlistEnd}>

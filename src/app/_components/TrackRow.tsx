@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import type { SongEvidence } from "@/lib/evidence";
 import { formatDuration } from "@/lib/format";
 import type { FitLabel } from "@/lib/recommend";
 import styles from "../ui.module.css";
@@ -31,6 +32,7 @@ export default function TrackRow({
   position,
   fit,
   reason,
+  evidence,
   note,
   pinned = false,
   fresh = false,
@@ -50,6 +52,11 @@ export default function TrackRow({
   fit?: { label: FitLabel; score: number };
   /** Why the song was picked, kept to one line on phones (the full sentence is its tooltip). */
   reason?: string;
+  /**
+   * Vibe and genre playlists: how many sources the song is in, shown after the fit. The reason then
+   * goes under it on wider screens and under More on phones.
+   */
+  evidence?: SongEvidence | null;
   /** A short extra line under the reason, such as "Moved up: you've liked …". */
   note?: ReactNode;
   pinned?: boolean;
@@ -128,7 +135,7 @@ export default function TrackRow({
             <bdi>{song.artist}</bdi> · {song.album} · {formatDuration(song.durationSeconds)}
           </span>
           {(fit || reason) && (
-            <span className={styles.fitLine}>
+            <span className={styles.fitLine} title={evidence ? reason : undefined}>
               {fit && fitClass && (
                 <span
                   className={`${styles.fitPill} ${FIT_STYLE[fitClass]}`}
@@ -139,11 +146,28 @@ export default function TrackRow({
                   {Math.round(fit.score * 100)}%
                 </span>
               )}
-              {reason && (
-                <span className={styles.reason} title={reason}>
-                  {reason}
-                </span>
+              {evidence ? (
+                <>
+                  <span className={styles.evidenceCount}>{evidence.text}</span>
+                  {/* The words carry the meaning; the dots show it at a glance. */}
+                  <span className={styles.evidenceDots} aria-hidden="true">
+                    {Array.from({ length: evidence.total }, (_, index) => (
+                      <span key={index} data-filled={index < evidence.filled || undefined} />
+                    ))}
+                  </span>
+                </>
+              ) : (
+                reason && (
+                  <span className={styles.reason} title={reason}>
+                    {reason}
+                  </span>
+                )
               )}
+            </span>
+          )}
+          {evidence && reason && (
+            <span className={`${styles.reason} ${styles.reasonUnderCount}`} title={reason}>
+              {reason}
             </span>
           )}
           {note}
@@ -178,9 +202,10 @@ export default function TrackRow({
           onKeyDown={closeOnEscape}
         >
           {reason && (
-            // Phones cut the reason to one line and touch has no tooltip, so the panel shows it whole.
-            // Screen readers already hear the full sentence in the row.
-            <p className={styles.panelReason} aria-hidden="true">
+            // Phones cut the reason to one line, or leave it out for the count line, and touch has no
+            // tooltip, so the panel shows it whole. Screen readers hear it in the row, unless the
+            // count line took its place there.
+            <p className={styles.panelReason} aria-hidden={evidence ? undefined : true}>
               {reason}
             </p>
           )}
