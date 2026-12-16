@@ -22,6 +22,29 @@ function dotLabel(position: number, song: RecommendedTrack, sounds: SongSounds):
 }
 
 /**
+ * Grey stand-ins for the energy shape while a playlist loads: the same boxes (plot, a two-line
+ * caption and the three buttons, at their real widths), so the songs under the header land where
+ * the loading rows were.
+ */
+export function EnergyShapePlaceholder() {
+  return (
+    <div className={`${styles.energyShape} ${styles.placeholderEnergy}`} aria-hidden="true">
+      <div className={styles.energyPlot} />
+      <p className={styles.energyCaption}>
+        <span className={styles.placeholderCaption} />
+      </p>
+      <div className={styles.energyArcs}>
+        {ARCS.map((option) => (
+          <span key={option.arc} className={`${styles.chip} ${styles.energyArc}`}>
+            {option.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
  * How the playlist's energy runs from first song to last, drawn as dots on a line in the header,
  * with a sentence saying its shape and Build, Wind down and Peak to reorder it. It fills in after
  * the songs are on screen; the songs list stays the keyboard path, so the dots aren't tab stops.

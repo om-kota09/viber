@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import styles from "../ui.module.css";
+import { EnergyShapePlaceholder } from "./EnergyShape";
 
 /** After this long, the loading view says the search is still going. */
 export const SLOW_AFTER_MS = 8000;
@@ -11,8 +12,8 @@ export const PLACEHOLDER_ROWS = 12;
 
 /**
  * Shown while a playlist is made: what it's doing, then grey shapes laid out like the playlist to
- * come (its header with the cover and buttons, Refine it when the page has it, and the song rows),
- * so the songs land where the placeholders were. Screen readers hear the label from the results'
+ * come (its header with the cover, energy shape, "Why these songs?" and buttons, Refine it when the
+ * page has it, and the song rows), so the songs land where the placeholders were. Screen readers hear the label from the results'
  * status line, so the shapes are hidden from them.
  */
 export default function LoadingPlaylist({ label, refinable = false }: { label: string; refinable?: boolean }) {
@@ -43,9 +44,12 @@ export default function LoadingPlaylist({ label, refinable = false }: { label: s
                 through listener playlists.
               </p>
             )}
-            {/* Where "Why these songs?" will be. */}
-            <span className={styles.placeholderWhy} aria-hidden="true" />
           </div>
+          <EnergyShapePlaceholder />
+        </div>
+        {/* Where "Why these songs?" will be: its own line across the header, as tall as its link. */}
+        <div className={styles.whyPanel} aria-hidden="true">
+          <span className={styles.placeholderWhy} />
         </div>
         {/* Play all, Shuffle, Save and Share & export. */}
         <div className={styles.playlistActions} aria-hidden="true">

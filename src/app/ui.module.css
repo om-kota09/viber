@@ -2345,6 +2345,7 @@ a.secondaryButton {
 .placeholderHeader .cover,
 .placeholderHeader .placeholderText,
 .placeholderWhy,
+.placeholderEnergy,
 .placeholderHeader .playlistActions,
 .placeholderRefine,
 .placeholderTrack {
@@ -2375,13 +2376,38 @@ a.secondaryButton {
   height: 32px;
 }
 
+/* Inline in a .whyPanel line, so the line is as tall as the real link's. */
 .placeholderWhy {
-  display: block;
+  display: inline-block;
+  vertical-align: middle;
   width: 8em;
   height: 12px;
-  margin-top: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--line);
+}
+
+/* The energy shape's boxes, grey: its plot, a line in its caption's room, and its three buttons
+   with their words hidden, so they are as wide as the real ones. */
+.placeholderEnergy .energyPlot {
+  border-radius: var(--radius-sm);
+  background: var(--line);
+}
+
+.placeholderCaption {
+  display: inline-block;
+  vertical-align: middle;
+  width: 70%;
+  height: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--line);
+}
+
+.placeholderEnergy .energyArc {
+  display: inline-flex;
+  align-items: center;
+  color: transparent;
+  background: var(--line);
+  cursor: default;
 }
 
 /* Play all, Shuffle, Save and Share & export: pills as tall as a button (48px, like .button) and
