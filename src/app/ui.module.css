@@ -13,11 +13,29 @@
   padding: 16px 16px 0;
 }
 
+/* The V mark in a small gradient square, then the name. The link's name stays just "Viber". */
 .brand {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
   text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: #ffffff;
+  background: var(--brand-gradient);
+  border-radius: var(--radius-sm);
 }
 
 .navRow {
@@ -39,7 +57,7 @@
 }
 
 .navGroupLabel {
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   color: var(--ink-faint);
   white-space: nowrap;
 }
@@ -58,9 +76,9 @@
   align-items: center;
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--ink-soft);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   text-decoration: none;
 }
 
@@ -93,7 +111,8 @@
   text-decoration: none;
   background: var(--paper-raised);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--raised-highlight), var(--shadow-1);
 }
 
 .card:hover {
@@ -101,13 +120,13 @@
 }
 
 .cardTitle {
-  font-weight: 700;
-  font-size: 1.05rem;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-md);
 }
 
 .cardBlurb {
   color: var(--ink-soft);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
@@ -117,14 +136,14 @@
 
 
 .headline {
-  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-size: var(--text-display);
   line-height: 1.1;
   margin: 0 0 12px;
 }
 
 .lede {
   color: var(--ink-soft);
-  font-size: 1.05rem;
+  font-size: var(--text-md);
   line-height: 1.5;
   margin: 0;
 }
@@ -135,7 +154,7 @@
 
 .label {
   display: block;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   margin-bottom: 8px;
 }
 
@@ -150,11 +169,11 @@
   min-height: 48px;
   padding: 0 14px;
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--text-md);
   color: var(--ink);
   background: var(--paper-raised);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .brand:focus-visible,
@@ -181,11 +200,11 @@
   min-height: 48px;
   padding: 0 20px;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--accent-ink);
   background: var(--accent);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
@@ -193,12 +212,25 @@
   min-height: 48px;
   padding: 0 20px;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--ink);
   background: var(--accent-soft);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
+}
+
+/* In dark mode the soft purple fill read as a hole in the page; a raised surface reads as a button. */
+@media (prefers-color-scheme: dark) {
+  .secondaryButton {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    box-shadow: var(--raised-highlight), var(--shadow-1);
+  }
+
+  .secondaryButton:hover {
+    border-color: var(--ink-faint);
+  }
 }
 
 /* Read by screen readers, hidden from sight (the page already shows the same thing). */
@@ -242,7 +274,7 @@ a.secondaryButton {
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--line);
 }
 
@@ -251,7 +283,7 @@ a.secondaryButton {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .songName > * {
@@ -281,12 +313,12 @@ a.secondaryButton {
   min-height: 56px;
   padding: 6px 10px 6px 6px;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-align: left;
   color: var(--ink);
   background: var(--paper-raised);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
 }
 
@@ -308,7 +340,7 @@ a.secondaryButton {
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--line);
   object-fit: cover;
 }
@@ -316,8 +348,9 @@ a.secondaryButton {
 .tune {
   margin: 16px 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--paper-raised);
+  box-shadow: var(--raised-highlight);
 }
 
 .tuneSummary {
@@ -325,7 +358,7 @@ a.secondaryButton {
   display: flex;
   align-items: center;
   padding: 0 14px;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -347,8 +380,8 @@ a.secondaryButton {
   display: block;
   padding: 0;
   margin-bottom: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--ink-soft);
 }
 
@@ -368,7 +401,7 @@ a.secondaryButton {
 
 .tuneNote {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--ink-faint);
 }
 
@@ -382,7 +415,7 @@ a.secondaryButton {
 }
 
 .optional {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--ink-faint);
 }
 
@@ -390,14 +423,14 @@ a.secondaryButton {
   margin: 16px 0 0;
   padding: 12px 14px;
   border: 1px dashed var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   min-width: 0;
 }
 
 .helperLegend {
   padding: 0 4px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--ink-soft);
 }
 
@@ -435,18 +468,18 @@ a.secondaryButton {
 
 .examplesLabel {
   color: var(--ink-faint);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .chip {
   min-height: 36px;
   padding: 0 12px;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--ink);
   background: var(--accent-soft);
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -466,7 +499,7 @@ a.secondaryButton {
 
 .error {
   color: var(--negative);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .playlistHeader {
@@ -476,7 +509,7 @@ a.secondaryButton {
   /* Padded into the gutter, so the tint has room without shifting anything when it arrives. */
   margin: 0 -12px 16px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   /* --cover-tint is set from the album covers once they're read; until then, no tint. */
   background: color-mix(in srgb, var(--cover-tint, transparent) 18%, transparent);
   transition: background-color 0.4s ease;
@@ -495,7 +528,7 @@ a.secondaryButton {
 
 .cover {
   flex: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--line);
   object-fit: cover;
   overflow: hidden;
@@ -513,7 +546,7 @@ a.secondaryButton {
 }
 
 .playlistTitle {
-  font-size: 1.6rem;
+  font-size: var(--text-xl);
   margin: 0 0 4px;
   text-transform: capitalize;
 }
@@ -528,11 +561,11 @@ a.secondaryButton {
   display: inline-block;
   margin: 8px 0 0;
   padding: 2px 12px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--accent-ink);
   background: var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .refine {
@@ -557,8 +590,8 @@ a.secondaryButton {
   overflow: hidden;
   background: var(--paper-raised);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
 }
 
 /* The song's position along the bar's bottom edge: a thin line, with a taller area to tap or drag. */
@@ -581,7 +614,7 @@ a.secondaryButton {
   width: 14px;
   height: 14px;
   margin-top: 2px;
-  border-radius: 50%;
+  border-radius: 50%; /* A circle, not a corner: deliberately off the radius scale. */
   background: var(--accent);
 }
 
@@ -589,7 +622,7 @@ a.secondaryButton {
   width: 14px;
   height: 14px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 50%; /* A circle, not a corner: deliberately off the radius scale. */
   background: var(--accent);
 }
 
@@ -606,7 +639,7 @@ a.secondaryButton {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .nowPlayingText > * {
@@ -617,7 +650,7 @@ a.secondaryButton {
 
 .nowPlayingText span {
   color: var(--ink-soft);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 .openIn {
@@ -649,7 +682,7 @@ a.secondaryButton {
 
 .nowPlaying {
   background: var(--accent-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 /* Faint text is too faint on the highlight in dark mode; one step brighter keeps it readable. */
@@ -738,7 +771,8 @@ a.secondaryButton {
   padding: 4px 14px;
   background: var(--paper-raised);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--raised-highlight), var(--shadow-1);
 }
 
 .savedHeader {
@@ -791,7 +825,7 @@ a.secondaryButton {
 .linkButton {
   padding: 0;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--accent);
   background: none;
   border: none;
@@ -813,7 +847,7 @@ a.secondaryButton {
 
 .exploreHeading {
   margin: 0 0 10px;
-  font-size: 1.05rem;
+  font-size: var(--text-md);
 }
 
 .chipLink {
@@ -822,10 +856,10 @@ a.secondaryButton {
   max-width: 100%;
   min-height: 40px;
   padding: 0 14px;
-  font-size: 0.95rem;
+  font-size: var(--text-sm);
   color: var(--ink);
   background: var(--accent-soft);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
   /* A recent playlist named with one long word ("#latenightdrive…") breaks inside its pill. */
   overflow-wrap: anywhere;
@@ -842,7 +876,7 @@ a.secondaryButton {
 
 .prose h2 {
   margin: 28px 0 8px;
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
 }
 
 .prose a,
@@ -858,7 +892,7 @@ a.secondaryButton {
 .fitTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .fitTable th,
@@ -889,7 +923,7 @@ a.secondaryButton {
   max-width: 760px;
   margin: 0 auto;
   padding: 16px 16px 32px;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--ink-faint);
   border-top: 1px solid var(--line);
 }
@@ -907,7 +941,7 @@ a.secondaryButton {
 .artwork {
   width: 56px;
   height: 56px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--line);
   object-fit: cover;
 }
@@ -924,7 +958,8 @@ a.secondaryButton {
   display: flex;
   align-items: center;
   min-width: 0;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
   color: var(--ink);
   text-decoration: none;
 }
@@ -944,17 +979,17 @@ a.secondaryButton {
   flex-shrink: 0;
   margin-left: 6px;
   padding: 0 4px;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--paper);
   background: var(--ink-faint);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   vertical-align: middle;
 }
 
 .trackArtist {
   color: var(--ink-soft);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -962,12 +997,12 @@ a.secondaryButton {
 
 .reason {
   color: var(--ink-faint);
-  font-size: 0.85rem;
+  font-size: var(--text-xs);
 }
 
 .sources {
   color: var(--ink-faint);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
 
@@ -989,11 +1024,11 @@ a.secondaryButton {
   min-height: 32px;
   padding: 4px 10px;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
   background: transparent;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -1011,7 +1046,7 @@ a.secondaryButton {
 .feedbackMessage {
   min-height: 1.4em;
   margin-top: 12px;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -1019,13 +1054,13 @@ a.secondaryButton {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
 .fitScore {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -1045,11 +1080,11 @@ a.secondaryButton {
 .play {
   width: 44px;
   height: 44px;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--ink);
   background: var(--accent-soft);
   border: none;
-  border-radius: 50%;
+  border-radius: 50%; /* A circle, not a corner: deliberately off the radius scale. */
   cursor: pointer;
 }
 
@@ -1069,7 +1104,7 @@ a.secondaryButton {
   .navLink {
     min-height: 34px;
     padding: 0 9px;
-    font-size: 0.92rem;
+    font-size: var(--text-sm);
     white-space: nowrap;
   }
 
@@ -1142,7 +1177,7 @@ a.secondaryButton {
 /* Only an outline: a page-sized shadow for the dimming didn't always paint in Chrome. */
 .tutorialSpotlight {
   position: fixed;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 0 0 3px var(--accent);
 }
 
@@ -1153,8 +1188,8 @@ a.secondaryButton {
   color: var(--ink);
   background: var(--paper-raised);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 8px 30px rgb(0 0 0 / 0.3);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
   pointer-events: auto;
 }
 
@@ -1171,14 +1206,14 @@ a.secondaryButton {
 
 .tutorialCount {
   margin: 0 0 4px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--ink-soft);
 }
 
 .tutorialTitle {
   margin: 0 0 6px;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .tutorialText {
@@ -1188,7 +1223,7 @@ a.secondaryButton {
 
 .tutorialHint {
   margin: 10px 0 0;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--accent);
 }
 
@@ -1231,13 +1266,13 @@ a.secondaryButton {
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 .shareNote {
   flex-basis: 100%;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -1260,14 +1295,14 @@ a.secondaryButton {
 /* "Tuned to your likes" under a playlist's title, and the tag on each song it moved. */
 .tasteNote {
   margin: 8px 0 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
 .tasteTag {
   display: block;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
   color: var(--accent);
 }
 
@@ -1291,7 +1326,7 @@ a.secondaryButton {
   align-items: center;
   gap: 8px;
   color: var(--ink-soft);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .sortPicker select {
@@ -1338,7 +1373,7 @@ a.secondaryButton {
 
 .placeholderText > span {
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--line);
 }
 
@@ -1356,7 +1391,7 @@ a.secondaryButton {
   vertical-align: -0.1em;
   border: 2px solid var(--line);
   border-top-color: var(--accent);
-  border-radius: 50%;
+  border-radius: 50%; /* A circle, not a corner: deliberately off the radius scale. */
   animation: spin 0.9s linear infinite;
 }
 
@@ -1369,7 +1404,7 @@ a.secondaryButton {
 /* "Why these songs?" under a playlist's title: a quiet link that opens a short list. */
 .whyPanel {
   margin-top: 6px;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -1384,7 +1419,7 @@ a.secondaryButton {
 .whyPanel summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .whyPanel ul {

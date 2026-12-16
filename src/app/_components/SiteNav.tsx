@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "../ui.module.css";
+import { ViberMark } from "./ViberMark";
 
 interface NavLink {
   href: string;
@@ -81,6 +82,9 @@ export default function SiteNav() {
     <nav className={styles.nav} aria-label="Main" data-tour="nav">
       <div className={styles.navRow}>
         <Link href="/" className={styles.brand}>
+          <span className={styles.brandMark} aria-hidden="true">
+            <ViberMark size={18} color="currentColor" />
+          </span>
           Viber
         </Link>
         {renderGroup(YOUR_MUSIC)}

@@ -777,3 +777,30 @@ describe("PlaylistResults Save", () => {
     expect(vi.mocked(track).mock.calls).toEqual([["save"]]);
   });
 });
+
+describe("PlaylistResults bringing a new playlist into view", () => {
+  function loadBelowTheFold(reduceMotion: boolean) {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView; // jsdom doesn't lay pages out, so it has none.
+    // The results start far down the page, like under the genre grid.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 5000 } as DOMRect);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reduceMotion && query === "(prefers-reduced-motion: reduce)",
+    }));
+    render(<PlaylistResults status={{ kind: "loading", label: "Loading…" }} onChange={() => {}} emptyMessage={() => ""} />);
+    return scrollIntoView;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("glides there normally", () => {
+    expect(loadBelowTheFold(false)).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+  });
+
+  it("jumps there when the visitor asked for reduced motion", () => {
+    expect(loadBelowTheFold(true)).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+  });
+});

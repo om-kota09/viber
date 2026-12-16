@@ -1,26 +1,14 @@
 import { ImageResponse } from "next/og";
+import { ViberMark } from "./ViberMark";
 
-/** Viber's brand color, from --accent in globals.css. */
+/**
+ * Viber's brand color. Must match --accent (light) in globals.css: ImageResponse draws icons
+ * outside the page, so it can't read CSS variables.
+ */
 export const BRAND_COLOR = "#4b3bd6";
 
-/** The brand's gradient, from the brand color to a lighter purple. */
+/** The brand's gradient, matching --brand-gradient (light) in globals.css. */
 export const BRAND_GRADIENT = `linear-gradient(135deg, ${BRAND_COLOR}, #8a7cf4)`;
-
-/** Viber's mark: a bold white "V", drawn as a shape so it stays thick at every size. */
-export function ViberMark({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100">
-      <path
-        d="M18 20 L50 82 L82 20"
-        fill="none"
-        stroke="white"
-        strokeWidth="20"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 /**
  * Viber's app icon at any size: the mark on the brand color. `padded` shrinks the V into the

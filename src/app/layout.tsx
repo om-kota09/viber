@@ -25,8 +25,12 @@ export const metadata: Metadata = {
   appleWebApp: { title: "Viber", statusBarStyle: "default" },
 };
 
+// The browser's toolbar: the brand colour in light mode, the page's own dark paper in dark mode.
 export const viewport: Viewport = {
-  themeColor: BRAND_COLOR,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: BRAND_COLOR },
+    { media: "(prefers-color-scheme: dark)", color: "#121110" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

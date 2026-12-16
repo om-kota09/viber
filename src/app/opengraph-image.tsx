@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
-import { BRAND_GRADIENT, ViberMark } from "./_components/appIcon";
+import { BRAND_GRADIENT } from "./_components/appIcon";
+import { ViberMark } from "./_components/ViberMark";
 
 // The preview card shown when a Viber link is pasted into a chat or a post.
 export const alt = "Viber: playlists of real songs from a mood, songs, artists or a genre";

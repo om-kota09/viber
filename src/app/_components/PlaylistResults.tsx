@@ -162,8 +162,10 @@ export default function PlaylistResults({
     stop();
     // On long pages (like the genre grid) the results start below the fold; bring them into view.
     const section = sectionRef.current;
+    // With reduced motion asked for, it jumps there instead of gliding (CSS can't reach this).
     if (section && section.getBoundingClientRect().top > window.innerHeight * 0.6) {
-      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
     }
   }, [status.kind, stop]);
 
