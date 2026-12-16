@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   canGoBack,
+  FIRST_PLAYLIST_STEP,
   forgetTutorialFinished,
   hasFinishedTutorial,
+  isSharedPlaylistLink,
   rememberTutorialFinished,
   TUTORIAL_STEPS,
-  tutorialStartStep,
   tutorialStep,
   type TutorialState,
 } from "./tutorial";
@@ -24,12 +25,27 @@ const start: TutorialState = { step: 0, finished: false };
 const lastStep = TUTORIAL_STEPS.length - 1;
 
 describe("tutorial steps", () => {
-  it("starts on the home page by asking for a tap on Surprise me", () => {
+  it("starts on the home page with the visitor making a playlist from their own vibe, or Surprise me", () => {
     const first = TUTORIAL_STEPS[0];
     expect(first.page).toBe("home");
-    expect(first.target).toBe("surprise");
+    expect(first.target).toBe("start");
     expect(first.waitForTap).toBe(true);
+    expect(first.text).toContain("Make playlist");
     expect(first.text).toContain("Surprise me");
+  });
+
+  it("has the visitor tap Play all, so the music starts during the tour", () => {
+    const listen = TUTORIAL_STEPS.find((step) => step.title === "Listen");
+    expect(listen?.target).toBe("play");
+    expect(listen?.waitForTap).toBe(true);
+    expect(listen?.text).toContain("Tap Play all");
+  });
+
+  it("only points at Save, so the tour never saves a playlist the visitor didn't choose", () => {
+    const keep = TUTORIAL_STEPS.find((step) => step.text.includes("Save"));
+    expect(keep?.target).toBe("keep");
+    expect(keep?.waitForTap).toBe(false);
+    expect(TUTORIAL_STEPS.filter((step) => step.waitForTap).map((step) => step.target)).toEqual(["start", "play"]);
   });
 
   it("explains each main button, on the playlist it made", () => {
@@ -46,15 +62,15 @@ describe("tutorial steps", () => {
     for (const page of ["vibe", "songs", "artists", "genre", "Explore", "Liked songs", "Saved playlists"]) {
       expect(menuStep?.text, page).toContain(page);
     }
-    expect(TUTORIAL_STEPS.length).toBeLessThanOrEqual(8);
+    expect(TUTORIAL_STEPS.length).toBeLessThanOrEqual(7);
   });
 
   it("tells visitors how to replay it", () => {
     expect(TUTORIAL_STEPS[lastStep].text).toContain("Replay the tutorial");
   });
 
-  it("ends on a step with nothing to point at", () => {
-    expect(TUTORIAL_STEPS[lastStep].target).toBeNull();
+  it("ends on the menu, the way to everything else", () => {
+    expect(TUTORIAL_STEPS[lastStep].target).toBe("nav");
   });
 });
 
@@ -77,17 +93,16 @@ describe("moving through the tutorial", () => {
 
   it("Back goes to the previous step on the same page, but not back to the home page", () => {
     expect(tutorialStep({ step: 2, finished: false }, "back")).toEqual({ step: 1, finished: false });
+    expect(canGoBack(lastStep)).toBe(true);
     expect(canGoBack(1)).toBe(false);
     expect(tutorialStep({ step: 1, finished: false }, "back")).toEqual({ step: 1, finished: false });
     expect(canGoBack(0)).toBe(false);
   });
 
-  it("Back never returns to a button already tapped (Save is greyed out once saved)", () => {
+  it("Back never returns to a button already tapped (tapping Play all again would stop the music)", () => {
     for (let step = 1; step <= lastStep; step++) {
       if (TUTORIAL_STEPS[step - 1].waitForTap) expect(canGoBack(step), `step ${step + 1}`).toBe(false);
     }
-    // Back from the last card returns to the menu step, which has no tap to redo.
-    expect(canGoBack(lastStep)).toBe(true);
   });
 
   it("Skip ends it from any step", () => {
@@ -96,7 +111,7 @@ describe("moving through the tutorial", () => {
     }
   });
 
-  it("Try another goes back to Surprise me when the playlist couldn't be made", () => {
+  it("Try another goes back to the home page's first step when the playlist couldn't be made", () => {
     expect(tutorialStep({ step: 1, finished: false }, "restart")).toEqual(start);
   });
 
@@ -151,29 +166,24 @@ describe("showing it once", () => {
   });
 });
 
-describe("where a first visit starts the tutorial", () => {
-  const fitStep = TUTORIAL_STEPS.findIndex((step) => step.target === "fit");
-
-  it("starts at the first step on the home page", () => {
-    expect(tutorialStartStep("/", "")).toBe(0);
+describe("shared playlist links, which offer the tour instead of starting it", () => {
+  it("knows every kind of shared playlist link", () => {
+    expect(isSharedPlaylistLink("/vibe", "?v=rainy%20day")).toBe(true);
+    expect(isSharedPlaylistLink("/songs", "?seeds=3135556,1109731&vibe=sad")).toBe(true);
+    expect(isSharedPlaylistLink("/artists", "?artists=27")).toBe(true);
+    expect(isSharedPlaylistLink("/genres", "?genre=152")).toBe(true);
   });
 
-  it("starts at the fit score on every kind of shared playlist link", () => {
-    expect(tutorialStartStep("/vibe", "?v=rainy%20day")).toBe(fitStep);
-    expect(tutorialStartStep("/songs", "?seeds=3135556,1109731&vibe=sad")).toBe(fitStep);
-    expect(tutorialStartStep("/artists", "?artists=27")).toBe(fitStep);
-    expect(tutorialStartStep("/genres", "?genre=152")).toBe(fitStep);
-  });
-
-  it("doesn't start on a playlist page with no playlist in its link, which has nothing to point at", () => {
-    expect(tutorialStartStep("/vibe", "")).toBeNull();
-    expect(tutorialStartStep("/vibe", "?v=%20%20")).toBeNull();
-    expect(tutorialStartStep("/songs", "?v=rainy")).toBeNull();
-  });
-
-  it("doesn't start on other pages", () => {
-    for (const page of ["/explore", "/liked", "/saved", "/how-it-works"]) {
-      expect(tutorialStartStep(page, "?v=rainy"), page).toBeNull();
+  it("doesn't count a playlist page with no playlist in its link, or other pages", () => {
+    expect(isSharedPlaylistLink("/vibe", "")).toBe(false);
+    expect(isSharedPlaylistLink("/vibe", "?v=%20%20")).toBe(false);
+    expect(isSharedPlaylistLink("/songs", "?v=rainy")).toBe(false);
+    for (const page of ["/", "/explore", "/liked", "/saved", "/how-it-works"]) {
+      expect(isSharedPlaylistLink(page, "?v=rainy"), page).toBe(false);
     }
+  });
+
+  it("starts the offered tour at the fit score, on the playlist already there", () => {
+    expect(TUTORIAL_STEPS[FIRST_PLAYLIST_STEP].target).toBe("fit");
   });
 });

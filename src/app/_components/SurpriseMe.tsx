@@ -15,7 +15,6 @@ export default function SurpriseMe({ secondary = false }: { secondary?: boolean 
     <button
       type="button"
       className={secondary ? styles.secondaryButton : styles.button}
-      data-tour="surprise"
       onClick={() => {
         const current = new URLSearchParams(window.location.search).get("v");
         router.push(`/vibe?v=${encodeURIComponent(randomVibe(current))}`);

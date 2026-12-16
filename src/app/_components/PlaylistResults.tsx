@@ -30,6 +30,7 @@ import PlaylistCover, { coverUrls } from "./PlaylistCover";
 import RefineBox from "./RefineBox";
 import SourcePlaylists from "./SourcePlaylists";
 import TrackRow from "./TrackRow";
+import { TutorialOffer } from "./Tutorial";
 import WhyTheseSongs from "./WhyTheseSongs";
 import { browserKeepsSaves, rememberRecent, useSavedPlaylists, useTaste, useVotes } from "./library";
 
@@ -722,6 +723,7 @@ export default function PlaylistResults({
       )}
       {status.kind === "done" && status.playlist.tracks.length > 0 && (
         <>
+          <TutorialOffer />
           <div
             className={styles.playlistHeader}
             style={tint ? ({ "--cover-tint": tint } as CSSProperties) : undefined}
@@ -826,7 +828,7 @@ export default function PlaylistResults({
               <button
                 type="button"
                 className={styles.secondaryButton}
-                data-tour="save"
+                data-tour="keep"
                 onClick={() => savePlaylist(status.playlist)}
                 // Marked unavailable once saved, not disabled, so it keeps keyboard focus as it
                 // turns into "Saved".
@@ -846,7 +848,7 @@ export default function PlaylistResults({
                 )}
               </button>
               {/* Last, so its panel opens under the whole row of buttons. */}
-              <ShareMenu>
+              <ShareMenu tourTarget="keep">
                 {shareable && (
                   <button type="button" className={styles.secondaryButton} onClick={copyLink}>
                     <Icons.Link /> Copy link

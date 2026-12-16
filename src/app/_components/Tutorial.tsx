@@ -4,22 +4,33 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   canGoBack,
+  FIRST_PLAYLIST_STEP,
   hasFinishedTutorial,
+  isSharedPlaylistLink,
   rememberTutorialFinished,
   TUTORIAL_REPLAY_EVENT,
   TUTORIAL_STEPS,
-  tutorialStartStep,
   tutorialStep,
   type TutorialAction,
   type TutorialState,
 } from "@/lib/tutorial";
 import styles from "../ui.module.css";
 import { useHasHydrated } from "./library";
+import { useFocusAfterRender } from "./useFocusAfterRender";
 
 /** Room left around the lit button, so its outline isn't clipped. */
 const HOLE_PADDING = 6;
 /** The gap between the lit button and the caption card. */
 const CARD_GAP = 12;
+
+/** What Tab can reach inside a lit area, on steps where the visitor uses it. */
+const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary";
+
+/**
+ * Set once the tour or its offer has shown in this tab, so a shared link doesn't offer the tour
+ * mid-tour, or again on every playlist: with storage blocked, nothing else remembers it.
+ */
+let tourShownThisVisit = false;
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -36,39 +47,46 @@ function findTarget(name: string): Box | null {
   return { top, left, width: right - left, height: bottom - top };
 }
 
+/** The controls inside (or making up) every element marked data-tour={name}, in page order. */
+function focusablesIn(name: string): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)].flatMap((element) =>
+    element.matches(FOCUSABLE) ? [element] : [...element.querySelectorAll<HTMLElement>(FOCUSABLE)],
+  );
+}
+
 function sameBox(a: Box | null, b: Box | null | undefined): boolean {
   return a === b || (!!a && !!b && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height);
 }
 
 /**
- * The first-visit tutorial: dims the page, lights up one real button at a time with a caption,
- * and blocks everything else until the visitor finishes or presses Skip.
+ * The first-visit tutorial: dims the page, lights up one real button (or the home page's vibe
+ * box) at a time with a caption, and blocks everything else until the visitor finishes or skips.
  */
 export default function Tutorial() {
   const hydrated = useHasHydrated();
   const pathname = usePathname();
   const router = useRouter();
   const [state, setState] = useState<TutorialState | null>(null);
-  // The step this visitor started at: a shared playlist link skips making one, so the count
-  // ("Step 1 of 7") starts there rather than at a step they never saw.
+  // The step this visitor started at: the tour a shared link offers skips making a playlist, so
+  // the count ("Step 1 of 6") starts there rather than at a step they never saw.
   const [firstStep, setFirstStep] = useState(0);
   // Where the lit button is, and which step found it, so a new step never shows an old box.
   // problem is the page's message when it couldn't make a playlist to point at.
   const [target, setTarget] = useState<{ step: number; box: Box | null; problem: string | null } | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
-  // It starts the first time this browser visits: on the home page, or on a shared playlist link.
-  const startStep = hydrated && state === null ? tutorialStartStep(pathname, window.location.search) : null;
-  if (startStep !== null && !hasFinishedTutorial(() => window.localStorage)) {
-    setState({ step: startStep, finished: false });
-    setFirstStep(startStep);
+  // It starts by itself the first time this browser visits the home page.
+  if (hydrated && state === null && pathname === "/" && !hasFinishedTutorial(() => window.localStorage)) {
+    setState({ step: 0, finished: false });
   }
 
-  // Replay the tutorial (in the footer) starts it again from the first step.
+  // Replay the tutorial (in the footer) starts it again from the first step; a shared link's
+  // offer starts it at the playlist it's on.
   useEffect(() => {
-    const replay = () => {
-      setState({ step: 0, finished: false });
-      setFirstStep(0);
+    const replay = (event: Event) => {
+      const startStep = event instanceof CustomEvent && typeof event.detail === "number" ? event.detail : 0;
+      setState({ step: startStep, finished: false });
+      setFirstStep(startStep);
     };
     window.addEventListener(TUTORIAL_REPLAY_EVENT, replay);
     return () => window.removeEventListener(TUTORIAL_REPLAY_EVENT, replay);
@@ -76,6 +94,10 @@ export default function Tutorial() {
 
   const active = state !== null && !state.finished;
   const step = active ? TUTORIAL_STEPS[state.step] : null;
+
+  useEffect(() => {
+    if (active) tourShownThisVisit = true;
+  }, [active]);
 
   const go = useCallback((action: TutorialAction) => {
     setState((current) => {
@@ -114,19 +136,33 @@ export default function Tutorial() {
     return () => cancelAnimationFrame(frame);
   }, [targetName, stepNumber]);
 
-  // A tap on the lit button moves on, on steps that wait for one.
+  // On steps that wait for it, using what's lit moves on: a tap on a button or link in it, or
+  // sending its form. Clicks and typing in the vibe box itself don't.
   const waitForTap = step?.waitForTap ?? false;
   useEffect(() => {
     if (!targetName || !waitForTap) return;
+    const lit = `[data-tour="${targetName}"]`;
     const onClick = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest(`[data-tour="${targetName}"]`)) go("tapped");
+      const control = event.target instanceof Element ? event.target.closest("a, button") : null;
+      if (!control?.closest(lit)) return;
+      // A form's own button goes on when the form is sent, so a box the browser refuses as
+      // empty doesn't move the tutorial on with no playlist coming.
+      if (control instanceof HTMLButtonElement && control.type === "submit" && control.form) return;
+      go("tapped");
+    };
+    const onSubmit = (event: SubmitEvent) => {
+      if (event.target instanceof Element && event.target.closest(lit)) go("tapped");
     };
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    document.addEventListener("submit", onSubmit, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("submit", onSubmit, true);
+    };
   }, [targetName, waitForTap, go]);
 
-  // Keyboard users stay inside the tutorial too: Tab moves between the lit button (when it's
-  // the one to tap) and the card's buttons, and Escape skips.
+  // Keyboard users stay inside the tutorial too: Tab moves between the lit controls (when
+  // they're the ones to use) and the card's buttons, and Escape skips.
   useEffect(() => {
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
@@ -137,7 +173,7 @@ export default function Tutorial() {
       }
       if (event.key !== "Tab") return;
       const allowed = [
-        ...(waitForTap && targetName ? [...document.querySelectorAll<HTMLElement>(`[data-tour="${targetName}"]`)] : []),
+        ...(waitForTap && targetName ? focusablesIn(targetName) : []),
         ...(cardRef.current ? [...cardRef.current.querySelectorAll<HTMLElement>("button")] : []),
       ];
       if (allowed.length === 0) return;
@@ -156,7 +192,7 @@ export default function Tutorial() {
   }, [active, stepNumber]);
 
   // When the tutorial closes, its card (and focus with it) goes away: put focus on the button the
-  // last step pointed at, or on Play all (Surprise me on the home page) when that wasn't a button.
+  // last step pointed at, or on Play all (the vibe box on the home page) when that wasn't a button.
   const closingTarget = useRef<string | null>(null);
   const wasActive = useRef(false);
   useEffect(() => {
@@ -167,8 +203,13 @@ export default function Tutorial() {
     }
     if (!wasActive.current) return;
     wasActive.current = false;
-    for (const name of [closingTarget.current, "play", "surprise"]) {
-      const control = name ? document.querySelector<HTMLElement>(`[data-tour="${name}"]:is(button, a, summary)`) : null;
+    const candidates = [
+      ...(closingTarget.current ? [`[data-tour="${closingTarget.current}"]:is(button, a, summary)`] : []),
+      '[data-tour="play"]:is(button)',
+      '[data-tour="start"] input',
+    ];
+    for (const selector of candidates) {
+      const control = document.querySelector<HTMLElement>(selector);
       if (control) {
         control.focus({ preventScroll: true });
         return;
@@ -178,8 +219,8 @@ export default function Tutorial() {
 
   if (!active || !step || !state) return null;
 
-  const lit = step.target !== null && target?.step === state.step ? target.box : null;
-  const waiting = step.target !== null && lit === null;
+  const lit = target?.step === state.step ? target.box : null;
+  const waiting = lit === null;
   const problem = waiting && target?.step === state.step ? target.problem : null;
   const width = typeof window === "undefined" ? 0 : window.innerWidth;
   const height = typeof window === "undefined" ? 0 : window.innerHeight;
@@ -205,7 +246,7 @@ export default function Tutorial() {
           <div className={dimmed} style={{ top: lit.top + lit.height, left: 0, right: 0, bottom: 0 }} />
           <div className={dimmed} style={{ top: lit.top, left: 0, width: Math.max(lit.left, 0), height: lit.height }} />
           <div className={dimmed} style={{ top: lit.top, left: lit.left + lit.width, right: 0, height: lit.height }} />
-          {/* The lit button itself only takes taps when the step asks for one. */}
+          {/* What's lit only takes taps and typing when the step asks the visitor to use it. */}
           <div
             className={styles.tutorialSpotlight}
             style={{ top: lit.top, left: lit.left, width: lit.width, height: lit.height, pointerEvents: step.waitForTap ? "none" : "auto" }}
@@ -243,7 +284,6 @@ export default function Tutorial() {
               ? "The tutorial carries on as soon as it's ready."
               : step.text}
         </p>
-        {!waiting && step.waitForTap && <p className={styles.tutorialHint}>Tap the lit button to go on.</p>}
         <div className={styles.tutorialActions}>
           {state.step < TUTORIAL_STEPS.length - 1 && (
             <button type="button" className={styles.linkButton} onClick={() => go("skip")}>
@@ -271,12 +311,70 @@ export default function Tutorial() {
             )}
             {!step.waitForTap && !waiting && (
               <button type="button" className={styles.button} onClick={() => go("next")}>
-                {state.step === TUTORIAL_STEPS.length - 1 ? "Start listening" : "Next"}
+                {state.step === TUTORIAL_STEPS.length - 1 ? "Done" : "Next"}
               </button>
             )}
           </span>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Above a shared playlist, for a first visit: one line offering the tour, instead of dimming the
+ * songs a friend sent before they've been seen. Showing it once counts as seeing the tutorial.
+ */
+export function TutorialOffer() {
+  const hydrated = useHasHydrated();
+  const pathname = usePathname();
+  const focusAfterRender = useFocusAfterRender();
+  const [shown, setShown] = useState<boolean | null>(null);
+
+  if (hydrated && shown === null) {
+    setShown(
+      !tourShownThisVisit &&
+        isSharedPlaylistLink(pathname, window.location.search) &&
+        !hasFinishedTutorial(() => window.localStorage),
+    );
+  }
+
+  useEffect(() => {
+    if (!shown) return;
+    tourShownThisVisit = true;
+    rememberTutorialFinished(() => window.localStorage);
+  }, [shown]);
+
+  if (!shown) return null;
+  return (
+    <p className={styles.tourOffer}>
+      <span className={styles.tourOfferText}>
+        New to Viber? Take the <span className={styles.noBreak}>1-minute</span> tour.
+      </span>
+      <span className={styles.tourOfferActions}>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={() => {
+            setShown(false);
+            // The tour's card takes focus as it opens.
+            window.dispatchEvent(new CustomEvent(TUTORIAL_REPLAY_EVENT, { detail: FIRST_PLAYLIST_STEP }));
+          }}
+        >
+          Start
+        </button>
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => {
+            setShown(false);
+            // The line goes away with its buttons; keep keyboard users at the playlist.
+            focusAfterRender(() => document.querySelector<HTMLElement>('[data-tour="play"]'));
+          }}
+        >
+          Close
+        </button>
+      </span>
+    </p>
   );
 }

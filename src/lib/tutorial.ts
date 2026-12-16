@@ -1,5 +1,6 @@
 // The first-visit tutorial: an overlay that lights up one real button at a time and says what it
-// does. It starts on the home page, has the visitor make a playlist, then walks through it.
+// does. It starts on the home page, has the visitor make a playlist, then walks through it. A
+// shared playlist link offers it instead of starting it, so the friend sees the songs first.
 
 // Kept from the app's earlier name, VooBer, so people who saw the tutorial don't see it again.
 const TUTORIAL_KEY = "voober.tutorial";
@@ -7,20 +8,23 @@ const TUTORIAL_KEY = "voober.tutorial";
 export type TutorialStepInfo = {
   /** Where the step's button is: the home page, or any page showing a finished playlist. */
   page: "home" | "playlist";
-  /** The data-tour name of the element to light up, or null for a card in the middle of the screen. */
-  target: string | null;
+  /** The data-tour name of the element (or area) to light up. */
+  target: string;
   title: string;
   text: string;
-  /** True when the visitor must tap the lit button to go on, instead of pressing Next. */
+  /**
+   * True when the visitor goes on by using what's lit (tapping a button or link in it, or sending
+   * its form) instead of pressing Next.
+   */
   waitForTap: boolean;
 };
 
 export const TUTORIAL_STEPS: TutorialStepInfo[] = [
   {
     page: "home",
-    target: "surprise",
+    target: "start",
     title: "Make your first playlist",
-    text: "Tap Surprise me and Viber picks a vibe and makes a playlist of real songs for it.",
+    text: "Type how you want to feel and press Make playlist, or tap Surprise me.",
     waitForTap: true,
   },
   {
@@ -34,14 +38,14 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
     page: "playlist",
     target: "play",
     title: "Listen",
-    text: "Play all plays a 30-second preview of every song in order. Shuffle plays them in a random order.",
-    waitForTap: false,
+    text: "Tap Play all to hear it. Shuffle plays the songs in a random order.",
+    waitForTap: true,
   },
   {
     page: "playlist",
     target: "votes",
     title: "Teach it your taste",
-    text: "Like and Dislike teach Viber your taste. More holds Swap, Trash, Pin and links.",
+    text: "Like and Dislike teach Viber your taste. More holds Swap for another, Trash and Pin.",
     waitForTap: false,
   },
   {
@@ -53,23 +57,16 @@ export const TUTORIAL_STEPS: TutorialStepInfo[] = [
   },
   {
     page: "playlist",
-    target: "save",
-    title: "Keep it",
-    text: "Tap Save playlist to keep this playlist. You'll find it under Saved.",
-    waitForTap: true,
-  },
-  {
-    page: "playlist",
-    target: "nav",
-    title: "Everything else",
-    text: "Make a playlist from a vibe you type, songs, artists or a genre, or tap a ready-made one in Explore. Liked songs and Saved playlists keep your music.",
+    target: "keep",
+    title: "Keep it or share it",
+    text: "Save keeps it under Saved. Share copies a link or the song list, or sends it to a music app.",
     waitForTap: false,
   },
   {
     page: "playlist",
-    target: null,
+    target: "nav",
     title: "You're all set",
-    text: "Tap any song's play button to hear it. Want this tour again? Tap Replay the tutorial at the bottom of any page.",
+    text: "The menu makes playlists from a vibe you type, songs, artists or a genre, or a ready-made one in Explore. Liked songs and Saved playlists keep your music. Replay the tutorial is at the bottom of any page.",
     waitForTap: false,
   },
 ];
@@ -82,17 +79,14 @@ const SHARED_PLAYLIST_LINKS: Record<string, string> = {
   "/genres": "genre",
 };
 
-/**
- * Which step a first visit starts the tutorial at: the first step on the home page, the first
- * playlist step on a shared playlist link (its playlist is already being made, so there's
- * nothing to tap), and null anywhere else, where there's nothing for it to point at.
- */
-export function tutorialStartStep(pathname: string, search: string): number | null {
-  if (pathname === "/") return 0;
+/** True on a playlist page whose link names its playlist, like a link a friend shared. */
+export function isSharedPlaylistLink(pathname: string, search: string): boolean {
   const linkSetting = SHARED_PLAYLIST_LINKS[pathname];
-  if (!linkSetting || !new URLSearchParams(search).get(linkSetting)?.trim()) return null;
-  return TUTORIAL_STEPS.findIndex((step) => step.page === "playlist");
+  return Boolean(linkSetting && new URLSearchParams(search).get(linkSetting)?.trim());
 }
+
+/** The first step on a playlist, where the tour starts when a shared link's offer is taken. */
+export const FIRST_PLAYLIST_STEP = TUTORIAL_STEPS.findIndex((step) => step.page === "playlist");
 
 export type TutorialState = { step: number; finished: boolean };
 /** "restart" goes back to the first step, for when the playlist it asked for couldn't be made. */
@@ -100,8 +94,8 @@ export type TutorialAction = "next" | "back" | "tapped" | "skip" | "restart";
 
 /**
  * Back only goes to an earlier step whose button is still on screen (not back to the home page),
- * and never to one that asked for a tap: that button has already done its job (Save turns into
- * a greyed-out “✓ Saved”), so tapping it again could leave the visitor stuck.
+ * and never to one that asked for a tap: that button has already done its job (tapping Play all
+ * again would stop the music it started).
  */
 export function canGoBack(step: number): boolean {
   if (step === 0) return false;
@@ -150,7 +144,10 @@ export function forgetTutorialFinished(storage: () => Pick<Storage, "removeItem"
   }
 }
 
-/** The event Replay the tutorial sends, so the tutorial starts again without a reload. */
+/**
+ * The event Replay the tutorial sends, so the tutorial starts again without a reload. A shared
+ * link's offer sends it too, with the step to start at as its detail.
+ */
 export const TUTORIAL_REPLAY_EVENT = "voober:replay-tutorial";
 
 /** Remembers that this browser finished or skipped the tutorial, so it doesn't show again. */

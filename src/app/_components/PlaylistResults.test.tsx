@@ -957,7 +957,7 @@ describe("PlaylistResults header", () => {
     const header = screen.getByRole("heading", { name: "late night drive" }).closest<HTMLElement>("section > div")!;
     const playAll = within(header).getByRole("button", { name: "Play all" });
     expect(playAll.getAttribute("data-tour")).toBe("play");
-    expect(within(header).getByRole("button", { name: /^Save/ }).getAttribute("data-tour")).toBe("save");
+    expect(within(header).getByRole("button", { name: /^Save/ }).getAttribute("data-tour")).toBe("keep");
     // The songs come after the header, not inside it.
     expect(header.contains(screen.getByRole("list"))).toBe(false);
   });

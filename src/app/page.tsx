@@ -26,7 +26,7 @@ export default function HomePage() {
           Type how you want to feel. Get real songs listeners filed under it, each with a fit score.
         </p>
       </header>
-      {/* data-tour: the tutorial lights up this whole block, the ways to start a playlist. */}
+      {/* data-tour: the tutorial's first step lights up this block, and the visitor uses it there. */}
       <div data-tour="start">
         {/* A plain GET form, so it opens /vibe?v=… even before the page's scripts have loaded. */}
         <Form action="/vibe" className={styles.vibeBox}>
@@ -63,23 +63,23 @@ export default function HomePage() {
           <SurpriseMe secondary />
           <RightNowVibe />
         </div>
-        <RecentPlaylists />
-        <section aria-labelledby="other-starts">
-          <h2 className={styles.exploreHeading} id="other-starts">
-            Or start from
-          </h2>
-          <ul className={styles.startLinks}>
-            {OTHER_STARTS.map((start) => (
-              <li key={start.href}>
-                <Link href={start.href} className={styles.startLink}>
-                  {start.icon}
-                  {start.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
       </div>
+      <RecentPlaylists />
+      <section aria-labelledby="other-starts">
+        <h2 className={styles.exploreHeading} id="other-starts">
+          Or start from
+        </h2>
+        <ul className={styles.startLinks}>
+          {OTHER_STARTS.map((start) => (
+            <li key={start.href}>
+              <Link href={start.href} className={styles.startLink}>
+                {start.icon}
+                {start.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <p className={`${styles.lede} ${styles.newHere}`}>
         New here? <Link href="/how-it-works">See how Viber picks songs and what the fit score means.</Link>
       </p>

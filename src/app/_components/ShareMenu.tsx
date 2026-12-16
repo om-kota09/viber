@@ -8,8 +8,9 @@ import * as Icons from "./icons";
  * "Share & export": keeps the sharing buttons (Copy link, Copy song list, Export, CSV, M3U) out of
  * the main row until asked for. They open in the page under the row, not as a pop-up, so they
  * never cover songs on a phone, and stay open after a press so "Copied" messages stay in view.
+ * `tourTarget` is the data-tour name the tutorial lights its button up by.
  */
-export default function ShareMenu({ children }: { children: ReactNode }) {
+export default function ShareMenu({ children, tourTarget }: { children: ReactNode; tourTarget?: string }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -28,6 +29,7 @@ export default function ShareMenu({ children }: { children: ReactNode }) {
         className={styles.secondaryButton}
         aria-expanded={open}
         aria-controls={panelId}
+        data-tour={tourTarget}
         onClick={() => setOpen(!open)}
         onKeyDown={closeOnEscape}
       >
