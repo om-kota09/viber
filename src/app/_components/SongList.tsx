@@ -43,6 +43,8 @@ export default function SongList<T extends SongInfo>({
     if (playingId !== null && !songs.some((song) => song.id === playingId)) stop();
   }, [playingId, songs, stop]);
 
+  const playingIndex = songs.findIndex((song) => song.id === playingId);
+
   return (
     <>
       <div className={styles.playlistActions}>
@@ -80,6 +82,7 @@ export default function SongList<T extends SongInfo>({
             position={index + 1}
             playing={preview.playingId === song.id}
             paused={preview.paused}
+            loading={preview.loading}
             onPlay={() => preview.toggle(song)}
             actions={actions?.(song, () => preview.skip(song.id))}
             moreOpen={openMoreId === song.id}
@@ -94,10 +97,14 @@ export default function SongList<T extends SongInfo>({
         ))}
       </ol>
       <NowPlayingBar
-        song={songs.find((song) => song.id === preview.playingId) ?? null}
+        song={songs[playingIndex] ?? null}
+        position={playingIndex + 1}
+        total={songs.length}
         audio={preview.audio}
         playingAll={preview.playingAll}
         paused={preview.paused}
+        loading={preview.loading}
+        playButton={() => listRef.current?.querySelector<HTMLElement>(`[data-play="${preview.playingId}"]`)}
         onPauseResume={preview.pauseResume}
         onPrevious={preview.previous}
         onNext={preview.next}

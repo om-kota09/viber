@@ -342,6 +342,25 @@ describe("PlaylistResults button names", () => {
     expect(screen.getByRole("button", { name: "Like Save Your Tears (Remix)" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("likes the playing song from the now-playing bar, the same as its row's Like", async () => {
+    installMemoryStorage();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined); // jsdom can't play sound.
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    render(<PlaylistResults status={{ kind: "done", playlist }} onChange={() => {}} emptyMessage={() => ""} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play preview of Kids" })));
+    const bar = screen.getByRole("region", { name: "Now playing" });
+    expect(bar.textContent).toContain("2 of 2");
+
+    await act(async () => fireEvent.click(within(bar).getByRole("button", { name: "Like Kids" })));
+
+    expect(within(bar).getByRole("button", { name: "Like Kids" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(rowOf("Kids")).getByRole("button", { name: "Like Kids" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/^Liked “Kids”/)).toBeTruthy();
+    cleanup(); // Leaving the page pauses the song, which jsdom can't do either.
+    vi.restoreAllMocks();
+  });
+
   it("draws icons instead of emoji, so no button or link is named with one", () => {
     installMemoryStorage();
     const { container } = render(

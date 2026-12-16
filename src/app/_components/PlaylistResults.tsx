@@ -624,6 +624,10 @@ export default function PlaylistResults({
   }
 
   const removedEverySong = status.kind === "done" && status.playlist === emptiedHere;
+  // The song in the now-playing bar, and where it is in the list.
+  const shownTracks = status.kind === "done" ? status.playlist.tracks : [];
+  const playingIndex = shownTracks.findIndex((track) => track.id === preview.playingId);
+  const playingTrack = shownTracks[playingIndex] ?? null;
   // Only blame the settings when there were songs for them to filter out.
   const settingsLeftNothing =
     status.kind === "done" && !removedEverySong && status.playlist.tuned && status.playlist.sourcePlaylistCount > 0;
@@ -946,6 +950,7 @@ export default function PlaylistResults({
                 pinned={pinned.has(track.id)}
                 playing={preview.playingId === track.id}
                 paused={preview.paused}
+                loading={preview.loading}
                 onPlay={() => preview.toggle(track)}
                 tutorialTarget={index === 0}
                 fresh={freshIds.has(track.id)}
@@ -1035,10 +1040,17 @@ export default function PlaylistResults({
         reserveSpace
       />
       <NowPlayingBar
-        song={status.kind === "done" ? (status.playlist.tracks.find((t) => t.id === preview.playingId) ?? null) : null}
+        song={playingTrack}
+        position={playingIndex + 1}
+        total={shownTracks.length}
         audio={preview.audio}
         playingAll={preview.playingAll}
         paused={preview.paused}
+        loading={preview.loading}
+        tint={tint}
+        liked={playingTrack ? votes[playingTrack.id] === "like" : false}
+        onToggleLike={playingTrack ? () => toggleVote(playingTrack, "like") : undefined}
+        playButton={() => sectionRef.current?.querySelector<HTMLElement>(`[data-play="${preview.playingId}"]`)}
         onPauseResume={preview.pauseResume}
         onPrevious={preview.previous}
         onNext={preview.next}

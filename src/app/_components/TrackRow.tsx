@@ -36,6 +36,7 @@ export default function TrackRow({
   fresh = false,
   playing,
   paused,
+  loading = false,
   onPlay,
   actions,
   moreActions,
@@ -57,6 +58,8 @@ export default function TrackRow({
   /** Whether this row's song is the one loaded in the preview player, and whether it's paused. */
   playing: boolean;
   paused: boolean;
+  /** True while the playing song is loading or waiting for more of itself to arrive. */
+  loading?: boolean;
   onPlay: () => void;
   /** The buttons always shown, before More (Like and Dislike, or a page's own like Unlike). */
   actions?: ReactNode;
@@ -78,6 +81,7 @@ export default function TrackRow({
 
   const fitClass = fit ? FIT_CLASS[fit.label] : null;
   const sounding = playing && !paused;
+  const waiting = sounding && loading;
 
   return (
     <li
@@ -97,6 +101,14 @@ export default function TrackRow({
               <span className={styles.pinMark} title="Pinned">
                 <Icons.Pin />
                 <span className={styles.srOnly}>Pinned: </span>
+              </span>
+            )}
+            {playing && (
+              // Three bars bouncing beside the playing song's name; they stand still while it's paused.
+              <span className={styles.equaliser} data-paused={!sounding || undefined} aria-hidden="true">
+                <span />
+                <span />
+                <span />
               </span>
             )}
             <a href={song.deezerUrl} target="_blank" rel="noreferrer" className={styles.trackTitle} title={song.title}>
@@ -181,13 +193,20 @@ export default function TrackRow({
         data-play={song.id}
         onClick={onPlay}
         disabled={!song.previewUrl}
+        aria-busy={waiting}
         aria-label={
           song.previewUrl
             ? `${sounding ? "Pause" : "Play"} preview of ${song.title}`
             : `No preview available for ${song.title}`
         }
       >
-        {sounding ? <Icons.Pause /> : <Icons.Play />}
+        {waiting ? (
+          <span className={styles.spinner} aria-hidden="true" />
+        ) : sounding ? (
+          <Icons.Pause />
+        ) : (
+          <Icons.Play />
+        )}
       </button>
     </li>
   );

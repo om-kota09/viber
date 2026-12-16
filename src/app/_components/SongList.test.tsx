@@ -16,8 +16,11 @@ const debaser = {
 };
 
 beforeEach(() => {
-  // jsdom can't play sound.
-  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  // jsdom can't play sound, so playing says it has started at once.
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (this: HTMLMediaElement) {
+    this.dispatchEvent(new Event("playing"));
+    return Promise.resolve();
+  });
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
 });
 afterEach(() => {
@@ -79,5 +82,28 @@ describe("SongList's now-playing bar", () => {
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
     expect(screen.queryByRole("region", { name: "Now playing" })).toBeNull();
     expect(screen.getByRole("button", { name: "Play preview of Gigantic" })).toBeTruthy();
+  });
+
+  it("has no heart in the bar (Liked songs and saved playlists have their own Unlike)", async () => {
+    render(<SongList songs={[debaser]} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play preview of Debaser" })));
+
+    const bar = screen.getByRole("region", { name: "Now playing" });
+    expect(bar.textContent).toContain("1 of 1");
+    expect(screen.queryByRole("button", { name: "Like Debaser" })).toBeNull();
+  });
+
+  it("takes you to the playing song's play button from its name in the bar", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView; // jsdom doesn't lay pages out, so it has none.
+    const other = { ...debaser, id: 2, title: "Gigantic" };
+    render(<SongList songs={[other, debaser]} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play preview of Debaser" })));
+
+    fireEvent.click(screen.getByRole("button", { name: /^Debaser Pixies/ }));
+
+    const own = screen.getByRole("button", { name: "Pause preview of Debaser" });
+    expect(document.activeElement).toBe(own);
+    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "center" }));
   });
 });
