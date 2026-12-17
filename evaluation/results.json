@@ -1,19 +1,19 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-16",
   "vibes": 24,
   "skipped": [],
   "summary": {
-    "viber": 0.3680555555555555,
-    "deezerSearch": 0.05208333333333332,
-    "mostPopular": 0.25000000000000006,
-    "random": 0.06944444444444443
+    "viber": 0.3645833333333334,
+    "deezerSearch": 0.16145833333333334,
+    "mostPopular": 0.2152777777777778,
+    "random": 0.07986111111111112
   },
-  "viberWins": 18,
+  "viberWins": 17,
   "results": [
     {
       "vibe": "early morning coffee",
       "shownPlaylists": 13,
-      "heldOutPlaylists": 5,
+      "heldOutPlaylists": 6,
       "agreement": {
         "viber": 0.08333333333333333,
         "deezerSearch": 0,
@@ -26,10 +26,10 @@
       "shownPlaylists": 15,
       "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0.4166666666666667,
-        "deezerSearch": 0.16666666666666666,
-        "mostPopular": 0.25,
-        "random": 0.08333333333333333
+        "viber": 0.5,
+        "deezerSearch": 0.25,
+        "mostPopular": 0,
+        "random": 0
       }
     },
     {
@@ -37,10 +37,10 @@
       "shownPlaylists": 15,
       "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0.6666666666666666,
-        "deezerSearch": 0,
+        "viber": 0.3333333333333333,
+        "deezerSearch": 0.5,
         "mostPopular": 0.16666666666666666,
-        "random": 0.08333333333333333
+        "random": 0.16666666666666666
       }
     },
     {
@@ -51,28 +51,28 @@
         "viber": 0.3333333333333333,
         "deezerSearch": 0,
         "mostPopular": 0.08333333333333333,
-        "random": 0
+        "random": 0.08333333333333333
       }
     },
     {
       "vibe": "gym hype",
       "shownPlaylists": 15,
-      "heldOutPlaylists": 14,
+      "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0.08333333333333333,
-        "deezerSearch": 0.08333333333333333,
-        "mostPopular": 0.16666666666666666,
-        "random": 0
+        "viber": 0.25,
+        "deezerSearch": 0.16666666666666666,
+        "mostPopular": 0.08333333333333333,
+        "random": 0.16666666666666666
       }
     },
     {
       "vibe": "chill study",
-      "shownPlaylists": 12,
-      "heldOutPlaylists": 15,
+      "shownPlaylists": 14,
+      "heldOutPlaylists": 13,
       "agreement": {
-        "viber": 0.16666666666666666,
+        "viber": 0.08333333333333333,
         "deezerSearch": 0,
-        "mostPopular": 0.3333333333333333,
+        "mostPopular": 0.08333333333333333,
         "random": 0
       }
     },
@@ -82,9 +82,9 @@
       "heldOutPlaylists": 15,
       "agreement": {
         "viber": 0.4166666666666667,
-        "deezerSearch": 0,
-        "mostPopular": 0.4166666666666667,
-        "random": 0.08333333333333333
+        "deezerSearch": 0.3333333333333333,
+        "mostPopular": 0.16666666666666666,
+        "random": 0
       }
     },
     {
@@ -92,42 +92,42 @@
       "shownPlaylists": 15,
       "heldOutPlaylists": 14,
       "agreement": {
-        "viber": 0.5,
-        "deezerSearch": 0,
+        "viber": 0.3333333333333333,
+        "deezerSearch": 0.125,
         "mostPopular": 0.08333333333333333,
-        "random": 0.16666666666666666
+        "random": 0.08333333333333333
       }
     },
     {
       "vibe": "cleaning the house",
-      "shownPlaylists": 12,
-      "heldOutPlaylists": 9,
+      "shownPlaylists": 11,
+      "heldOutPlaylists": 10,
       "agreement": {
-        "viber": 0.5,
+        "viber": 0.4166666666666667,
         "deezerSearch": 0,
-        "mostPopular": 0.25,
-        "random": 0.08333333333333333
+        "mostPopular": 0.4166666666666667,
+        "random": 0.16666666666666666
       }
     },
     {
       "vibe": "pregame",
       "shownPlaylists": 15,
-      "heldOutPlaylists": 13,
+      "heldOutPlaylists": 14,
       "agreement": {
-        "viber": 0.5833333333333334,
-        "deezerSearch": 0,
-        "mostPopular": 0.16666666666666666,
-        "random": 0.25
+        "viber": 0.25,
+        "deezerSearch": 0.75,
+        "mostPopular": 0,
+        "random": 0.08333333333333333
       }
     },
     {
       "vibe": "dinner party",
       "shownPlaylists": 15,
-      "heldOutPlaylists": 13,
+      "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0.25,
-        "deezerSearch": 0,
-        "mostPopular": 0.25,
+        "viber": 0.3333333333333333,
+        "deezerSearch": 0.08333333333333333,
+        "mostPopular": 0.16666666666666666,
         "random": 0
       }
     },
@@ -136,21 +136,21 @@
       "shownPlaylists": 15,
       "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0.25,
-        "deezerSearch": 0.16666666666666666,
-        "mostPopular": 0.3333333333333333,
-        "random": 0
+        "viber": 0.4166666666666667,
+        "deezerSearch": 0.08333333333333333,
+        "mostPopular": 0.25,
+        "random": 0.08333333333333333
       }
     },
     {
       "vibe": "confidence boost",
       "shownPlaylists": 15,
-      "heldOutPlaylists": 15,
+      "heldOutPlaylists": 14,
       "agreement": {
-        "viber": 0.8333333333333334,
-        "deezerSearch": 0,
+        "viber": 0.9166666666666666,
+        "deezerSearch": 0.08333333333333333,
         "mostPopular": 0.16666666666666666,
-        "random": 0.08333333333333333
+        "random": 0.25
       }
     },
     {
@@ -158,10 +158,10 @@
       "shownPlaylists": 15,
       "heldOutPlaylists": 14,
       "agreement": {
-        "viber": 0.5833333333333334,
-        "deezerSearch": 0,
-        "mostPopular": 0.5833333333333334,
-        "random": 0.16666666666666666
+        "viber": 0.25,
+        "deezerSearch": 0.16666666666666666,
+        "mostPopular": 0.16666666666666666,
+        "random": 0.08333333333333333
       }
     },
     {
@@ -169,7 +169,7 @@
       "shownPlaylists": 15,
       "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0.08333333333333333,
+        "viber": 0.5,
         "deezerSearch": 0,
         "mostPopular": 0.25,
         "random": 0.08333333333333333
@@ -177,23 +177,23 @@
     },
     {
       "vibe": "sad rainy day",
-      "shownPlaylists": 10,
+      "shownPlaylists": 12,
       "heldOutPlaylists": 8,
       "agreement": {
-        "viber": 0.5,
+        "viber": 0.8333333333333334,
         "deezerSearch": 0,
-        "mostPopular": 0.3333333333333333,
-        "random": 0
+        "mostPopular": 0.5,
+        "random": 0.16666666666666666
       }
     },
     {
       "vibe": "summer nights",
-      "shownPlaylists": 13,
-      "heldOutPlaylists": 11,
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 13,
       "agreement": {
-        "viber": 0.3333333333333333,
+        "viber": 0.16666666666666666,
         "deezerSearch": 0,
-        "mostPopular": 0.16666666666666666,
+        "mostPopular": 0.25,
         "random": 0
       }
     },
@@ -202,10 +202,10 @@
       "shownPlaylists": 14,
       "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0.5833333333333334,
+        "viber": 0.75,
         "deezerSearch": 0,
-        "mostPopular": 0.5,
-        "random": 0.16666666666666666
+        "mostPopular": 0.3333333333333333,
+        "random": 0.08333333333333333
       }
     },
     {
@@ -213,10 +213,10 @@
       "shownPlaylists": 15,
       "heldOutPlaylists": 14,
       "agreement": {
-        "viber": 0.16666666666666666,
+        "viber": 0,
         "deezerSearch": 0,
-        "mostPopular": 0.25,
-        "random": 0.08333333333333333
+        "mostPopular": 0.16666666666666666,
+        "random": 0
       }
     },
     {
@@ -224,53 +224,53 @@
       "shownPlaylists": 15,
       "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0.9166666666666666,
-        "deezerSearch": 0.75,
-        "mostPopular": 0.75,
-        "random": 0.25
+        "viber": 1,
+        "deezerSearch": 1,
+        "mostPopular": 1,
+        "random": 0.08333333333333333
       }
     },
     {
       "vibe": "golden hour",
       "shownPlaylists": 15,
-      "heldOutPlaylists": 12,
+      "heldOutPlaylists": 14,
       "agreement": {
-        "viber": 0.25,
+        "viber": 0.08333333333333333,
         "deezerSearch": 0.08333333333333333,
-        "mostPopular": 0,
+        "mostPopular": 0.25,
         "random": 0
       }
     },
     {
       "vibe": "city lights",
       "shownPlaylists": 15,
-      "heldOutPlaylists": 14,
+      "heldOutPlaylists": 15,
       "agreement": {
-        "viber": 0,
+        "viber": 0.16666666666666666,
         "deezerSearch": 0,
-        "mostPopular": 0.25,
-        "random": 0
+        "mostPopular": 0.16666666666666666,
+        "random": 0.16666666666666666
       }
     },
     {
       "vibe": "focus",
-      "shownPlaylists": 14,
-      "heldOutPlaylists": 15,
+      "shownPlaylists": 15,
+      "heldOutPlaylists": 14,
       "agreement": {
         "viber": 0.08333333333333333,
-        "deezerSearch": 0,
-        "mostPopular": 0,
-        "random": 0.08333333333333333
+        "deezerSearch": 0.25,
+        "mostPopular": 0.08333333333333333,
+        "random": 0.16666666666666666
       }
     },
     {
       "vibe": "rainy sunday morning",
-      "shownPlaylists": 15,
-      "heldOutPlaylists": 15,
+      "shownPlaylists": 14,
+      "heldOutPlaylists": 14,
       "agreement": {
         "viber": 0.25,
         "deezerSearch": 0,
-        "mostPopular": 0.25,
+        "mostPopular": 0.3333333333333333,
         "random": 0
       }
     }

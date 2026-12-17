@@ -55,9 +55,10 @@ Deezer radio (what their listeners also play) and related artists instead of pla
 
 To check the ranking against something other than my own taste, `npm run evaluate` hides half of
 each vibe's listener playlists from Viber and checks how many of its 12 picks those unseen
-listeners also chose. Over 24 vibes (run on 2026-12-07, before step 7's variety was added), held-out listeners agreed with 37% of
-Viber's picks, compared with 25% for the most popular songs in the same pool, 7% for random picks
-and 5% for Deezer's own song search. Viber matched or beat every baseline on 18 of the 24. Method,
+listeners also chose. Over 24 vibes (run on 2026-12-16, with step 7's variety included), held-out
+listeners agreed with 36% of Viber's picks, compared with 22% for the most popular songs in the same
+pool, 16% for Deezer's own song search and 8% for random picks. Viber matched or beat every baseline
+on 17 of the 24. Method,
 caveats and per-vibe numbers are in [evaluation/README.md](evaluation/README.md).
 
 ## Filters
