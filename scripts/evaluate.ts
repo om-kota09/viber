@@ -245,9 +245,10 @@ Viber matched or beat every baseline on ${viberWins} of ${results.length} vibes.
 - It checks agreement with other listeners, not whether a person would enjoy the playlist.
 - Popular songs are in more playlists, so "most popular" is a strong baseline, not a straw man.
 - Most vibes come from Viber's Explore page, which were picked in October for having plenty of
-  playlists. Three vibes dropped then for weak results (golden hour, city lights, focus) and the
-  Vibe page's examples are included too.
-- Deezer's data changes, so numbers move a little between runs. Each run is dated.
+  playlists. Three vibes taken off Explore then for weak results (golden hour, city lights, focus) are
+  still included here, as are the Vibe page's examples.
+- Deezer's data changes, so numbers move a little between runs. Each run is dated, and earlier
+  runs are listed in [HISTORY.md](HISTORY.md).
 
 ## Per vibe
 

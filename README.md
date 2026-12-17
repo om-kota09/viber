@@ -59,7 +59,9 @@ listeners also chose. Over 24 vibes (run on 2026-12-16, with step 7's variety in
 listeners agreed with 36% of Viber's picks, compared with 22% for the most popular songs in the same
 pool, 16% for Deezer's own song search and 8% for random picks. Viber matched or beat every baseline
 on 17 of the 24. Method,
-caveats and per-vibe numbers are in [evaluation/README.md](evaluation/README.md).
+caveats and per-vibe numbers are in [evaluation/README.md](evaluation/README.md), and every
+published run, including the 2026-12-07 one (36.8% vs 25.0%), is in
+[evaluation/HISTORY.md](evaluation/HISTORY.md).
 
 ## Filters
 
