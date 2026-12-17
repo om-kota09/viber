@@ -20,6 +20,12 @@ const env = {
   UPSTASH_REDIS_REST_TOKEN: "",
   KV_REST_API_URL: "",
   KV_REST_API_TOKEN: "",
+  // No sign-in sync and no Claude: the build bakes NEXT_PUBLIC_* into the browser's code, and a
+  // laptop's .env.local may hold the real Supabase project. Next reads variables already set (even
+  // to "") ahead of .env files, so these empty values win and both features stay off.
+  NEXT_PUBLIC_SUPABASE_URL: "",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+  ANTHROPIC_API_KEY: "",
   NEXT_TELEMETRY_DISABLED: "1",
   // Usage counts go to a fresh file per run, not the laptop's own data/analytics.json.
   ANALYTICS_FILE: path.join(tmpdir(), `viber-e2e-analytics-${process.pid}.json`),

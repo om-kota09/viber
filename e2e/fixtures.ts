@@ -11,7 +11,18 @@ export const test = base.extend({
       "x-forwarded-for": `e2e-${testInfo.testId}-${testInfo.repeatEachIndex}-${testInfo.retry}`,
     });
     await page.addInitScript(() => window.localStorage.setItem("voober.tutorial", "done"));
+    // The tests talk only to this computer (the app and the fake Deezer and ReccoBeats). Anything
+    // else, such as a real Supabase project baked into the build, is refused and fails the test.
+    const leftThisComputer: string[] = [];
+    await page.context().route(
+      (url) => url.hostname !== "localhost" && url.hostname !== "127.0.0.1",
+      (route) => {
+        leftThisComputer.push(route.request().url());
+        return route.abort("blockedbyclient");
+      },
+    );
     await providePage(page);
+    expect(leftThisComputer, "requests that left this computer").toEqual([]);
   },
 });
 
