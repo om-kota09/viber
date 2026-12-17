@@ -3,6 +3,14 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { dayKey, EVENT_KINDS, EVENT_LABELS, recentDays, summarize, type AnalyticsSummary } from "@/lib/analytics";
 import { analyticsStore } from "@/lib/analyticsStore";
+import {
+  LATENCY_STAGE_LABELS,
+  LATENCY_STAGES,
+  LATENCY_WINDOW_DAYS,
+  MAX_LATENCY_SAMPLES_PER_DAY,
+  summarizeLatency,
+  type LatencySummary,
+} from "@/lib/latency";
 import { hasStatsCookie, STATS_COOKIE } from "@/lib/statsAccess";
 import PageHeader from "../_components/PageHeader";
 import styles from "../ui.module.css";
@@ -41,13 +49,19 @@ async function StatsGate({ searchParams }: Pick<PageProps<"/stats">, "searchPara
 
   const today = dayKey(new Date());
   let summary: AnalyticsSummary;
+  let latency: LatencySummary;
   try {
-    summary = summarize(await analyticsStore.read(recentDays(today, WINDOW_DAYS)), today, WINDOW_DAYS);
+    const [snapshot, samples] = await Promise.all([
+      analyticsStore.read(recentDays(today, WINDOW_DAYS)),
+      analyticsStore.readLatency(recentDays(today, LATENCY_WINDOW_DAYS)),
+    ]);
+    summary = summarize(snapshot, today, WINDOW_DAYS);
+    latency = summarizeLatency(samples);
   } catch (error) {
     console.error("Reading stats failed:", error instanceof Error ? error.message : error);
     return <p className={styles.error}>Couldn&apos;t read the numbers just now. Reload to try again.</p>;
   }
-  return <StatsReport summary={summary} />;
+  return <StatsReport summary={summary} latency={latency} />;
 }
 
 function UnlockForm({ problem }: { problem?: string }) {
@@ -93,7 +107,46 @@ function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-function StatsReport({ summary }: { summary: AnalyticsSummary }) {
+/** "120 ms", or "1.4 s" from a second up. */
+function formatMs(ms: number): string {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
+}
+
+function LatencyReport({ latency }: { latency: LatencySummary }) {
+  if (latency.count === 0) {
+    return <p>No playlists have been timed in the last {LATENCY_WINDOW_DAYS} days yet.</p>;
+  }
+  return (
+    <>
+      <p>
+        From the last {plural(latency.count, "playlist")} made. Half took less than the p50 time; all but the
+        slowest 1 in 20 took less than the p95 time.
+      </p>
+      <div className={styles.fitTableScroll}>
+        <table className={styles.fitTable}>
+          <thead>
+            <tr>
+              <th scope="col">Stage</th>
+              <th scope="col">p50</th>
+              <th scope="col">p95</th>
+            </tr>
+          </thead>
+          <tbody>
+            {LATENCY_STAGES.map((stage) => (
+              <tr key={stage}>
+                <th scope="row">{LATENCY_STAGE_LABELS[stage]}</th>
+                <td>{formatMs(latency.stages[stage].p50)}</td>
+                <td>{formatMs(latency.stages[stage].p95)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function StatsReport({ summary, latency }: { summary: AnalyticsSummary; latency: LatencySummary }) {
   const [today] = summary.days;
   const activeDays = summary.days.filter((day) => day.visitors > 0);
   const { cohort, returned } = summary.returnRate;
@@ -156,6 +209,9 @@ function StatsReport({ summary }: { summary: AnalyticsSummary }) {
         </div>
       )}
 
+      <h2>How long playlists take</h2>
+      <LatencyReport latency={latency} />
+
       <h2>What these count</h2>
       <p>
         Only real events, counted from when this page was added; nothing earlier is estimated. Days run on
@@ -163,6 +219,13 @@ function StatsReport({ summary }: { summary: AnalyticsSummary }) {
         clearing site data makes them new again. Browsers that send Global Privacy Control or Do Not Track
         aren&apos;t counted at all. Each Tune it change that rebuilds a playlist counts as a playlist made.
         Exports include Copy song list, Export to a music app and Open in.
+      </p>
+      <p>
+        Playlist times are measured on the server, from the request arriving to the playlist being ready, for
+        the last {LATENCY_WINDOW_DAYS} days, keeping at most {MAX_LATENCY_SAMPLES_PER_DAY} a day. Each stage
+        is how long at least one of its calls was running, so stages that overlap can add up to more than the
+        whole request. Scoring and variety is the time nothing was being waited on. Answers Viber had kept
+        from Deezer recently take almost no time. Failed requests aren&apos;t timed.
       </p>
 
       <form action={lockStats}>

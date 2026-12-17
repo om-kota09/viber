@@ -241,8 +241,9 @@ export default function HowItWorksPage() {
           browser made up, scrambled again on the server, so Viber can tell a returning visitor from a
           new one without knowing who either is. Nothing else is sent: not the vibe you typed, the
           songs or your network address. Each day&apos;s counts are deleted after 120 days; only the day
-          each scrambled id was first seen is kept. If your browser sends
-          Global Privacy Control or Do Not Track, Viber counts nothing at all.
+          each scrambled id was first seen is kept. The server also notes how long each playlist took to
+          make, as times only (no id, no vibe), keeping a few hundred a day for 35 days. If your browser
+          sends Global Privacy Control or Do Not Track, Viber counts nothing at all.
         </p>
 
         <h2>What it can&apos;t do (yet)</h2>

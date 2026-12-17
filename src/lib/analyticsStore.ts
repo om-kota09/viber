@@ -1,15 +1,27 @@
 // Keeps the anonymous usage counts on the server, the same way votes are kept:
-// in Upstash Redis when hosted, in data/analytics.json on a laptop.
+// in Upstash Redis when hosted, in data/analytics.json on a laptop. Playlist
+// timings (see latency.ts) are kept alongside them, a capped number per day.
 
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { AnalyticsSnapshot, EventKind } from "./analytics";
+import { addDays, type AnalyticsSnapshot, type EventKind } from "./analytics";
+import {
+  decodeLatencySample,
+  encodeLatencySample,
+  LATENCY_KEEP_DAYS,
+  MAX_LATENCY_SAMPLES_PER_DAY,
+  type LatencySample,
+} from "./latency";
 import { upstashFromEnvironment, type RedisPipeline } from "./upstash";
 
 export interface AnalyticsStore {
   record(visitor: string, kind: EventKind, day: string): Promise<void>;
   read(days: string[]): Promise<AnalyticsSnapshot>;
+  /** Keeps one playlist request's timings; only the newest MAX_LATENCY_SAMPLES_PER_DAY a day stay. */
+  recordLatency(sample: LatencySample, day: string): Promise<void>;
+  /** Every kept timing from those days. */
+  readLatency(days: string[]): Promise<LatencySample[]>;
 }
 
 /** Hashes the browser's random id again, so what's stored can't be matched back to a browser. */
@@ -21,32 +33,63 @@ function emptySnapshot(): AnalyticsSnapshot {
   return { days: {}, firstSeen: {} };
 }
 
+/** What data/analytics.json holds: the counts, and each day's timings, newest first. */
+interface SavedAnalytics extends AnalyticsSnapshot {
+  latency: Record<string, string[]>;
+}
+
+function decodeAll(texts: unknown): LatencySample[] {
+  const items = Array.isArray(texts) ? texts : [];
+  return items.map((text) => decodeLatencySample(String(text))).filter((sample) => sample !== null);
+}
+
 /** Counts in a JSON file, for running Viber on one machine. */
 export function fileAnalyticsStore(file: string): AnalyticsStore {
   // One write at a time, so two events at once can't overwrite each other.
   let pendingWrite: Promise<unknown> = Promise.resolve();
 
-  async function load(): Promise<AnalyticsSnapshot> {
+  async function load(): Promise<SavedAnalytics> {
     try {
-      const saved = JSON.parse(await readFile(file, "utf8")) as Partial<AnalyticsSnapshot>;
-      return { days: saved.days ?? {}, firstSeen: saved.firstSeen ?? {} };
+      const saved = JSON.parse(await readFile(file, "utf8")) as Partial<SavedAnalytics>;
+      return { days: saved.days ?? {}, firstSeen: saved.firstSeen ?? {}, latency: saved.latency ?? {} };
     } catch {
-      return emptySnapshot();
+      return { ...emptySnapshot(), latency: {} };
     }
   }
 
-  function record(visitor: string, kind: EventKind, day: string): Promise<void> {
+  /** Reads the file, lets `change` edit it, and writes it back, one change at a time. */
+  function update(change: (data: SavedAnalytics) => void): Promise<void> {
     const write = pendingWrite.then(async () => {
       const data = await load();
-      const activity = (data.days[day] ??= { counts: {}, visitors: [] });
-      activity.counts[kind] = (activity.counts[kind] ?? 0) + 1;
-      if (!activity.visitors.includes(visitor)) activity.visitors.push(visitor);
-      data.firstSeen[visitor] ??= day;
+      change(data);
       await mkdir(path.dirname(file), { recursive: true });
       await writeFile(file, JSON.stringify(data, null, 2));
     });
     pendingWrite = write.catch(() => undefined);
     return write;
+  }
+
+  function record(visitor: string, kind: EventKind, day: string): Promise<void> {
+    return update((data) => {
+      const activity = (data.days[day] ??= { counts: {}, visitors: [] });
+      activity.counts[kind] = (activity.counts[kind] ?? 0) + 1;
+      if (!activity.visitors.includes(visitor)) activity.visitors.push(visitor);
+      data.firstSeen[visitor] ??= day;
+    });
+  }
+
+  function recordLatency(sample: LatencySample, day: string): Promise<void> {
+    return update((data) => {
+      const kept = [encodeLatencySample(sample), ...(data.latency[day] ?? [])];
+      data.latency[day] = kept.slice(0, MAX_LATENCY_SAMPLES_PER_DAY);
+      const oldest = addDays(day, -LATENCY_KEEP_DAYS);
+      for (const saved of Object.keys(data.latency)) if (saved < oldest) delete data.latency[saved];
+    });
+  }
+
+  async function readLatency(days: string[]): Promise<LatencySample[]> {
+    const data = await load();
+    return days.flatMap((day) => decodeAll(data.latency[day]));
   }
 
   async function read(days: string[]): Promise<AnalyticsSnapshot> {
@@ -58,21 +101,25 @@ export function fileAnalyticsStore(file: string): AnalyticsStore {
     };
   }
 
-  return { record, read };
+  return { record, read, recordLatency, readLatency };
 }
 
 const FIRST_SEEN = "viber:first-seen";
 /** Daily counts are kept long enough for a 30-day page with a week of follow-up, then dropped. */
 const KEEP_DAYS_SECONDS = 120 * 24 * 60 * 60;
 
+const LATENCY_KEEP_SECONDS = LATENCY_KEEP_DAYS * 24 * 60 * 60;
+
 const eventsKey = (day: string) => `viber:events:${day}`;
 const visitorsKey = (day: string) => `viber:visitors:${day}`;
+const latencyKey = (day: string) => `viber:latency:${day}`;
 
 /**
  * Counts in Upstash Redis: a hash of counters per day ("playlist" → 12), a set
  * of that day's hashed visitors, and one hash of the day each visitor was
  * first seen. Redis adds to counters one at a time, so nothing is lost when
- * events arrive together.
+ * events arrive together. Timings are a list per day, trimmed to the newest
+ * MAX_LATENCY_SAMPLES_PER_DAY on every write.
  */
 export function redisAnalyticsStore(pipeline: RedisPipeline): AnalyticsStore {
   async function record(visitor: string, kind: EventKind, day: string): Promise<void> {
@@ -111,7 +158,21 @@ export function redisAnalyticsStore(pipeline: RedisPipeline): AnalyticsStore {
     return snapshot;
   }
 
-  return { record, read };
+  async function recordLatency(sample: LatencySample, day: string): Promise<void> {
+    await pipeline([
+      ["LPUSH", latencyKey(day), encodeLatencySample(sample)],
+      ["LTRIM", latencyKey(day), 0, MAX_LATENCY_SAMPLES_PER_DAY - 1],
+      ["EXPIRE", latencyKey(day), LATENCY_KEEP_SECONDS],
+    ]);
+  }
+
+  async function readLatency(days: string[]): Promise<LatencySample[]> {
+    if (days.length === 0) return [];
+    const results = await pipeline(days.map((day) => ["LRANGE", latencyKey(day), 0, -1]));
+    return results.flatMap(decodeAll);
+  }
+
+  return { record, read, recordLatency, readLatency };
 }
 
 function chooseStore(): AnalyticsStore {

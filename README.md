@@ -126,6 +126,11 @@ A few details that took some work:
   address itself is never stored.
 - Everything personal (likes, saves, history) stays in `localStorage`. If the browser blocks
   storage, the app says changes will only last for this visit instead of crashing.
+- Every `/api/playlist` request is timed by stage: Deezer playlist search, Deezer track fetch,
+  audio features (ReccoBeats), reading votes, scoring and variety (MMR), and the whole request. The
+  answer carries the times in a `Server-Timing` header (browser dev tools show it under Network →
+  Timing). Calls that run at the same time count once, so a stage is how long at least one of its
+  calls was running, and scoring is the time nothing was being waited on (`src/lib/latency.ts`).
 
 ## Running it locally
 
@@ -173,6 +178,11 @@ Usage counts (playlists made, saves, return visits) go to the same database, and
 them to whoever knows `STATS_KEY`. Set it to a long random secret under the Vercel project's
 Settings → Environment Variables and redeploy; without it `/stats` stays switched off. Browsers
 sending Global Privacy Control or Do Not Track aren't counted.
+
+`/stats` also shows p50 and p95 times for each playlist stage over the last 7 days. The timings
+of finished playlists are kept in the same store (`data/analytics.json` locally), as numbers only:
+at most 300 a day, the newest replacing the oldest, deleted after 35 days. Failed requests and
+requests sending Global Privacy Control or Do Not Track aren't kept.
 
 ## Credits
 
