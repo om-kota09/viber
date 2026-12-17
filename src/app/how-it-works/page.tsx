@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { syncSettings } from "@/lib/syncSettings";
 import PageHeader from "../_components/PageHeader";
 import styles from "../ui.module.css";
 
@@ -13,6 +14,8 @@ const FIT_SCALE = [
 ];
 
 export default function HowItWorksPage() {
+  // Sign-in sync is only mentioned where this deployment offers it.
+  const syncOffered = syncSettings() !== null;
   return (
     <main className={styles.page}>
       <PageHeader title="How Viber works">
@@ -225,7 +228,8 @@ export default function HowItWorksPage() {
         <h2>What stays private</h2>
         <p>
           Your <Link href="/liked">liked songs</Link> and <Link href="/saved">saved playlists</Link> stay
-          in this browser; Viber&apos;s server never keeps a list of them. It only sees the songs a
+          in this browser{syncOffered && " unless you choose to sign in"}; Viber&apos;s own server never keeps a
+          list of them. It only sees the songs a
           playlist is made from when you ask for one (like your 5 newest likes, for “Make a playlist
           from my likes”), and it counts votes by song and artist only, not by who voted. To stop vote spam it also counts how fast each visitor votes, using a scrambled
           (one-way) version of their network address that it deletes after two minutes. With a Feel
@@ -238,6 +242,15 @@ export default function HowItWorksPage() {
           and Saved, downloads them as a file and restores that file in any browser. The file stays
           on your device; Viber never receives it.
         </p>
+        {syncOffered && (
+          <p>
+            Signing in is optional, with a link emailed to you (no password). If you do, your likes, dislikes and
+            saved playlists are also stored in Viber&apos;s Supabase Postgres database with your email address, so
+            they follow you to other devices. Row-level security means each account can only read and change its
+            own rows. Changes still land in this browser first, so Viber works the same offline; signing out leaves
+            this browser&apos;s copy where it is.
+          </p>
+        )}
         <p>
           To see whether Viber is useful, it also counts what people do: a visit, a playlist made, a
           save, a copied link, an export, a like or dislike. Each count goes with a random id this

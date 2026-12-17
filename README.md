@@ -108,7 +108,7 @@ tuned playlist.
 - Save playlists (named like "Rainy Sunday Morning, Unplugged" from the vibe and its Feel), rename
   and edit them (reorder or remove songs), keep a searchable, sortable list of
   liked songs, and back the whole library up to a file to restore in another browser (stored in
-  the browser, no account)
+  the browser; signing in to sync it between devices is optional)
 - Open any song in Spotify, Apple Music or YouTube Music, send a whole playlist to another app
   through TuneMyMusic, or download it as a CSV spreadsheet or an M3U playlist file
 - Installable to a phone's home screen, and shared links get a preview card titled after the
@@ -122,6 +122,8 @@ tuned playlist.
 - **ReccoBeats API** for how songs sound (energy, mood, danceability).
 - **Claude** (Anthropic's API, through `@anthropic-ai/sdk`) for reading Refine it's words, only
   when the deployment sets `ANTHROPIC_API_KEY`.
+- **Supabase** (Auth and Postgres, through `@supabase/supabase-js`) for the optional sign-in that
+  syncs a library between devices, only when the deployment sets its two public settings.
 - **Upstash Redis** for shared votes and anonymous usage counts when deployed, or local JSON files
   in development.
 - **Vercel** for hosting.
@@ -135,8 +137,16 @@ A few details that took some work:
   still comes back, with a note that Feel couldn't be checked.
 - Voting is limited to 30 votes a minute per visitor, and Refine it's calls to Claude to 10 a
   minute, keyed by a hash of the IP address. The address itself is never stored.
-- Everything personal (likes, saves, history) stays in `localStorage`. If the browser blocks
-  storage, the app says changes will only last for this visit instead of crashing.
+- Everything personal (likes, saves, history) stays in the browser's `localStorage` unless you
+  choose to sign in. If you do (an emailed link, no password), your liked and disliked songs and
+  saved playlists are also stored in Supabase Postgres, protected by row-level security so each
+  account can only read and write its own rows (the schema is in
+  [`supabase/migrations`](supabase/migrations), and [`supabase/tests/rls_check.sql`](supabase/tests/rls_check.sql)
+  checks that one account can't see or change another's). Changes still go to `localStorage`
+  first and reach the account in the background, so the app works offline; if a sync fails it
+  says "Couldn't sync — kept on this device" and tries again later. Signing out keeps the
+  browser's copy. If the browser blocks storage, the app says changes will only last for this
+  visit instead of crashing.
 - Every `/api/playlist` request is timed by stage: Deezer playlist search, Deezer track fetch,
   audio features (ReccoBeats), reading votes, scoring and variety (MMR), and the whole request. The
   answer carries the times in a `Server-Timing` header (browser dev tools show it under Network →
@@ -190,6 +200,29 @@ To let Claude read Refine it's words, set `ANTHROPIC_API_KEY` the same way and r
 `ANTHROPIC_MODEL` (default `claude-opus-5-5`) and `ANTHROPIC_DAILY_CALL_CAP` (default 300 calls a
 day across all visitors, counted in the same database; if it can't be reached, Claude isn't
 called). `.env.example` lists every setting. Without a key, Refine it uses the rule-based parser.
+
+### Optional: sign-in to sync the library
+
+Without these settings the app keeps everything in the browser and shows no sign-in. To turn
+sync on:
+
+1. In a Supabase project, run [`supabase/migrations/20261216000000_synced_library.sql`](supabase/migrations/20261216000000_synced_library.sql)
+   (SQL editor, or `supabase db push`). To check row-level security, run
+   [`supabase/tests/rls_check.sql`](supabase/tests/rls_check.sql) as `postgres`; it prints PASS
+   or FAIL for each check and rolls everything back.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` (Project URL) and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   (the `sb_publishable_…` key from Project Settings → API Keys) in `.env.local` for local
+   development and under the Vercel project's Settings → Environment Variables, then redeploy.
+   Both are public by design; never use the secret or service-role key here.
+3. In Supabase, Authentication → URL Configuration: set **Site URL** to
+   `https://viberapp.vercel.app`, and add these **Redirect URLs** so the emailed link can come
+   back to whichever page asked for it: `https://viberapp.vercel.app/**` and
+   `http://localhost:3000/**` (add another `http://localhost:PORT/**` if you run the dev server
+   on a different port).
+4. Authentication → Sign In / Providers: keep Email enabled. Supabase's built-in email sender
+   only delivers to the email addresses of the Supabase organization's team members (anyone else
+   sees "Sign-in emails can only go to a few approved addresses…") and only a few an hour. Set up custom SMTP
+   (Authentication → Emails → SMTP Settings) before classmates or anyone else signs in.
 
 Usage counts (playlists made, saves, return visits) go to the same database, and `/stats` shows
 them to whoever knows `STATS_KEY`. Set it to a long random secret under the Vercel project's

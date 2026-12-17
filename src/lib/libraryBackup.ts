@@ -64,7 +64,7 @@ function isObject(value: unknown): value is Unknown {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isTime(value: unknown): value is number {
+export function isTime(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
@@ -83,7 +83,7 @@ function httpsUrl(value: unknown): string | null {
 }
 
 /** A song rebuilt from known fields only, or null when it's missing what the page needs. */
-function readSong(value: unknown): SongInfo | null {
+export function readSong(value: unknown): SongInfo | null {
   if (!isObject(value)) return null;
   const { id } = value;
   const title = shortText(value.title);
@@ -117,7 +117,7 @@ function readRecord<K extends string | number, T>(
   return result;
 }
 
-function readSaved(value: unknown): SavedPlaylist | null {
+export function readSaved(value: unknown): SavedPlaylist | null {
   if (!isObject(value)) return null;
   const id = shortText(value.id, 100);
   const title = typeof value.title === "string" ? cleanPlaylistTitle(value.title) : null;

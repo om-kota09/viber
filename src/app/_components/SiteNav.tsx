@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "../ui.module.css";
+import SyncNavItem from "./SyncNavItem";
 import { ViberMark } from "./ViberMark";
 
 interface NavLink {
@@ -79,6 +80,7 @@ export default function SiteNav() {
               </Link>
             </li>
           ))}
+          {group.id === YOUR_MUSIC.id && <SyncNavItem />}
         </ul>
       </div>
     );

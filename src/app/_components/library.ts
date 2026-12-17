@@ -22,6 +22,7 @@ import {
 export type { DislikedSong, LikedSong, SavedPlaylist, SongInfo } from "@/lib/libraryBackup";
 
 interface Store<T> {
+  key: string;
   read: () => T;
   /** Returns false when the browser refused to store it (it then lasts this visit only). */
   write: (value: T) => boolean;
@@ -37,6 +38,10 @@ let browserRefusedStorage = false;
 export function browserKeepsSaves(): boolean {
   return !browserRefusedStorage;
 }
+
+// Told about every write this page makes to the library (not other tabs' changes), so signed-in
+// sync can push it to the account. Nothing listens while sync is switched off.
+const writeListeners = new Set<(key: string) => void>();
 
 function createStore<T>(key: string, empty: T): Store<T> {
   let cachedRaw: string | null = null;
@@ -77,6 +82,7 @@ function createStore<T>(key: string, empty: T): Store<T> {
       stored = false;
     }
     listeners.forEach((listener) => listener());
+    writeListeners.forEach((listener) => listener(key));
     return stored;
   }
 
@@ -93,7 +99,7 @@ function createStore<T>(key: string, empty: T): Store<T> {
     };
   }
 
-  return { read, write, subscribe, empty };
+  return { key, read, write, subscribe, empty };
 }
 
 // The keys keep the app's earlier name, VooBer, so likes, saves and votes
@@ -378,4 +384,60 @@ export function useTaste() {
     artists: likedArtistKeys(Object.values(liked)),
     setOn: (on: boolean) => tasteOffStore.write(!on),
   };
+}
+
+/** The parts of the library that signed-in sync keeps in the account. */
+export interface SyncedParts {
+  liked: Record<number, LikedSong>;
+  disliked: Record<number, DislikedSong>;
+  saved: Record<string, SavedPlaylist>;
+}
+
+/** This browser's liked and disliked songs and saved playlists, as they are now. */
+export function readSyncedParts(): SyncedParts {
+  return { liked: likedStore.read(), disliked: dislikedStore.read(), saved: savedStore.read() };
+}
+
+/**
+ * Calls `listener` after this page changes liked or disliked songs or saved playlists (another
+ * tab's changes are that tab's to sync). Returns a way to stop.
+ */
+export function onSyncedPartsWritten(listener: () => void): () => void {
+  const keys = new Set([likedStore.key, dislikedStore.key, savedStore.key]);
+  const onWrite = (key: string) => {
+    if (keys.has(key)) listener();
+  };
+  writeListeners.add(onWrite);
+  return () => {
+    writeListeners.delete(onWrite);
+  };
+}
+
+/**
+ * Replaces this browser's liked and disliked songs and saved playlists with `parts` (a merge with
+ * the account), and sets the votes of the songs that changed to match. Other votes stay as they
+ * are. Returns false when the browser refused to store it (it then lasts this visit only).
+ */
+export function writeSyncedParts(parts: SyncedParts): boolean {
+  const before = readSyncedParts();
+  const touched = new Set(
+    [before.liked, before.disliked, parts.liked, parts.disliked].flatMap((part) => Object.keys(part).map(Number)),
+  );
+  const votes = { ...votesStore.read() };
+  let votesChanged = false;
+  for (const id of touched) {
+    const vote: Vote | undefined = parts.liked[id] ? "like" : parts.disliked[id] ? "dislike" : undefined;
+    // A dislike from before Viber kept details has no entry in either part; it stays.
+    if (!vote && !before.liked[id] && !before.disliked[id]) continue;
+    if (votes[id] === vote) continue;
+    if (vote) votes[id] = vote;
+    else delete votes[id];
+    votesChanged = true;
+  }
+  return [
+    votesChanged ? votesStore.write(votes) : true,
+    likedStore.write(parts.liked),
+    dislikedStore.write(parts.disliked),
+    savedStore.write(parts.saved),
+  ].every(Boolean);
 }

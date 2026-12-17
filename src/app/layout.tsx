@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { BRAND_COLOR } from "./_components/appIcon";
 import { Geist, Geist_Mono } from "next/font/google";
 import { MARK_RECENT_SCRIPT } from "@/lib/recent";
+import LibrarySync from "./_components/LibrarySync";
 import SiteFooter from "./_components/SiteFooter";
 import SiteNav from "./_components/SiteNav";
 import Tutorial from "./_components/Tutorial";
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteFooter />
         <Tutorial />
         <VisitCounter />
+        <LibrarySync />
       </body>
     </html>
   );
