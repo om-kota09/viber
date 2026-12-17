@@ -33,6 +33,17 @@ drive". Viber leans on that:
 6. Nudge the ranking with everyone's likes and dislikes. A vote counts fully for the song and a
    quarter for the artist. Votes change the order but never the fit score, so the score always
    means the same thing.
+7. Pick the 12 shown one at a time for fit and variety (maximal marginal relevance). Each turn
+   takes the song with the best `0.75 × fit − 0.25 × likeness to the closest song already picked`
+   (fit here counts votes too), where likeness counts the same album as identical, the same artist
+   as very alike, and otherwise
+   goes by how the songs sound (energy, mood, danceability, acoustic, tempo, from ReccoBeats when a
+   Feel looked them up) and their release years (when Tune it looked their albums up). So a
+   slightly weaker song that sounds different can beat a near-copy of one already in, but variety
+   never overturns a gap in fit of more than a third. This only changes which songs are shown and
+   in what order; the fit score stays the evidence. The rest follow as backups in order of fit.
+   Playlists from songs or artists skip this step, since they deliberately take turns between
+   your picks.
 
 If a long, chatty vibe matches nothing, it retries with shorter phrases pulled from it before
 giving up.
@@ -44,7 +55,7 @@ Deezer radio (what their listeners also play) and related artists instead of pla
 
 To check the ranking against something other than my own taste, `npm run evaluate` hides half of
 each vibe's listener playlists from Viber and checks how many of its 12 picks those unseen
-listeners also chose. Over 24 vibes (run on 2026-12-07), held-out listeners agreed with 37% of
+listeners also chose. Over 24 vibes (run on 2026-12-07, before step 7's variety was added), held-out listeners agreed with 37% of
 Viber's picks, compared with 25% for the most popular songs in the same pool, 7% for random picks
 and 5% for Deezer's own song search. Viber matched or beat every baseline on 18 of the 24. Method,
 caveats and per-vibe numbers are in [evaluation/README.md](evaluation/README.md).

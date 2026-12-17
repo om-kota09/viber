@@ -8,6 +8,7 @@ import {
   decadeLabel,
   isAlternateVersion,
   isBlockedArtist,
+  knownAlbumYear,
   NO_TUNING,
   parseTuning,
   TUNING_KEYS,
@@ -203,6 +204,15 @@ describe("applyTuning", () => {
     };
     expect(await applyTuning([track(1, "Toto", 7)], tune({ decade: 1980 }), flaky, 1)).toHaveLength(0);
     expect(await applyTuning([track(1, "Toto", 7)], tune({ decade: 1980 }), flaky, 1)).toHaveLength(1);
+  });
+
+  it("remembers the release years it found, for telling songs apart (see diversify.ts)", async () => {
+    expect(knownAlbumYear(1)).toBeNull();
+    await applyTuning(songs, tune({ decade: 1980 }), albumDeezer(), 10);
+    expect([1, 2, 3, 99].map(knownAlbumYear)).toEqual([1984, 1988, 2015, null]);
+    expect(knownAlbumYear(undefined)).toBeNull();
+    clearAlbumCache();
+    expect(knownAlbumYear(1)).toBeNull();
   });
 });
 

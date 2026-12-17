@@ -150,9 +150,11 @@ describe("buildVibePlaylist", () => {
 
     const popcount = (bits: number) => bits.toString(2).replaceAll("0", "").length;
 
-    it("leaves every song's fit score, label and place as they were before the grid", async () => {
+    it("leaves every song's fit score, label and place as they were before the grid, but for variety", async () => {
       const playlist = await buildVibePlaylist("late night drive", busyDeezer());
-      // Made with the code from before sourceBits existed: [id, fitScore, fitLabel], in order.
+      // Made with the code from before sourceBits existed: [id, fitScore, fitLabel], in order. The one
+      // change since is variety (diversify.ts): 103 takes the last place from 136, an equal fit by
+      // Artist 2, who already has 102 in the playlist. Every fit score and label is unchanged.
       expect([...playlist.tracks, ...playlist.reserve].map((t) => [t.id, t.fitScore, t.fitLabel])).toEqual([
       [121, 0.9930398537645286, "Strong fit"],
       [132, 0.9930398537645286, "Strong fit"],
@@ -165,8 +167,8 @@ describe("buildVibePlaylist", () => {
       [124, 0.9007874342519875, "Strong fit"],
       [135, 0.9007874342519875, "Strong fit"],
       [102, 0.9007874342519875, "Strong fit"],
-      [136, 0.8596922439613284, "Strong fit"],
       [103, 0.8596922439613284, "Strong fit"],
+      [136, 0.8596922439613284, "Strong fit"],
       [114, 0.8596922439613284, "Strong fit"],
       [125, 0.8596922439613284, "Strong fit"],
       [108, 0.8425098687631408, "Good fit"],

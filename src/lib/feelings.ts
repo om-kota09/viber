@@ -134,6 +134,8 @@ export interface FeelingResult<T> {
   songs: T[];
   /** False when the feelings couldn't be looked up, so the songs weren't changed. */
   checked: boolean;
+  /** What was found, keyed by ISRC, so the playlist can also tell near-identical songs apart (see diversify). */
+  feels?: Map<string, SongFeel>;
 }
 
 /**
@@ -172,6 +174,7 @@ export async function applyFeeling<T extends { track: { isrc?: string } }>(
       return score === null || score >= middle;
     }),
     checked: true,
+    feels,
   };
 }
 

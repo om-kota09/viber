@@ -6,12 +6,14 @@
 // of the matching playlists include it: a song that many people independently
 // filed under the same feeling is a strong fit for it. Playlists named for the
 // whole vibe count more than ones matching a single word. Everyone's likes and
-// dislikes then move songs up or down (see feedback.ts).
+// dislikes then move songs up or down (see feedback.ts), and the 12 shown are
+// picked so they don't all sound alike (see diversify.ts).
 
 import { deezerList, searchWords, type DeezerFetch, type DeezerList, type DeezerTrack } from "./deezer";
+import { diversify, songSimilarity, type SongTraits } from "./diversify";
 import { emptyFeedback, feedbackBoost, type FeedbackTotals } from "./feedback";
 import { applyFeeling, fillMissingIsrcs, reccoBeatsLookup, type Feeling, type FeelLookup } from "./feelings";
-import { applyMix, applyTuning, decadeLabel, isTuned, NO_TUNING, type Tuning } from "./tune";
+import { applyMix, applyTuning, decadeLabel, isTuned, knownAlbumYear, NO_TUNING, type Tuning } from "./tune";
 import { shortPhraseSearches, shorterSearches } from "./vibeSearch";
 
 export type { DeezerFetch };
@@ -480,7 +482,8 @@ export interface Candidate {
 /**
  * Ranks candidates by evidence, nudged by everyone's votes, keeps at most
  * MAX_TRACKS_PER_ARTIST per artist, narrows them by any "Tune it" settings, and
- * returns the best PLAYLIST_LENGTH plus backups.
+ * returns PLAYLIST_LENGTH songs picked for fit and variety (see diversify.ts)
+ * plus the next-best as backups.
  */
 export async function pickTracks(
   candidates: Candidate[],
@@ -509,8 +512,28 @@ export async function pickTracks(
   const felt = await applyFeeling(measurable, tuning.feeling, feelLookup);
   const tuned = await applyTuning(felt.songs, tuning, deezer, wanted);
 
+  // Songs and artists playlists set `priority` to take turns between the picks on purpose, which
+  // isn't a fit to weigh against variety, so their order is kept as it is.
+  const shortlist = tuned.slice(0, wanted);
+  const traitsOf = ({ track }: { track: DeezerTrack }): SongTraits => ({
+    artist: track.artist.name,
+    album: track.album.title,
+    albumId: track.album.id,
+    feel: track.isrc ? felt.feels?.get(track.isrc) : undefined,
+    year: knownAlbumYear(track.album.id),
+  });
+  const chosen = candidates.some((candidate) => candidate.priority !== undefined)
+    ? shortlist
+    : diversify(
+        shortlist.map((song) => ({ song, traits: traitsOf(song) })),
+        PLAYLIST_LENGTH,
+        // The fit votes would give it, on the same 0-to-1 scale as how alike two songs are.
+        ({ song }) => fitScoreFor(Math.max(0, song.score)),
+        (a, b) => songSimilarity(a.traits, b.traits),
+      ).map(({ song }) => song);
+
   const picks: RecommendedTrack[] = [];
-  for (const { track, hits, evidence, reason, sources, bits } of tuned.slice(0, wanted)) {
+  for (const { track, hits, evidence, reason, sources, bits } of chosen) {
     const fitScore = fitScoreFor(evidence);
     picks.push({
       id: track.id,

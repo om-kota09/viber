@@ -235,18 +235,31 @@ const MAX_CACHED_ALBUMS = 5000;
 /** Lookups in progress or done, so songs from one album share a single request. */
 const albumCache = new Map<number, Promise<AlbumInfo | null>>();
 
+/** Release years of albums already looked up, so other steps can read them without waiting. */
+const albumYears = new Map<number, number>();
+
+/** An album's release year if an earlier lookup found it, else null (nothing is fetched). */
+export function knownAlbumYear(albumId: number | undefined): number | null {
+  return albumId === undefined ? null : (albumYears.get(albumId) ?? null);
+}
+
 /** Empties the album cache (for tests). */
 export function clearAlbumCache() {
   albumCache.clear();
+  albumYears.clear();
 }
 
 function lookUpAlbum(deezer: DeezerFetch, albumId: number): Promise<AlbumInfo | null> {
   const cached = albumCache.get(albumId);
   if (cached) return cached;
-  if (albumCache.size >= MAX_CACHED_ALBUMS) albumCache.clear();
+  if (albumCache.size >= MAX_CACHED_ALBUMS) {
+    albumCache.clear();
+    albumYears.clear();
+  }
   const lookup = fetchAlbum(deezer, albumId).then((info) => {
     // A failed lookup isn't remembered, so a later request can try again.
     if (!info) albumCache.delete(albumId);
+    else if (info.year !== null) albumYears.set(albumId, info.year);
     return info;
   });
   albumCache.set(albumId, lookup);
