@@ -193,7 +193,10 @@ export default function HowItWorksPage() {
           Under any playlist, <strong>Refine it</strong> takes the same settings in plain words, like
           “no rap, only 2000s, clean”, “deep cuts”, “more upbeat”, “calmer”, “only rock”, “no
           remixes” or “no Drake”, and says exactly what it applied. Anything it doesn&apos;t understand
-          (such as “more like a movie”) it tells you rather than guessing.
+          (such as “more like a movie”) it tells you rather than guessing. When this copy of Viber
+          has a key for Claude, Anthropic&apos;s AI model, Claude reads the words first, picking only
+          from those same settings, and the note ends “Understood by Claude.” Otherwise, or if
+          Claude is slow, busy or unsure, word rules read them as before.
         </p>
         <p>
           It also takes which songs to keep, like “keep the first 5, replace the rest”, “swap songs

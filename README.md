@@ -68,9 +68,17 @@ versions). **Feel** (upbeat, calm, happy, sad, danceable, acoustic) keeps the ha
 sound most that way, using audio measurements from [ReccoBeats](https://reccobeats.com), looked up
 by each song's ISRC code.
 
-**Refine it** takes the same filters in plain words. It's a rule-based parser, not an LLM: it only
-applies what it's sure about and tells you which words it didn't understand, so it never quietly
-guesses.
+**Refine it** takes the same filters in plain words. When the deployment has an
+`ANTHROPIC_API_KEY`, Claude reads the words first, so looser phrasing like "nothing too loud" works
+too. Claude can only answer in a fixed JSON shape (structured outputs) and only pick from the same
+genres, decades, feelings and other settings Tune it offers; the server and the page both check
+every value, and artists it blocks must appear in what you typed. The note under the playlist ends
+with "Understood by Claude." when its reading was used. Without a key, or on any problem (no
+answer within 4 seconds, an API error, a refusal, an answer that doesn't check out, more than 10
+refinements a minute from one visitor, or the day's cap of Claude calls used up, 300 by default),
+a rule-based parser reads the words instead, exactly as it always has: it only applies what it's
+sure about and tells you which words it didn't understand, so it never quietly guesses. The words
+you type are never logged.
 
 It also edits the playlist in place without remaking it:
 
@@ -111,6 +119,8 @@ tuned playlist.
 - **Vitest and Playwright** for unit, component and end-to-end tests, run by GitHub Actions.
 - **Deezer public API** for songs, playlists, charts and previews. No key needed.
 - **ReccoBeats API** for how songs sound (energy, mood, danceability).
+- **Claude** (Anthropic's API, through `@anthropic-ai/sdk`) for reading Refine it's words, only
+  when the deployment sets `ANTHROPIC_API_KEY`.
 - **Upstash Redis** for shared votes and anonymous usage counts when deployed, or local JSON files
   in development.
 - **Vercel** for hosting.
@@ -122,8 +132,8 @@ A few details that took some work:
 - Both outside services can be slow or down, so every request to them gives up after 8 seconds.
   If Deezer is out, the page says so and offers Try again. If ReccoBeats is out, the playlist
   still comes back, with a note that Feel couldn't be checked.
-- Voting is limited to 30 votes a minute per visitor, keyed by a hash of the IP address. The
-  address itself is never stored.
+- Voting is limited to 30 votes a minute per visitor, and Refine it's calls to Claude to 10 a
+  minute, keyed by a hash of the IP address. The address itself is never stored.
 - Everything personal (likes, saves, history) stays in `localStorage`. If the browser blocks
   storage, the app says changes will only last for this visit instead of crashing.
 - Every `/api/playlist` request is timed by stage: Deezer playlist search, Deezer track fetch,
@@ -142,6 +152,7 @@ npm run dev
 ```
 
 Then open http://localhost:3000. No API keys are needed. Votes are saved to `data/feedback.json`.
+To try Claude in Refine it, put `ANTHROPIC_API_KEY=...` in `.env.local` (see `.env.example`).
 
 ## Tests
 
@@ -173,6 +184,11 @@ npx vercel deploy --prod
 
 For shared votes, add Upstash Redis from the project's Storage tab in Vercel and redeploy. Without
 it, everything works except saving votes.
+
+To let Claude read Refine it's words, set `ANTHROPIC_API_KEY` the same way and redeploy. Optional:
+`ANTHROPIC_MODEL` (default `claude-opus-5-5`) and `ANTHROPIC_DAILY_CALL_CAP` (default 300 calls a
+day across all visitors, counted in the same database; if it can't be reached, Claude isn't
+called). `.env.example` lists every setting. Without a key, Refine it uses the rule-based parser.
 
 Usage counts (playlists made, saves, return visits) go to the same database, and `/stats` shows
 them to whoever knows `STATS_KEY`. Set it to a long random secret under the Vercel project's

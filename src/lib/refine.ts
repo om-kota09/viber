@@ -11,7 +11,7 @@ export const MAX_REFINE_LENGTH = 200;
  * Words people use for genres, mapped to Deezer's genre ids (which don't
  * change). Longer phrases are matched before shorter ones.
  */
-const GENRE_WORDS: Record<string, number> = {
+export const GENRE_WORDS: Record<string, number> = {
   "hip hop": 116,
   "hip-hop": 116,
   rap: 116,
@@ -70,7 +70,7 @@ const OPPOSITE_FEELING: Partial<Record<Feeling, Feeling>> = {
 };
 
 /** How each feeling is said back: "applied: calmer songs". */
-const FEELING_SAID: Record<Feeling, string> = {
+export const FEELING_SAID: Record<Feeling, string> = {
   upbeat: "more upbeat songs",
   calm: "calmer songs",
   happy: "happier songs",

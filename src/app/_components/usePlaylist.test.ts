@@ -16,10 +16,16 @@ function playlistFor(vibe: string): VibePlaylist {
   };
 }
 
+/** /api/refine on a server without a Claude key: the page reads the words itself. */
+function noClaude() {
+  return Response.json({ by: "rules", reason: "no-key" });
+}
+
 /** A fake /api/playlist that answers with the vibe it was asked for, and remembers every request. */
 function fakeServer(delayFor: (query: URLSearchParams) => number = () => 0) {
   const asked: URLSearchParams[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    if (String(input) === "/api/refine") return noClaude();
     const query = new URLSearchParams(String(input).split("?")[1]);
     asked.push(query);
     const delay = delayFor(query);
@@ -46,7 +52,7 @@ describe("usePlaylist on a page whose link makes the playlist", () => {
     const asked = fakeServer();
     const { result } = renderHook(() => usePlaylist(NO_TUNING));
     await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
-    act(() => result.current.refine("calmer"));
+    await act(() => result.current.refine("calmer"));
     await waitFor(() => expect(result.current.status.kind).toBe("done"));
     expect(asked.at(-1)?.get("feel")).toBe("calm");
     expect(window.location.search).toBe("?v=late%20night%20drive&feel=calm");
@@ -96,7 +102,7 @@ describe("usePlaylist on a page whose link makes the playlist", () => {
     const { result } = renderHook(() => usePlaylist(NO_TUNING));
     await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
     const before = asked.length;
-    act(() => result.current.refine("more like a movie"));
+    await act(() => result.current.refine("more like a movie"));
     expect(asked.length).toBe(before);
     expect(result.current.refineNote).toContain("Didn't understand “more like a movie”");
   });
@@ -107,7 +113,7 @@ describe("usePlaylist on a page without a link (Liked songs)", () => {
     fakeServer();
     const { result } = renderHook(() => usePlaylist());
     await act(() => result.current.load("seeds=1,2", "Loading…"));
-    act(() => result.current.refine("calmer"));
+    await act(() => result.current.refine("calmer"));
     await waitFor(() => expect(result.current.status.kind).toBe("done"));
     expect(window.location.search).toBe("?v=late%20night%20drive");
     const status = result.current.status;
@@ -132,12 +138,12 @@ describe("usePlaylist refining with the blocked-artist list full", () => {
     const { result } = renderHook(() => usePlaylist({ ...NO_TUNING, blockedArtists: ten }));
     await act(() => result.current.load("vibe=gym%20hype", "Loading…"));
 
-    act(() => result.current.refine("no Drake"));
+    await act(() => result.current.refine("no Drake"));
     expect(result.current.refineNote).toBe(
       "Can't block “Drake”: up to 10 artists can be blocked. Unblock one in Tune it first.",
     );
 
-    act(() => result.current.refine("calmer, no Drake, no Artist 3"));
+    await act(() => result.current.refine("calmer, no Drake, no Artist 3"));
     expect(result.current.refineNote).toBe(
       "Applied: calmer songs, no songs by “Artist 3”. Can't block “Drake”: up to 10 artists can be blocked. Unblock one in Tune it first.",
     );
@@ -153,7 +159,7 @@ describe("usePlaylist refining with two of a one-at-a-time setting", () => {
     const { result } = renderHook(() => usePlaylist(NO_TUNING));
     await act(() => result.current.load("vibe=gym%20hype", "Loading…"));
 
-    act(() => result.current.refine("80s and 90s"));
+    await act(() => result.current.refine("80s and 90s"));
     expect(result.current.refineNote).toBe(
       "Applied: only the 90s. Left out “only the 80s”: Tune it keeps one era, genre, feeling and popularity at a time.",
     );
@@ -228,6 +234,7 @@ describe("usePlaylist remaking a playlist on screen with Tune it or Refine it", 
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === "/api/refine") return noClaude();
         const query = new URLSearchParams(String(input).split("?")[1]);
         server.asked.push(query);
         if (server.delay > 0) await new Promise((resolve) => setTimeout(resolve, server.delay));
@@ -352,7 +359,7 @@ describe("usePlaylist remaking a playlist on screen with Tune it or Refine it", 
     await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
     const before = result.current.status;
 
-    act(() => result.current.refine("only 90s"));
+    await act(() => result.current.refine("only 90s"));
     await waitFor(() => expect(shownIds(result.current.status)).toEqual([90, 91]));
     expect(window.location.search).toBe("?v=late%20night%20drive&decade=1990");
     const requests = server.asked.length;
@@ -366,5 +373,77 @@ describe("usePlaylist remaking a playlist on screen with Tune it or Refine it", 
     expect(window.location.search).toBe("?v=late%20night%20drive");
     expect(result.current.refineNote).toBe("Brought back the playlist from before.");
     expect(result.current.undoRefine).toBeUndefined();
+  });
+});
+
+describe("usePlaylist refining when the server has Claude", () => {
+  const claudePlan = {
+    reset: false,
+    skipGenres: [],
+    onlyGenre: "unchanged",
+    blockArtists: [],
+    decade: "unchanged",
+    cleanOnly: "unchanged",
+    originalsOnly: "unchanged",
+    mix: "unchanged",
+    feeling: "calm",
+    notUnderstood: [],
+  };
+
+  /** /api/refine answering with `refineAnswer`, and /api/playlist with the vibe asked for. */
+  function claudeServer(refineAnswer: unknown) {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        asked.push(String(input));
+        if (String(input) === "/api/refine") return Response.json(refineAnswer);
+        return Response.json(playlistFor("late night drive"));
+      }),
+    );
+    return asked;
+  }
+
+  it("applies Claude's reading of words the rule-based parser doesn't know, and says so quietly", async () => {
+    claudeServer({ by: "claude", plan: claudePlan });
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+    await act(() => result.current.refine("nothing too loud"));
+    expect(result.current.refineNote).toBe("Applied: calmer songs. Understood by Claude.");
+    await waitFor(() => expect(result.current.status.kind).toBe("done"));
+    expect(result.current.tuning.feeling).toBe("calm");
+  });
+
+  it("reads the words itself, exactly as before, when Claude's answer doesn't check out", async () => {
+    claudeServer({ by: "claude", plan: { ...claudePlan, feeling: "furious" } });
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+    await act(() => result.current.refine("calmer"));
+    expect(result.current.refineNote).toBe("Applied: calmer songs.");
+  });
+
+  it("drops a reading that arrives after a new search", async () => {
+    let answerRefine: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        String(input) === "/api/refine"
+          ? new Promise<Response>((resolve) => (answerRefine = resolve))
+          : Promise.resolve(Response.json(playlistFor("gym hype"))),
+      ),
+    );
+    const { result } = renderHook(() => usePlaylist(NO_TUNING));
+    await act(() => result.current.load("vibe=late%20night%20drive", "Loading…"));
+    let refining: Promise<void> = Promise.resolve();
+    act(() => {
+      refining = result.current.refine("calmer");
+    });
+    await act(() => result.current.load("vibe=gym%20hype", "Loading…"));
+    await act(async () => {
+      answerRefine(Response.json({ by: "claude", plan: claudePlan }));
+      await refining;
+    });
+    expect(result.current.tuning).toEqual(NO_TUNING);
+    expect(result.current.refineNote).toBe("");
   });
 });

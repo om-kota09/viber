@@ -11,6 +11,8 @@ export const VOTES_PER_MINUTE = 30;
 export const EVENTS_PER_MINUTE = 60;
 /** Guesses at the stats page's key: plenty for a typo, far too few to guess a long key. */
 export const STATS_TRIES_PER_MINUTE = 5;
+/** Refine it requests that may go to Claude, per visitor: plenty for a person, few for a script. */
+export const REFINES_PER_MINUTE = 10;
 const WINDOW_SECONDS = 60;
 
 export interface RateLimiter {
@@ -85,3 +87,6 @@ export const eventRateLimiter: RateLimiter = pipeline
 export const statsKeyRateLimiter: RateLimiter = pipeline
   ? redisRateLimiter(pipeline, STATS_TRIES_PER_MINUTE, Date.now, "viber:stats-rate")
   : memoryRateLimiter(STATS_TRIES_PER_MINUTE);
+export const refineRateLimiter: RateLimiter = pipeline
+  ? redisRateLimiter(pipeline, REFINES_PER_MINUTE, Date.now, "viber:refine-rate")
+  : memoryRateLimiter(REFINES_PER_MINUTE);

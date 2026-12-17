@@ -4,12 +4,13 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { titleWithFeeling } from "@/lib/feelings";
 import { leaveOutDisliked, type VibePlaylist } from "@/lib/recommend";
-import { applyRefinement, parseRefinement, withinBlockLimit } from "@/lib/refine";
+import { applyRefinement, withinBlockLimit } from "@/lib/refine";
 import { tuneToTaste } from "@/lib/taste";
 import { describeTuningChange } from "@/lib/tuneChange";
 import { linkWithTuning, MAX_BLOCKED_ARTISTS, NO_TUNING, tuningFromLink, tuningParams, type Tuning } from "@/lib/tune";
 import { track } from "./analytics";
 import { dislikedSongIds, tasteArtists } from "./library";
+import { understandRefinement } from "./understandRefine";
 
 /** How long Tune it waits after the last change before remaking the playlist, so a few quick taps make one request. */
 const TUNE_PAUSE_MS = 600;
@@ -67,7 +68,13 @@ export function usePlaylist(linkedTuning?: Tuning) {
     statusRef.current = next;
     setShownStatus(next);
   }, []);
-  const [tuning, setTuning] = useState<Tuning>(linkedTuning ?? NO_TUNING);
+  const [tuning, setShownTuning] = useState<Tuning>(linkedTuning ?? NO_TUNING);
+  // The same tuning, for Refine it to read once its words are understood, after renders it can't see.
+  const tuningRef = useRef(tuning);
+  const setTuning = useCallback((next: Tuning) => {
+    tuningRef.current = next;
+    setShownTuning(next);
+  }, []);
   // The settings the playlist on screen was made with, to go back to when a remake fails.
   const madeWith = useRef<Tuning>(tuning);
   const keepsLink = linkedTuning !== undefined;
@@ -80,6 +87,9 @@ export function usePlaylist(linkedTuning?: Tuning) {
   const lastRequest = useRef<{ query: string; label: string } | null>(null);
   // Only the newest request's answer counts, so a slow earlier one can't replace it.
   const latest = useRef(0);
+  // Counts Refine it's requests and anything that makes one out of date (a new search, a Tune it
+  // change, Undo), so words understood too late are dropped.
+  const refineTicket = useRef(0);
   // A Tune it change waiting to remake the playlist (see changeTuning).
   const pendingTune = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -156,7 +166,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
         fail("Couldn't reach Viber. Check your connection and try again.", true);
       }
     },
-    [keepsLink, setStatus],
+    [keepsLink, setStatus, setTuning],
   );
 
   /**
@@ -167,6 +177,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
     (query: string, label: string, pagePath?: string) => {
       if (pendingTune.current) clearTimeout(pendingTune.current);
       pendingTune.current = null;
+      refineTicket.current += 1;
       setRefineNote({ text: "", before: null });
       return fetchPlaylist(query, label, tuning, pagePath);
     },
@@ -176,9 +187,18 @@ export function usePlaylist(linkedTuning?: Tuning) {
   /** The page address that makes a playlist, with the current tuning, for the page's own search to go to. */
   const tunedLink = useCallback((pagePath: string) => linkWithTuning(pagePath, tuning), [tuning]);
 
-  /** "Refine it": applies plain words like "no rap, only 2000s" and makes the same playlist again. */
-  function refine(text: string) {
-    const refinement = withinBlockLimit(tuning, parseRefinement(text));
+  /**
+   * "Refine it": applies plain words like "no rap, only 2000s" and makes the same playlist again.
+   * Claude reads the words when the server has it (see understandRefine.ts), and the note says so.
+   */
+  async function refine(text: string) {
+    const ticket = ++refineTicket.current;
+    const { refinement: understood, byClaude } = await understandRefinement(text);
+    if (ticket !== refineTicket.current) return; // A newer search, change or refinement came first.
+    const tuning = tuningRef.current;
+    const status = statusRef.current;
+    const refinement = withinBlockLimit(tuning, understood);
+    const reader = byClaude ? " Understood by Claude." : "";
     const missed = refinement.notUnderstood.map((part) => `“${part}”`).join(", ");
     // Artists that didn't fit under the blocking limit, said plainly instead of claimed as applied.
     const tooMany = refinement.tooMany.map((name) => `“${name}”`).join(", ");
@@ -207,7 +227,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
     // A playlist on screen can be brought back as it is, Trashes and all, without asking again.
     const shown = status.kind === "done" && !status.pending ? status : null;
     setRefineNote({
-      text: `Applied: ${refinement.understood.join(", ")}.${oneAtATime}${full}${missed ? ` Didn't understand ${missed}.` : ""}`,
+      text: `Applied: ${refinement.understood.join(", ")}.${oneAtATime}${full}${missed ? ` Didn't understand ${missed}.` : ""}${reader}`,
       before: shown && { tuning: madeWith.current, playlist: shown.playlist, link: shown.link },
     });
     if (lastRequest.current) {
@@ -224,6 +244,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
   /** Refine it's Undo: puts back the playlist and settings from before, without a request. */
   function undoRefine(before: BeforeRefine) {
     cancelPendingTune();
+    refineTicket.current += 1;
     latest.current += 1; // A remake still on its way is no longer wanted.
     madeWith.current = before.tuning;
     setTuning(before.tuning);
@@ -237,6 +258,7 @@ export function usePlaylist(linkedTuning?: Tuning) {
    * the change shows right away instead of waiting for the next search.
    */
   function changeTuning(nextTuning: Tuning) {
+    refineTicket.current += 1;
     setTuning(nextTuning);
     setRefineNote({ text: "", before: null });
     cancelPendingTune();
